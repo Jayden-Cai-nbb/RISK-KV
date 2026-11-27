@@ -1,9 +1,10 @@
 # RISK-Agent 2.0
 
-本项目在 RISK-KV M1 的基础上研究单设备、多智能体的推理与 KV 管理。V2 的本地入口已经可以让 MAServeBench 运行真实 Qwen3-0.6B，保存应用 DAG 和每次调用的完整 token，并在 openTPU ISA 上执行双上下文工作流。
+本项目在 RISK-KV M1 的基础上研究单设备、多智能体的推理与 KV 管理。MAServeBench 可在本地运行真实 Qwen3-0.6B，保存应用 DAG 与完整 token。V2 现已在 openTPU 计算 RTL 上通过五次交替的双上下文命令；实际 PicoRV32 固件和 KV 复制引擎也已在同一 native 存储路径上完成成对测量。
 
 | 入口 | 当前用途 |
 | --- | --- |
+| [N0 计算与 KV 复制 RTL 实验](docs/experiments/2026-11-28-native-rtl.md) | 全模型逐步数值与退休、真实固件消融、VU440 控制器资源和未闭合时序 |
 | [首轮实验与复现](docs/experiments/2026-11-28.md) | 真实负载、数值对照、保留的失败样本、测量命令和结果 |
 | [源码与容量审计](docs/v2/baseline_audit.md) | M1 身份、可复用模块、NPU 动态参数、DDR 分区与移植关口 |
 | [Trace 合同](docs/contracts/agenttrace.md) | 依赖释放、token 身份、计时和前缀计数口径 |
@@ -16,7 +17,7 @@ python -X utf8 -m unittest discover -s tb/v2 -v
 python -X utf8 tools/v2/baseline.py --output build/v2-audit
 ```
 
-安装 GNU Make 时，`make v2-check` 一次运行快速回归、生成文件检查及开发树完整性检查。Windows 可传入 `V2_PYTHON=python`。
+安装 GNU Make 时，`make v2-check` 一次运行快速回归、生成文件检查及开发树完整性检查。Windows 可传入 `V2_PYTHON=python`。已配置 Verilator 的 Linux 环境可运行 `make v2-rtl-quick` 检查命令协议、末字节保护和错误退休。
 
 ## RISK-KV M1 历史基线
 

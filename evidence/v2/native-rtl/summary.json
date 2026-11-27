@@ -1,0 +1,280 @@
+{
+  "status": "passed",
+  "source_commit": "543b938008561af6d5eb83423c6151dd41f6b357",
+  "collector_sha256": "cf9277e37c639ebbf73a8536f93a09c53aeb1ef75b9eb3ea50022cd53ea72cad",
+  "n0": {
+    "golden_sha256": "b41915933fc43bd64409d15807b8c890405a8865ac4b292d2d3e5c3f720617ed",
+    "initial_ddr_sha256": "d163e1a0a1736247bfdf6eb62c2d6c3e1d541ede320b9e3f7170189f37690216",
+    "slot_bytes": 15138816,
+    "executable_sha256": "816fd228e17fe41294e44c18facbf1863aed971fa6728147528f5d9f58f07247",
+    "runs": [
+      {
+        "stall_percent": 0,
+        "seed": 7440,
+        "latency": 8,
+        "verified_decode_inputs": [
+          {
+            "tag": 3,
+            "slot": 0,
+            "input_id": 19
+          },
+          {
+            "tag": 5,
+            "slot": 1,
+            "input_id": 12095
+          }
+        ],
+        "write_lag": 12,
+        "loads": 5,
+        "accept_to_launch_cycles": 948,
+        "launch_to_cq_cycles": 24868400,
+        "native_read_bytes": 2949429120,
+        "native_write_beat_bytes": 23246848,
+        "native_strobed_write_bytes": 23246848
+      },
+      {
+        "stall_percent": 10,
+        "seed": 7440,
+        "latency": 8,
+        "verified_decode_inputs": [
+          {
+            "tag": 3,
+            "slot": 0,
+            "input_id": 19
+          },
+          {
+            "tag": 5,
+            "slot": 1,
+            "input_id": 12095
+          }
+        ],
+        "write_lag": 12,
+        "loads": 5,
+        "accept_to_launch_cycles": 1056,
+        "launch_to_cq_cycles": 27520059,
+        "native_read_bytes": 2949429120,
+        "native_write_beat_bytes": 23246848,
+        "native_strobed_write_bytes": 23246848
+      }
+    ]
+  },
+  "copy": {
+    "seeds": [
+      7440,
+      7441,
+      7442
+    ],
+    "executable_sha256": "4ff97a1eeaf30d60b4447bc9635b18a38f733e3fdb4fd7c6ae8a01d63804619f",
+    "firmware_sha256": "9bb50e68167992da46a823ac00838ef2c7c897b6644eba8c7334a66ab19a4358",
+    "clock": "core cycles from first accepted descriptor through last consumed completion, inclusive",
+    "contrasts": [
+      {
+        "frontend": "ideal",
+        "matched_tokens": 49,
+        "samples": [
+          {
+            "seed": 7440,
+            "full": 3856602,
+            "flat": 2494545,
+            "strided": 2438260,
+            "full_to_strided": 0.3677698658041457,
+            "flat_to_strided": 0.022563232974350034
+          },
+          {
+            "seed": 7441,
+            "full": 3855758,
+            "flat": 2494667,
+            "strided": 2438022,
+            "full_to_strided": 0.36769320066248967,
+            "flat_to_strided": 0.022706437372202348
+          },
+          {
+            "seed": 7442,
+            "full": 3856456,
+            "flat": 2494492,
+            "strided": 2438081,
+            "full_to_strided": 0.3677923461333411,
+            "flat_to_strided": 0.022614223657562382
+          }
+        ],
+        "median": {
+          "full": 3856456,
+          "flat": 2494545,
+          "strided": 2438081,
+          "full_to_strided": 0.3677698658041457,
+          "flat_to_strided": 0.022614223657562382
+        }
+      },
+      {
+        "frontend": "ideal",
+        "matched_tokens": 14,
+        "samples": [
+          {
+            "seed": 7440,
+            "full": 3856602,
+            "flat": 2112657,
+            "strided": 2055295,
+            "full_to_strided": 0.46707101225379233,
+            "flat_to_strided": 0.027151591574022693
+          },
+          {
+            "seed": 7441,
+            "full": 3855758,
+            "flat": 2111560,
+            "strided": 2054780,
+            "full_to_strided": 0.467087924086522,
+            "flat_to_strided": 0.026890071795260373
+          },
+          {
+            "seed": 7442,
+            "full": 3856456,
+            "flat": 2111984,
+            "strided": 2056584,
+            "full_to_strided": 0.4667165916063868,
+            "flat_to_strided": 0.02623125932772219
+          }
+        ],
+        "median": {
+          "full": 3856456,
+          "flat": 2111984,
+          "strided": 2055295,
+          "full_to_strided": 0.46707101225379233,
+          "flat_to_strided": 0.026890071795260373
+        }
+      },
+      {
+        "frontend": "PicoRV32",
+        "matched_tokens": 49,
+        "samples": [
+          {
+            "seed": 7440,
+            "full": 3881525,
+            "flat": 3061556,
+            "strided": 2464454,
+            "full_to_strided": 0.3650809926510843,
+            "flat_to_strided": 0.19503219931302906
+          },
+          {
+            "seed": 7441,
+            "full": 3881758,
+            "flat": 3059405,
+            "strided": 2465067,
+            "full_to_strided": 0.3649611851125186,
+            "flat_to_strided": 0.1942658784959821
+          },
+          {
+            "seed": 7442,
+            "full": 3882945,
+            "flat": 3058111,
+            "strided": 2463966,
+            "full_to_strided": 0.36543886148271476,
+            "flat_to_strided": 0.19428496872742684
+          }
+        ],
+        "median": {
+          "full": 3881758,
+          "flat": 3059405,
+          "strided": 2464454,
+          "full_to_strided": 0.3650809926510843,
+          "flat_to_strided": 0.19428496872742684
+        }
+      },
+      {
+        "frontend": "PicoRV32",
+        "matched_tokens": 14,
+        "samples": [
+          {
+            "seed": 7440,
+            "full": 3881525,
+            "flat": 2686250,
+            "strided": 2082104,
+            "full_to_strided": 0.46358609051854616,
+            "flat_to_strided": 0.22490311772917637
+          },
+          {
+            "seed": 7441,
+            "full": 3881758,
+            "flat": 2686221,
+            "strided": 2081419,
+            "full_to_strided": 0.46379475485076604,
+            "flat_to_strided": 0.22514975499037493
+          },
+          {
+            "seed": 7442,
+            "full": 3882945,
+            "flat": 2686583,
+            "strided": 2081851,
+            "full_to_strided": 0.46384741478439695,
+            "flat_to_strided": 0.22509336208857122
+          }
+        ],
+        "median": {
+          "full": 3881758,
+          "flat": 2686250,
+          "strided": 2081851,
+          "full_to_strided": 0.46379475485076604,
+          "flat_to_strided": 0.22509336208857122
+        }
+      }
+    ]
+  },
+  "ooc": {
+    "dispatch": {
+      "variant": "dispatch",
+      "part": "xcvu440-flga2892-1-c",
+      "tool": "2019.1",
+      "period_ns": "20.000",
+      "setup_ns": "14.315",
+      "reg_setup_ns": "16.593",
+      "hold_ns": "-0.165",
+      "reg_hold_ns": "0.059",
+      "luts": 227,
+      "registers": 398,
+      "bram_tiles": 0,
+      "dsps": 0,
+      "routable": 319,
+      "fully_routed": 319,
+      "routing_errors": 0
+    },
+    "flat": {
+      "variant": "flat",
+      "part": "xcvu440-flga2892-1-c",
+      "tool": "2019.1",
+      "period_ns": "20.000",
+      "setup_ns": "14.335",
+      "reg_setup_ns": "15.009",
+      "hold_ns": "-0.165",
+      "reg_hold_ns": "0.076",
+      "luts": 486,
+      "registers": 1184,
+      "bram_tiles": 0,
+      "dsps": 0,
+      "routable": 525,
+      "fully_routed": 525,
+      "routing_errors": 0
+    },
+    "strided": {
+      "variant": "strided",
+      "part": "xcvu440-flga2892-1-c",
+      "tool": "2019.1",
+      "period_ns": "20.000",
+      "setup_ns": "12.949",
+      "reg_setup_ns": "13.975",
+      "hold_ns": "-0.165",
+      "reg_hold_ns": "0.056",
+      "luts": 576,
+      "registers": 1224,
+      "bram_tiles": 0,
+      "dsps": 0,
+      "routable": 649,
+      "fully_routed": 649,
+      "routing_errors": 0
+    }
+  },
+  "outputs": {
+    "n0-cycles.csv": "563030277ee06d6c3894f05a93504e8ed197d6f73015dd17878f9b40d3a08b4d",
+    "copy-cycles.csv": "a5116e9742b7cd1c5566ca6d4d5003ed5265f46f45035f06f5e519d6c3719c01",
+    "raw.zip": "f0445a4f02a480479f0bbdd68c23e52f044298329d1e8e0e8a4a72958d231287",
+    "copy-cycles.png": "9b46cf8cd70cf5203388a40a02391f687128c258702ded17e585290c04723f11"
+  }
+}

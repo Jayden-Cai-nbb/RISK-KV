@@ -1,10 +1,13 @@
 """Test the numeric gate and copy descriptor construction independently of simulator timing."""
 from array import array
+import csv
 import hashlib
+import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
@@ -13,6 +16,35 @@ from n0_rtl import native_image, verify_event, verify_feedback
 
 
 class NativeRTLTests(unittest.TestCase):
+    def test_frozen_native_evidence_matches_golden_and_paired_work(self):
+        directory=ROOT/"evidence/v2/native-rtl"
+        report=json.loads((directory/"summary.json").read_text(encoding="utf-8"))
+        for name,digest in report["outputs"].items():
+            self.assertEqual(hashlib.sha256((directory/name).read_bytes()).hexdigest(),digest)
+        with ZipFile(directory/"raw.zip") as archive:
+            self.assertIsNone(archive.testzip())
+            plan=json.loads(archive.read("n0/fixture/plan.json"))
+        with ZipFile(ROOT/"evidence/v2/first-round/n0-golden.zip") as golden:
+            expected=json.loads(golden.read("events.json"))
+        with (directory/"n0-cycles.csv").open(encoding="utf-8",newline="") as f:
+            rows=list(csv.DictReader(f))
+        for stall in ("0","10"):
+            pair=plan["initial_kv_sha256"].copy()
+            for row,event in zip((r for r in rows if r["stall_percent"]==stall),expected,strict=True):
+                pair[event["slot"]]=event["kv_sha256"]
+                self.assertEqual(row["program_sha256"],event["programs"][0]["program_sha256"])
+                self.assertEqual(row["kv_sha256"].split(),pair)
+                self.assertEqual(row["logits_sha256"],next((t["raw_sha256"] for t in event["host_transfers"]),""))
+        with (directory/"copy-cycles.csv").open(encoding="utf-8",newline="") as f:
+            index={(r["frontend"],r["seed"],r["case"]):r for r in csv.DictReader(f)}
+        for feeder in ("ideal","PicoRV32"):
+            for seed in report["copy"]["seeds"]:
+                for tokens in (49,14):
+                    flat=index[feeder,str(seed),f"match-{tokens}-flat"]
+                    strided=index[feeder,str(seed),f"match-{tokens}-strided"]
+                    for key in ("image_sha256","native_read_beats","native_write_beats","strobed_bytes"):
+                        self.assertEqual(flat[key],strided[key])
+
     def test_loader_image_only_patches_reserved_words(self):
         with tempfile.TemporaryDirectory() as temporary:
             folder=Path(temporary)
