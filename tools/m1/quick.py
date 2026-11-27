@@ -16,6 +16,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--verilator-prefix', type=Path)
     parser.add_argument('--firmware', type=Path)
+    parser.add_argument('--observer', type=Path, help='Optional repository-local SystemVerilog bind monitor')
     args = parser.parse_args()
     out = args.output.absolute()
     out.mkdir(parents=True, exist_ok=False)
@@ -38,6 +39,12 @@ def main():
         deps.append(ROOT / 'vendor/openTPU/rtl/tech/generic/otpu_tech_ram.sv')
         rtl_paths = paths[:1] + deps + paths[1:3]
         paths += deps
+    if args.observer:
+        observer = args.observer.resolve()
+        if not observer.is_relative_to(ROOT) or not observer.is_file():
+            parser.error('observer must be a source file in this repository')
+        paths.append(observer)
+        rtl_paths.append(observer)
     for path in paths:
         dst = out / 'sources' / path.relative_to(ROOT)
         dst.parent.mkdir(parents=True, exist_ok=True)

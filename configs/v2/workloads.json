@@ -1,0 +1,20 @@
+{
+  "W1": {
+    "query": "How many controlled-reset recoveries did the M1 board fault audit complete? Answer with only the integer.",
+    "expected": "9",
+    "sources": [{"path": "evidence/board-20261108/fault-audit/result.json", "match": "\"reset\""}]
+  },
+  "W2": {
+    "query": "Review the M1 controller. How many tokens does a successful BUILD commit add to built_tokens? Answer with only the integer.",
+    "expected": "4",
+    "sources": [
+      {"path": "rtl/m1/rkv_m1_control.sv", "match": "built_tokens <= built_tokens +"},
+      {"path": "configs/m1/layout.json", "match": "\"rows_per_build\""}
+    ]
+  },
+  "W3": {
+    "query": "Two candidate solvers independently solve 17 plus 25. Return only the integer sum.",
+    "expected": "42",
+    "sources": []
+  }
+}

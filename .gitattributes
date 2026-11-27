@@ -1,0 +1,8 @@
+# The M1 release authenticates file bytes, including line endings.
+* text=auto eol=lf
+models/Qwen3-0.6B-hf/risc-kv-model-manifest.json -text
+platform/m1/prodigy/frozen/custom.csv -text
+tb/npu_dpi/LICENSE.openTPU -text
+*.bin binary
+*.npy binary
+*.pdf binary
