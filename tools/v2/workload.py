@@ -11,7 +11,24 @@ from pathlib import Path
 from common import MODEL, PROFILE, ROOT, manifest, model_identity, read, revision, save, sha
 
 MAS_COMMIT = "22483ab5df5eff562061953d564aac47a9423c2f"
+GSM_TEST_SHA256 = "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14"
 CASES = ROOT / "configs/v2/workloads.json"
+
+
+def selected_cases(args):
+    local = read(CASES)
+    for name in args.cases:
+        if name != "GSM8K":
+            yield name, local.get(name, {})
+            continue
+        if not args.gsm8k_test or sha(args.gsm8k_test) != GSM_TEST_SHA256:
+            raise ValueError("GSM8K requires the pinned official test.jsonl")
+        with args.gsm8k_test.open(encoding="utf-8") as stream:
+            for index in range(args.gsm8k_count):
+                row = json.loads(next(stream))
+                expected = row["answer"].rsplit("#### ", 1)[1].strip().replace(",", "")
+                yield f"W3-gsm8k-{index:04}", dict(query=row["question"], expected=expected, sources=[],
+                                                    aggregation="vote", dataset_row=index)
 
 
 class LocalQwen:
@@ -152,10 +169,20 @@ def record(name, case, backend, identity, bench, args):
     else:
         query, sources = case["query"], case["sources"]
         formatting = "Return the requested integer only, with no other text."
+        if args.prompt_policy == "grounded":
+            formatting = ("Use the supplied tool evidence or worker results. Resolve named constants "
+                          "using their configuration values. The role index and source line number "
+                          "are metadata. Output just the final decimal digits.")
         spec = {"family": "parallel_aggregate", "width": 2,
-                "aggregation": "vote" if name == "W3" else "concat_summary",
+                "aggregation": case.get("aggregation", "vote" if name == "W3" else "concat_summary"),
                 "roles": {"worker": {"instructions": formatting, "tools": ["search"] if sources else []},
                           "collector": {"instructions": formatting}}}
+        if args.prompt_policy == "solve-reduce":
+            spec["aggregation"] = "concat_summary"
+            spec["roles"]["worker"]["instructions"] = (
+                "Solve the word problem. Show your arithmetic and finish with the numeric answer.")
+            spec["roles"]["collector"]["instructions"] = (
+                "Check the two solutions against the problem. Return only the final integer in decimal digits.")
     config = WorkloadConfig(topology_name="composition", run_id=directory.parent.name+"-"+name,
                             task_id=name, instance_id=name, query=query, num_agents=2, mode="motif",
                             model=identity["id"], llm_mode=backend.mode, max_output_tokens=args.max_new,
@@ -177,8 +204,11 @@ def record(name, case, backend, identity, bench, args):
                   model=identity, dtype=backend.dtype, backend=backend.backend_name, initial_kv="cold",
                   isolation_domain=config.run_id, sampling="greedy", enable_thinking=False,
                   eos_ids=sorted(backend.eos), max_new=args.max_new,
+                  prompt_policy="upstream" if name == "public" else args.prompt_policy,
                   timebase="host perf_counter_ns", arrival_ns=0, vocab=backend.vocab)
     trace = directory / "workload.jsonl"
+    if "dataset_row" in case:
+        header.update(dataset="GSM8K-test", dataset_sha256=GSM_TEST_SHA256, dataset_row=case["dataset_row"])
     operations = []
     for oid, op in graph.operations.items():
         parents = sorted(set(op.parents) | {src for src, dst, _ in graph.edges if dst == oid})
@@ -207,11 +237,17 @@ def main():
     p.add_argument("--model", type=Path, default=MODEL)
     p.add_argument("--device", choices=["cuda", "cpu", "isa"], required=True)
     p.add_argument("--max-new", type=int, default=32)
-    p.add_argument("--cases", nargs="+", choices=["public", "W1", "W2", "W3"], default=["W1","W2","W3","public"])
+    p.add_argument("--prompt-policy", choices=["plain","grounded","solve-reduce"], default="plain",
+                   help="Local W1-W3 role instruction; public always uses the upstream task")
+    p.add_argument("--cases", nargs="+", choices=["public", "W1", "W2", "W3","GSM8K"], default=["W1","W2","W3","public"])
+    p.add_argument("--gsm8k-test", type=Path, help="Pinned official test.jsonl (only needed for GSM8K)")
+    p.add_argument("--gsm8k-count", type=int, default=30, help="First N distinct official test rows")
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
-    if args.max_new < 1 or len(set(args.cases)) != len(args.cases):
-        p.error("Need a positive token limit and distinct cases")
+    if args.max_new < 1 or len(set(args.cases)) != len(args.cases) or not 1 <= args.gsm8k_count <= 1319:
+        p.error("Need a positive token limit, distinct cases and a GSM8K sample count in 1..1319")
+    if args.prompt_policy == "solve-reduce" and set(args.cases) - {"W3", "GSM8K"}:
+        p.error("solve-reduce is the W3 arithmetic task variant")
     bench = args.maservebench.resolve()
     if revision(bench) != MAS_COMMIT:
         p.error("MAServeBench commit differs from the recorded adapter contract")
@@ -227,9 +263,8 @@ def main():
         report.update(model=identity, versions={p: version(p) for p in ("torch","transformers","tokenizers","numpy","safetensors")},
                       device=torch.cuda.get_device_name() if args.device == "cuda" else args.device)
         backend = LocalQwen(args.model, args.device)
-        cases = read(CASES)
-        for name in args.cases:
-            result = record(name, cases.get(name, {}), backend, identity, bench, args)
+        for name, case in selected_cases(args):
+            result = record(name, case, backend, identity, bench, args)
             report["workloads"].append(result)
             save(args.output / "manifest.json", report)
             print(name, result["operations"], result["quality"], flush=True)

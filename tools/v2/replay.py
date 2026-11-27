@@ -3,6 +3,7 @@ import argparse
 from collections import OrderedDict, defaultdict, deque
 import heapq
 import json
+import re
 from pathlib import Path
 
 from common import MODEL, ROOT, manifest, model_identity, save, sha
@@ -132,14 +133,21 @@ def prefix_capacity(calls, size, budget):
                 eligible_full_block_tokens=eligible, peak_retained_blocks=peak, evictions=evictions)
 
 
-def verify_hf(calls, header, model, device):
+def load_hf_reference(model, device):
     import torch
     from transformers import AutoModelForCausalLM
-    if (header["model"] != model_identity(model) or header["dtype"] != "bfloat16" or
+    identity = model_identity(model)
+    net = AutoModelForCausalLM.from_pretrained(model, local_files_only=True, torch_dtype=torch.bfloat16,
+                                               attn_implementation="eager").to(device).eval()
+    return identity, net
+
+
+def verify_hf(calls, header, reference, device):
+    import torch
+    identity, net = reference
+    if (header["model"] != identity or header["dtype"] != "bfloat16" or
             header["backend"] != "transformers-" + device):
         raise ValueError("Model, precision, or replay device differs from the recording")
-    net = AutoModelForCausalLM.from_pretrained(model, local_files_only=True, torch_dtype=torch.bfloat16,
-                                                attn_implementation="eager").to(device).eval()
     checked = 0
     with torch.inference_mode():
         for call in calls:
@@ -156,44 +164,78 @@ def verify_hf(calls, header, model, device):
     return checked
 
 
+def analyze(path, expected_digest, reference, device):
+    digest = sha(path)
+    if expected_digest and digest != expected_digest:
+        raise ValueError(f"Trace SHA-256 mismatch: {path}")
+    header, ops = load_trace(path)
+    timeline = schedule(ops)
+    by_id = {op["id"]: op for op in ops}
+    calls = [by_id[oid] for oid in timeline if by_id[oid]["kind"] == "llm"]
+    zero_tool = schedule(ops, zero_tool=True)
+    result = dict(workflow=header["workflow_id"], workload=header["workload"], backend=header["backend"],
+                  trace_sha256=digest, timeline=timeline,
+                  modeled_jct_ns=max(x["finish_ns"] for x in timeline.values()),
+                  zero_tool_jct_ns=max(x["finish_ns"] for x in zero_tool.values()),
+                  calls=len(calls), tool_ops=len(ops)-len(calls),
+                  prompt_tokens=sum(len(c["input_ids"]) for c in calls),
+                  output_tokens=sum(len(c["output_ids"]) for c in calls),
+                  kv_sweep=[prefix_capacity(calls, block, retained // block)
+                            for retained in (0, 128, 512, 2048) for block in (4, 8, 16, 32, 64)])
+    if reference:
+        result["independent_generate_tokens_checked"] = verify_hf(calls, header, reference, device)
+    return result
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("trace", type=Path)
-    p.add_argument("--expected-sha256")
+    p.add_argument("trace", type=Path, help="One JSONL trace or a completed native run directory")
+    p.add_argument("--expected-sha256", help="Digest of the trace or its run manifest")
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--verify-hf", choices=["cuda","cpu"])
     p.add_argument("--model", type=Path, default=MODEL)
     a = p.parse_args()
     a.output.mkdir(parents=True, exist_ok=False)
     report = manifest([Path(__file__).resolve(), ROOT / "tools/v2/common.py"])
-    report.update(status="running", trace_sha256=sha(a.trace))
+    report.update(status="running", service_time_source="frozen host durations, one inference lane, unconstrained tools")
     try:
-        if a.expected_sha256 and report["trace_sha256"] != a.expected_sha256:
-            raise ValueError("Trace SHA-256 mismatch")
-        header, ops = load_trace(a.trace)
-        timeline = schedule(ops)
-        # Dict insertion order is dispatch order, including simultaneous and zero-time events.
-        by_id = {op["id"]: op for op in ops}
-        calls = [by_id[oid] for oid in timeline if by_id[oid]["kind"] == "llm"]
-        zero_tool = schedule(ops, zero_tool=True)
-        report.update(workflow=header["workflow_id"], backend=header["backend"],
-                      service_time_source="frozen host durations, one inference lane, unconstrained tools",
-                      timeline=timeline, modeled_jct_ns=max(x["finish_ns"] for x in timeline.values()),
-                      zero_tool_jct_ns=max(x["finish_ns"] for x in zero_tool.values()),
-                      calls=len(calls), tool_ops=len(ops)-len(calls),
-                      prompt_tokens=sum(len(c["input_ids"]) for c in calls),
-                      output_tokens=sum(len(c["output_ids"]) for c in calls),
-                      kv_sweep=[prefix_capacity(calls, block, retained // block)
-                                for retained in (0, 128, 512, 2048) for block in (4, 8, 16, 32, 64)])
-        if a.verify_hf:
-            report["independent_generate_tokens_checked"] = verify_hf(calls, header, a.model, a.verify_hf)
+        reference = load_hf_reference(a.model, a.verify_hf) if a.verify_hf else None
+        if a.trace.is_dir():
+            file = a.trace / "manifest.json"
+            source = read_run_manifest(file, a.expected_sha256)
+            report.update(native_manifest_sha256=sha(file), workflows=[])
+            for native in source["workloads"]:
+                name = native["workload"]
+                if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
+                    raise ValueError("Invalid workload name")
+                result = analyze(a.trace / name / "workload.jsonl", native["trace_sha256"], reference, a.verify_hf)
+                if result["workload"] != name:
+                    raise ValueError("Trace and native workload identities differ")
+                result["quality"] = native["quality"]
+                report["workflows"].append(result)
+                save(a.output / "summary.json", report)
+        else:
+            report.update(analyze(a.trace, a.expected_sha256, reference, a.verify_hf))
         report["status"] = "passed"
     except BaseException as exc:
         report.update(status="failed", error=f"{type(exc).__name__}: {exc}")
         raise
     finally:
         save(a.output / "summary.json", report)
-    print(f"{header['workload']}: {len(calls)} calls, {report['prompt_tokens']} prompt tokens, {report['output_tokens']} output tokens")
+    print(f"Replay {report['status']} | {a.output}")
+
+
+def read_run_manifest(path, expected_sha256):
+    if expected_sha256 and sha(path) != expected_sha256:
+        raise ValueError("Native manifest SHA-256 mismatch")
+    with path.open(encoding="utf-8") as stream:
+        source = json.load(stream)
+    if source["status"] != "completed" or not source["workloads"]:
+        raise ValueError("Only completed, nonempty native runs can be replayed")
+    names = [row["workload"] for row in source["workloads"]]
+    if len(set(names)) != len(names):
+        raise ValueError("Duplicate workload in native manifest")
+    return source
 
 
 if __name__ == "__main__":

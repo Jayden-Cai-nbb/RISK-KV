@@ -6,6 +6,10 @@
 | PicoRV32 | `ef203c2b0a3fb793280f5114941416c425c5b461` | [上游](https://github.com/YosysHQ/picorv32)，[ISC](vendor/picorv32/COPYING) |
 | Qwen3-0.6B | `c1899de289a04d12100db370d81485cdf75e47ca` | [模型仓库](https://huggingface.co/Qwen/Qwen3-0.6B)，模型权重由原发布渠道获取 |
 | Vivado及其IP | 2022.2 | 由用户授权安装生成；本仓库提供配置与集成脚本，不包含安装包或生成的受限IP源码 |
+| MAServeBench | `22483ab5df5eff562061953d564aac47a9423c2f` | V2 通过 Python 接口使用工作流、依赖图及真实工具事件。该提交未列出项目许可证，源码由使用者从[作者仓库](https://github.com/ShengxuanQiu/MAServeBench/tree/22483ab5df5eff562061953d564aac47a9423c2f)单独检出。 |
+| GSM8K | `3101c7d5072418e28b9008a6636bde82a006892c` | W3 使用官方测试集的有序样本，token 化记录随附原 [MIT 许可证](https://github.com/openai/grade-school-math/blob/3101c7d5072418e28b9008a6636bde82a006892c/LICENSE)。[数据集](https://github.com/openai/grade-school-math/tree/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/data) |
+
+V2 数值环境及主要 Python 依赖见[版本清单](configs/v2/requirements-host.txt)。MAServeBench 的模版示例和本项目的证据检索、RTL 审查、数学候选任务在 trace 中分别标识。
 
 `vendor/`保留本项目所需的源码与工具子集，完整上游可按固定提交获取。
 

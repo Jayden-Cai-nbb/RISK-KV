@@ -1,5 +1,7 @@
 # 协作开发
 
+V2 从 `make v2-check` 开始，按[首轮实验](docs/experiments/2026-11-28.md)选择数值、RTL 或工作流回归。实验写入新的输出目录，核对源文件、模型、输入、工具版本和数值结果后，再将小型原件和摘要纳入 `evidence/v2/`。下面保留 M1 的协作约定。
+
 从`docs/status.md`确认当前版本与下一关口，按`docs/reproduce.md`准备依赖。新修改建立主题分支，以PR说明问题、行为变化、受影响接口和实际验证。
 
 - 当前产品源码位于`rtl/m1`及`platform/m1`；修改布局从`configs/m1/layout.json`生成RTL/固件常量。

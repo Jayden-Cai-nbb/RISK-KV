@@ -1,4 +1,24 @@
-# RISK-KV
+# RISK-Agent 2.0
+
+本项目在 RISK-KV M1 的基础上研究单设备、多智能体的推理与 KV 管理。V2 的本地入口已经可以让 MAServeBench 运行真实 Qwen3-0.6B，保存应用 DAG 和每次调用的完整 token，并在 openTPU ISA 上执行双上下文工作流。
+
+| 入口 | 当前用途 |
+| --- | --- |
+| [首轮实验与复现](docs/experiments/2026-11-28.md) | 真实负载、数值对照、保留的失败样本、测量命令和结果 |
+| [源码与容量审计](docs/v2/baseline_audit.md) | M1 身份、可复用模块、NPU 动态参数、DDR 分区与移植关口 |
+| [Trace 合同](docs/contracts/agenttrace.md) | 依赖释放、token 身份、计时和前缀计数口径 |
+| [工程状态](docs/status.md) | 下一次开发从哪里接续 |
+
+以下两项在仓库根目录使用 Python 3.11 以上即可运行。数值试验另需冻结的模型文件与推理依赖。
+
+```bash
+python -X utf8 -m unittest discover -s tb/v2 -v
+python -X utf8 tools/v2/baseline.py --output build/v2-audit
+```
+
+安装 GNU Make 时，`make v2-check` 一次运行快速回归、生成文件检查及开发树完整性检查。Windows 可传入 `V2_PYTHON=python`。
+
+## RISK-KV M1 历史基线
 
 **面向共享前缀推理的 RISC-V 与硬件协同 KV 生命周期管理。**
 
@@ -8,9 +28,9 @@ RISK-KV 将前缀构建、封存、查询绑定、任务提交、取消与回收
 
 ![RISK-KV system architecture](docs/figures/system.svg)
 
-## 当前版本
+### 实物协作版本
 
-本仓库更新至 **2026-11-08 实物验证协作版**，实验配置标识为 `M1-experimental-demo`。
+冻结的 M1 基线采用 **2026-11-08 实物验证协作版**，实验配置标识为 `M1-experimental-demo`。
 
 | 验证层级 | 已取得的结果 |
 | --- | --- |
@@ -55,7 +75,7 @@ RISK-KV 将前缀构建、封存、查询绑定、任务提交、取消与回收
 
 根目录旧ABI源码与`tb/full_model`用于冻结基线和参考工具依赖；新开发入口为`rtl/m1`。本仓库不包含工作区的逐轮构建目录、工具安装包、凭据、服务器配置或生成的厂商IP实现缓存。
 
-## 快速检查
+## 冻结 M1 标签的快速检查
 
 Python 3.11以上用于主机工具，NumPy版本按依赖锁定。编译器与Vivado版本见复现指南。
 

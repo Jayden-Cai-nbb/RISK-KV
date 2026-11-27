@@ -1,6 +1,14 @@
 # 当前状态与继续位置
 
-更新日期：2026-11-08，取证截止北京时间18:46:33。配置标识`M1-experimental-demo`。详见[实物验证报告](board-validation.md)。
+## 2026-11-28 · RISK-Agent 2.0 首轮
+
+开发分支为 `codex/v2-agent`。W1 已在 MAServeBench、真实检索工具、Qwen3 tokenizer、双槽 openTPU ISA 和最终答案之间完成闭环。公开 Fork–Join 及 GSM8K 工作流已有 BF16 实际运行和逐 token 回放。单独运行的 Verilator 观察器给出了 PicoRV32 邮箱提交和清理器请求退休的周期数据。当前可运行命令、输入身份、结果与质量缺陷见[首轮实验](experiments/2026-11-28.md)。
+
+W1 的实际前缀恢复将 prefill 从 313 降至 250 token，恢复写入 21.32 MB。复用的事件级 C 管理器已与 M1 RTL 在 47,474 个事件、每事件 46 个状态字段上核对，三个 RV32I 对照的逐事件周期已归档。下一个硬件验收点是将已冻结的五份 N0 程序和 2 GiB 初始镜像交给 RTL loader，核对逐步 logits、KV 和旁路槽保护区。随后在相同端口上比较整尾恢复与有效区间搬移。B3 多上下文固件、校准过的端到端性能模型、完整分页及 V2 板上 P0 仍待实现。
+
+## 2026-11-08 · M1 实物记录
+
+取证截止北京时间 18:46:33，配置标识 `M1-experimental-demo`。以下为当日交接状态。详见[实物验证报告](board-validation.md)。
 
 ## 已完成
 

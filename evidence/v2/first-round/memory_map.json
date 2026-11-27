@@ -1,0 +1,114 @@
+{
+  "intervals": [
+    {
+      "start": 0,
+      "end_exclusive": 9216,
+      "bytes": 9216,
+      "owner": "workspace_0"
+    },
+    {
+      "start": 9216,
+      "end_exclusive": 13312,
+      "bytes": 4096,
+      "owner": "immutable_model_and_tables_0"
+    },
+    {
+      "start": 13312,
+      "end_exclusive": 1359872,
+      "bytes": 1346560,
+      "owner": "workspace_1"
+    },
+    {
+      "start": 1359872,
+      "end_exclusive": 1229289088,
+      "bytes": 1227929216,
+      "owner": "immutable_model_and_tables_1"
+    },
+    {
+      "start": 1229289088,
+      "end_exclusive": 1233223680,
+      "bytes": 3934592,
+      "owner": "workspace_2"
+    },
+    {
+      "start": 1233223680,
+      "end_exclusive": 1248362496,
+      "bytes": 15138816,
+      "owner": "prefix"
+    },
+    {
+      "start": 1248362496,
+      "end_exclusive": 1263501312,
+      "bytes": 15138816,
+      "owner": "private_0"
+    },
+    {
+      "start": 1263501312,
+      "end_exclusive": 1278640128,
+      "bytes": 15138816,
+      "owner": "private_1"
+    },
+    {
+      "start": 1278640128,
+      "end_exclusive": 1501659136,
+      "bytes": 223019008,
+      "owner": "unused_within_reserved_pool"
+    },
+    {
+      "start": 1501659136,
+      "end_exclusive": 1610612736,
+      "bytes": 108953600,
+      "owner": "cold_image_padding"
+    },
+    {
+      "start": 1610612736,
+      "end_exclusive": 1610645568,
+      "bytes": 32832,
+      "owner": "build_program"
+    },
+    {
+      "start": 1610645568,
+      "end_exclusive": 1610678272,
+      "bytes": 32704,
+      "owner": "cold_image_padding"
+    },
+    {
+      "start": 1610678272,
+      "end_exclusive": 1610710400,
+      "bytes": 32128,
+      "owner": "decode_program"
+    },
+    {
+      "start": 1610710400,
+      "end_exclusive": 1627389952,
+      "bytes": 16679552,
+      "owner": "unassigned"
+    },
+    {
+      "start": 1627389952,
+      "end_exclusive": 1632680320,
+      "bytes": 5290368,
+      "owner": "restore_template"
+    },
+    {
+      "start": 1632680320,
+      "end_exclusive": 2147483648,
+      "bytes": 514803328,
+      "owner": "unassigned"
+    }
+  ],
+  "logical_bytes": 2147483648,
+  "cold_image_bytes": 1610710400,
+  "host_csr_base": 2147483648,
+  "host_mailbox_alias": 2147549184,
+  "kv_bytes_per_token": 59136,
+  "pool_bytes": 268435456,
+  "occupied_object_bytes": 45416448,
+  "unused_pool_bytes": 223019008,
+  "independent_512_token_slots_in_replanned_pool": 8,
+  "release_write_bytes": 35568000,
+  "retire_write_bytes": 50706816,
+  "restore_read_bytes": 5290368,
+  "historical_full_2gib_data_passed": true,
+  "historical_bit_sha256": "a3cb400693f7159b572d6b335922cae414ca9f80f8a923326d607336cd9a122c"
+}

@@ -2,6 +2,8 @@
 import argparse
 from collections import defaultdict
 from pathlib import Path
+import re
+from statistics import median
 
 from common import ROOT, manifest, read, save, sha
 
@@ -9,6 +11,7 @@ LAYOUT = ROOT / "configs/m1/layout.json"
 HOST = ROOT / "configs/m1/host-control.json"
 G2 = ROOT / "evidence/g2/simulation-metrics.json"
 DDR = ROOT / "evidence/board-20261108/ddr/qualification-summary.json"
+QUALIFIER = ROOT / "platform/m1/prodigy/rkv_ddr_qualifier.v"
 
 
 def memory_map(cfg, host, model):
@@ -104,9 +107,80 @@ def rtl_intervals(raw, cfg):
             "between_pair_cycles": raw["reuse_between_pairs_cycles"]}
 
 
+def ddr_qualification(board, limit):
+    """MB01 historical qualifier: 3 reads, 2 full writes and one half-strobe write per block."""
+    hertz = int(re.search(r"CYCLES_PER_SECOND\s*=\s*32'd(\d+)", QUALIFIER.read_text(encoding="utf-8"))[1])
+    rows = []
+    for step in board["steps"]:
+        if step["name"] not in {"full-2gib", "stress-30min"}:
+            continue
+        r = step["result"]
+        blocks = r["rounds"] * r["blocks"]
+        if (step["status"] != "passed" or r["base"] != 0 or 64*r["blocks"] != limit or
+                r["per_channel_count"] != 3*blocks or r["cycles"] <= 0):
+            raise ValueError(f"Qualification counters disagree: {step['name']}")
+        read_bytes, write_bytes = 3*64*blocks, (2*64+32)*blocks
+        rows.append(dict(name=step["name"], rounds=r["rounds"], ui_cycles=r["cycles"],
+                         ui_hz=hertz, read_bytes=read_bytes, strobed_write_bytes=write_bytes,
+                         beat_bytes=6*64*blocks, active_payload_Bps=(read_bytes+write_bytes)*hertz/r["cycles"]))
+    if len(rows) != 2:
+        raise ValueError("Missing full-range or stress qualification")
+    return rows
+
+
+def monitored_events(directory, target, marker):
+    summary = read(directory / "summary.json")
+    log = directory / "simulation/stdout.log"
+    receipt = read(directory / "simulation/command.json")
+    if (summary["status"] != "passed" or summary["target"] != target or receipt["returncode"] != 0 or
+            receipt["stdout.log_sha256"] != sha(log)):
+        raise ValueError(f"Unverified RTL simulation: {directory}")
+    events = [line.split() for line in log.read_text(encoding="utf-8").splitlines() if line.startswith(marker)]
+    if not events:
+        raise ValueError(f"Missing monitor {marker} in {log}")
+    return events, {"log_sha256": sha(log), "inputs": read(directory / "inputs.json")}
+
+
+def mailbox_stats(directory):
+    rows, result = monitored_events(directory, "mailbox", "MB07_")
+    submissions, attempts = [], []
+    last_ring = None
+    for label, *fields in rows:
+        values = [int(x) for x in fields]
+        if label == "MB07_RING":
+            last_ring = values
+        elif label in {"MB07_SUBMIT", "MB07_ACK_ATTEMPT"}:
+            cycle, serial, delta = values[0], values[1], values[-1]
+            submit = label == "MB07_SUBMIT"
+            if last_ring != [cycle-delta, serial, 1 if submit else 2]:
+                raise ValueError("Mailbox event has no matching doorbell")
+            (submissions if submit else attempts).append(delta)
+    result["events"] = [" ".join(row) for row in rows]
+    for key, xs in (("doorbell_to_command", submissions), ("doorbell_to_ack_attempt", attempts)):
+        result[key] = dict(samples=len(xs), min_cycles=min(xs), median_cycles=median(xs), max_cycles=max(xs))
+    return result
+
+
+def cleaner_stats(directory, layout):
+    rows, result = monitored_events(directory, "cleaner", "MB05_DONE ")
+    result["completions"] = []
+    for label, cycle, mode, delta, reads, writes in rows:
+        name = {"0": "release", "1": "retire"}[mode]
+        if (int(reads)*128 != layout["restore_read_bytes"] or
+                int(writes)*128 != layout[name+"_write_bytes"]):
+            raise ValueError("Retired cleaner traffic differs from layout")
+        result["completions"].append(dict(mode=name, done_cycle=int(cycle), elapsed_cycles=int(delta),
+                                          read_bytes=int(reads)*128, write_bytes=int(writes)*128))
+    if [r["mode"] for r in result["completions"]] != ["release", "retire"]:
+        raise ValueError("Expected both complete cleaning operations")
+    return result
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", required=True, type=Path)
+    p.add_argument("--mailbox-run", type=Path)
+    p.add_argument("--cleaner-run", type=Path)
     a = p.parse_args()
     a.output.mkdir(parents=True, exist_ok=False)
     model = ROOT / "models/Qwen3-0.6B-hf/config.json"
@@ -117,7 +191,12 @@ def main():
     save(a.output / "memory_map.json", audit)
     timing = rtl_intervals(read(G2), cfg)
     save(a.output / "rtl_intervals.json", timing)
-    inputs = [LAYOUT, HOST, model, G2, DDR, Path(__file__).resolve(), ROOT / "tools/v2/common.py"]
+    save(a.output / "ddr_qualification.json", ddr_qualification(board, cfg["logical_bytes"]))
+    if a.mailbox_run:
+        save(a.output / "mailbox.json", mailbox_stats(a.mailbox_run))
+    if a.cleaner_run:
+        save(a.output / "cleaner.json", cleaner_stats(a.cleaner_run, audit))
+    inputs = [LAYOUT, HOST, model, G2, DDR, QUALIFIER, Path(__file__).resolve(), ROOT / "tools/v2/common.py"]
     save(a.output / "manifest.json", {**manifest(inputs), "status": "passed",
          "experiment": "WP-00", "source_tag": "v0.2.0-board-evidence",
          "outputs": {p.name: sha(p) for p in sorted(a.output.iterdir())}})

@@ -33,19 +33,31 @@ def kv_planes(engine, slot):
         heads = desc.layer(layer).kvs[slot].heads
         for head in range(spec.n_kv):
             for field, width in widths.items():
-                yield Affine.of(heads[head][field]).static(), engine.cap * width
+                yield field, Affine.of(heads[head][field]).static(), width
 
 
-def kv_hash(engine, slot):
+def kv_hash(engine, slot, length=None):
+    from opentpu.compiler import vt_tile
+    length = engine.cap if length is None else length
+    if not 0 <= length <= engine.cap:
+        raise ValueError("Invalid KV extent")
+    tile = vt_tile(engine.cap)
     digest = hashlib.sha256()
-    for address, length in kv_planes(engine, slot):
-        digest.update(engine.backend.read(0, address, length))
+    for field, address, width in kv_planes(engine, slot):
+        if field == "vt" and length % tile:
+            whole, tail = divmod(length, tile)
+            prefix_bytes = whole * tile * width
+            digest.update(engine.backend.read(0, address, prefix_bytes))
+            last = engine.backend.read(0, address + prefix_bytes, tile * width)
+            digest.update(last.reshape(width, tile)[:, :tail].tobytes())
+        else:
+            digest.update(engine.backend.read(0, address, length * width))
     return digest.hexdigest()
 
 
 def clear_slot(engine, slot):
     """Synchronous ISA writes retire on return. Reset the cursor only after all planes clear."""
     import numpy as np
-    for address, length in kv_planes(engine, slot):
-        engine.backend.write(0, address, np.zeros(length, dtype=np.uint8))
+    for _, address, width in kv_planes(engine, slot):
+        engine.backend.write(0, address, np.zeros(engine.cap * width, dtype=np.uint8))
     engine.reset(seq=slot)

@@ -1,7 +1,13 @@
 .DEFAULT_GOAL := help
-.PHONY: help verify quick
+V2_PYTHON ?= python3
+.PHONY: help verify quick v2-check
 help:
-	@printf '%s\n' 'make verify  # publication integrity and file lists' 'make quick   # generated layout and host transport checks' 'See docs/reproduce.md for FPGA/model flows.'
+	@printf '%s\n' 'make v2-check  # current source, contracts and fast regressions' 'make verify    # strict integrity on the frozen M1 tag' 'make quick     # M1 layout and host transport checks' 'See docs/status.md for active experiments.'
+v2-check:
+	@$(V2_PYTHON) -X utf8 -m unittest discover -s tb/v2 -v
+	@$(V2_PYTHON) -X utf8 tools/m1/generate_layout.py --check
+	@$(V2_PYTHON) -X utf8 tools/m1/generate_host_control.py --check
+	@$(V2_PYTHON) -X utf8 tools/release/verify_snapshot.py --source-check
 verify:
 	@python3 tools/release/verify_snapshot.py
 quick:
