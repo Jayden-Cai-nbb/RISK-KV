@@ -4,6 +4,7 @@ import hashlib
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from common import ROOT, manifest, read, save, sha
@@ -19,11 +20,14 @@ TOKENS, DIM, HEADS = 256, 128, 28*8
 HEAD_BYTES = TOKENS*(2*DIM+8)
 
 
-def sources():
-    return [ROOT / p for p in ("vendor/openTPU/rtl/tech/generic/otpu_tech_ram.sv",
+def sources(rv32=False):
+    files = [ROOT / p for p in ("vendor/openTPU/rtl/tech/generic/otpu_tech_ram.sv",
             "vendor/openTPU/rtl/mem/otpu_native_dram.sv","rtl/m1/rkv_m1_native_retirement.sv",
             "rtl/m1/rkv_m1_native_memory.sv","rtl/m1/rkv_m1_memory_arbiter.sv","rtl/v2/rkv_kv_copy.sv",
             "vendor/openTPU/sim/verilator/otpu_native_mem.sv","tb/v2/tb_kv_copy.sv")]
+    if rv32:
+        files += [ROOT/"vendor/picorv32/picorv32.v", ROOT/"tb/v2/kv_copy_rv32.sv"]
+    return files
 
 
 def descriptor_rows(mode, head, valid, saved):
@@ -120,7 +124,34 @@ def prepare(args,out,report):
 
 def build(args,out,report):
     report["enable_2d"] = not args.flat_only
-    compile_sim(args,out,report,TOP,sources(),[f"-GENABLE_2D={int(not args.flat_only)}"])
+    report["rv32_available"] = args.rv32
+    flags=[f"-GENABLE_2D={int(not args.flat_only)}"]
+    if args.rv32:
+        flags.append("+define+RKV_COPY_RV32")
+    compile_sim(args,out,report,TOP,sources(args.rv32),flags)
+
+
+def firmware(args,out,report):
+    prefix=args.toolchain.resolve()/"bin"/"riscv-none-elf-"
+    suffix=".exe" if os.name=="nt" else ""
+    gcc,objcopy=[str(prefix)+name+suffix for name in ("gcc","objcopy")]
+    files=[ROOT/"firmware/start.S",ROOT/"firmware/v2/kv_copy_bench.c",ROOT/"firmware/m1/link.ld"]
+    report["firmware_sources"]={f.relative_to(ROOT).as_posix():sha(f) for f in files}
+    report["compiler"]=subprocess.check_output([gcc,"--version"],text=True).splitlines()[0]
+    cmd=[gcc,"-march=rv32i","-mabi=ilp32","-O2","-ffreestanding","-fno-builtin","-nostdlib",
+         "-msmall-data-limit=0","-mno-relax","-Wall","-Wextra","-Werror","-Wl,--no-relax",
+         "-T",str(files[2]),"-o",str(out/"firmware.elf"),str(files[0]),str(files[1])]
+    report["compile_command"]=cmd
+    with (out/"compile.log").open("w") as log:
+        subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT,check=True)
+        subprocess.run([objcopy,"-O","binary",out/"firmware.elf",out/"firmware.bin"],stdout=log,stderr=subprocess.STDOUT,check=True)
+    data=(out/"firmware.bin").read_bytes()
+    if not 0<len(data)<0xd000:
+        raise ValueError("RV32 code outside local program RAM")
+    rom=data.ljust(65536,b"\0")
+    (out/"firmware.hex").write_text("".join(f"{int.from_bytes(rom[i:i+4],'little'):08x}\n"
+                                           for i in range(0,len(rom),4)),encoding="ascii",newline="\n")
+    report.update(bytes=len(data),firmware_sha256=sha(out/"firmware.bin"),hex_sha256=sha(out/"firmware.hex"))
 
 
 def faults(args,out,report):
@@ -138,16 +169,28 @@ def run(args,out,report):
     exe = build_dir/"obj"/("V"+TOP)
     if (built["status"],built["action"],prepared["status"],prepared["action"])!=("passed","build","passed","prepare"):
         raise ValueError("Incomplete KV copy build or fixture")
-    if (sha(exe)!=built["executable_sha256"] or built["rtl_sources"]!={p.relative_to(ROOT).as_posix():sha(p) for p in sources()}
+    if (sha(exe)!=built["executable_sha256"] or built["rtl_sources"]!={p.relative_to(ROOT).as_posix():sha(p) for p in sources(built["rv32_available"])}
             or sha(fixture/"dram_0.bin")!=prepared["dram_sha256"]):
         raise ValueError("Changed executable, RTL or initial memory")
+    if args.firmware:
+        args.firmware=args.firmware.resolve()
+        fw=read(args.firmware/"summary.json")
+        if not built["rv32_available"] or (fw["status"],fw["action"])!=("passed","firmware") or fw["hex_sha256"]!=sha(args.firmware/"firmware.hex"):
+            raise ValueError("RV32 feeder requires an enabled build and verified firmware")
+        sys.path.insert(0,str(ROOT/"tools/m1"))
+        from software_cpu_cost import verify_program
+        verify_program(args.firmware,fw)
+        report["firmware_sha256"]=fw["firmware_sha256"]
     report.update(seed=args.seed,stall_percent=args.stall,minimum_read_latency=args.latency,write_notice_lag=args.write_lag,
                   level="L2",executable_sha256=sha(exe),build_sha256=sha(build_dir/"summary.json"),
-                  fixture_sha256=sha(fixture/"summary.json"),verilator=built["verilator"],cxx=built["cxx"],cases=[])
+                  fixture_sha256=sha(fixture/"summary.json"),verilator=built["verilator"],cxx=built["cxx"],
+                  frontend="PicoRV32" if args.firmware else "ideal",enable_2d=built["enable_2d"],cases=[])
     initial = initial_image()
     for case in prepared["cases"]:
         if not built["enable_2d"] and case["mode"]=="strided":
             continue
+        if args.firmware and "matched_tokens" not in case:
+            continue  # the firmware consumes a single observed length for a full 28-layer slot
         name=case["name"]
         path=out/name
         path.mkdir()
@@ -163,6 +206,10 @@ def run(args,out,report):
             shutil.copyfile(fixture/"dram_0.bin",path/"dram_0.bin")
         cmd=[str(exe),f"+dir={path}",f"+axi_seed={args.seed}",f"+axi_stall={args.stall}",
              f"+axi_lat={args.latency}",f"+nat_wdl={args.write_lag}","+nat_cq=16","+nat_wq=16"]
+        if args.firmware:
+            cmd+=["+cpu_feeder",f"+firmware={args.firmware/'firmware.hex'}",
+                  f"+mode={('full','flat','strided').index(case['mode'])}",
+                  f"+matched={case['matched_tokens']}",f"+saved={case['saved_tokens']}"]
         with (path/"simulation.log").open("w") as log:
             subprocess.run(cmd,cwd=path,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=600)
         lines=(path/"simulation.log").read_text().splitlines()
@@ -172,6 +219,14 @@ def run(args,out,report):
         fields=("descriptors","core_cycles","source_reads","destination_rmw_reads","logical_writes",
                 "native_read_beats","native_write_beats","strobed_bytes","native_command_stall_channel_cycles","rejections_checked")
         counters=dict(zip(fields,map(int,pmu[0].split()[1:]),strict=True))
+        feeder=[line.split()[1:] for line in lines if line.startswith("COPY_FEEDER ")]
+        if len(feeder)!=1:
+            raise ValueError("Missing descriptor-source timing")
+        use_cpu,window,idle,waiting,instructions=map(int,feeder[0])
+        if use_cpu!=int(bool(args.firmware)) or window<=0 or (use_cpu and instructions<=case["descriptors"]):
+            raise ValueError("Incorrect feeder identity or timing")
+        counters.update(issue_to_consume_cycles=window,descriptor_idle_cycles=idle,
+                        cq_backpressure_cycles=waiting,rv32_retired_instructions=instructions)
         if (counters["descriptors"]!=case["descriptors"] or counters["source_reads"]!=case["source_chunks"] or
                 counters["logical_writes"]!=counters["source_reads"] or counters["destination_rmw_reads"]!=case["destination_rmw_chunks"] or
                 counters["strobed_bytes"]!=case["strobed_bytes"]):
@@ -194,19 +249,23 @@ def main():
     sub=p.add_subparsers(dest="action",required=True)
     b=sub.add_parser("build")
     b.add_argument("--flat-only",action="store_true",help="Elaborate the flat-only control ablation")
+    b.add_argument("--rv32",action="store_true",help="Include the optional real RV32I descriptor producer")
     fault=sub.add_parser("faults")
     for parser in (b,fault):
         parser.add_argument("--jobs",type=int,default=4)
         parser.add_argument("--threads",type=int,default=1)
     f=sub.add_parser("prepare")
+    fw=sub.add_parser("firmware")
+    fw.add_argument("--toolchain",type=Path,required=True)
     r=sub.add_parser("run")
     r.add_argument("--fixture",type=Path,required=True)
     r.add_argument("--build",type=Path,required=True)
+    r.add_argument("--firmware",type=Path,help="Feed descriptors from the checked RV32I binary")
     r.add_argument("--seed",type=int,default=7440)
     r.add_argument("--stall",type=int,default=10)
     r.add_argument("--latency",type=int,default=8)
     r.add_argument("--write-lag",type=int,default=12)
-    for parser in (b,f,r,fault):
+    for parser in (b,f,r,fault,fw):
         parser.add_argument("--output",type=Path,required=True)
     args=p.parse_args()
     if args.action=="run" and not (0<=args.stall<100 and args.latency>0 and args.write_lag>=0):
@@ -217,7 +276,7 @@ def main():
     report.update(action=args.action,status="running")
     save(out/"summary.json",report)
     try:
-        {"build":build,"prepare":prepare,"run":run,"faults":faults}[args.action](args,out,report)
+        {"build":build,"prepare":prepare,"run":run,"faults":faults,"firmware":firmware}[args.action](args,out,report)
         report["status"]="passed"
     except BaseException as exc:
         report.update(status="failed",error=f"{type(exc).__name__}: {exc}")

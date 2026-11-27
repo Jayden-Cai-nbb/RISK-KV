@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
 from kv_copy_rtl import DIM, HEAD_BYTES, TOKENS, descriptor_rows
-from n0_rtl import native_image, verify_event
+from n0_rtl import native_image, verify_event, verify_feedback
 
 
 class NativeRTLTests(unittest.TestCase):
@@ -69,6 +69,16 @@ class NativeRTLTests(unittest.TestCase):
             flat,compact=marks("flat",valid),marks("strided",valid)
             self.assertEqual(flat,compact)
             self.assertEqual(sum(compact),valid*(2*DIM+8))
+
+    def test_decode_follows_the_observed_output_of_its_own_slot(self):
+        steps=[dict(tag=1,slot=0,phase="prefill",position=0,input_ids=[2]),
+               dict(tag=2,slot=1,phase="prefill",position=0,input_ids=[3]),
+               dict(tag=3,slot=0,phase="decode",position=1,input_ids=[9])]
+        got=[dict(slot=0,output_id=9),dict(slot=1,output_id=7),dict(slot=0,output_id=4)]
+        self.assertEqual(verify_feedback(steps,got),[dict(tag=3,slot=0,input_id=9)])
+        steps[-1]["input_ids"]=[7]
+        with self.assertRaisesRegex(ValueError,"preceding RTL output"):
+            verify_feedback(steps,got)
 
 
 if __name__=="__main__":

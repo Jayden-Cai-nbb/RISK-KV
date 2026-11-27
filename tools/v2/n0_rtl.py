@@ -29,6 +29,8 @@ def rtl_sources():
 
 
 def compile_sim(args, out, report, top, sources, parameters=()):
+    if args.jobs<1 or args.threads<1:
+        raise ValueError("Compiler jobs and simulator threads must be positive")
     report["rtl_sources"] = {p.relative_to(ROOT).as_posix(): sha(p) for p in sources}
     report["verilator"] = subprocess.check_output(["verilator","--version"],text=True).strip()
     report["cxx"] = subprocess.check_output(["c++","--version"],text=True).splitlines()[0]
@@ -236,6 +238,26 @@ def verify_event(runtime, plan, index, fields):
     return row
 
 
+def verify_feedback(steps, observations):
+    positions = [0,0]
+    last_output = [None,None]
+    decode_inputs = []
+    for step,observed in zip(steps,observations,strict=True):
+        slot = step["slot"]
+        if slot!=observed["slot"] or step["position"]!=positions[slot] or not step["input_ids"]:
+            raise ValueError("Non-contiguous context position in RTL trace")
+        if step["phase"]=="decode":
+            if last_output[slot] is None or step["input_ids"]!=[last_output[slot]]:
+                raise ValueError(f"Decode input differs from preceding RTL output in slot {slot}")
+            decode_inputs.append(dict(tag=step["tag"],slot=slot,input_id=last_output[slot]))
+        elif step["phase"]!="prefill" or last_output[slot] is not None:
+            raise ValueError("Unexpected prefill or phase after generation began")
+        positions[slot]+=len(step["input_ids"])
+        if "output_id" in observed:
+            last_output[slot]=observed["output_id"]
+    return decode_inputs
+
+
 def run(args, out, report):
     build_dir, fixture = args.build.resolve(), args.fixture.resolve()
     built, prepared = read(build_dir/"summary.json"), read(fixture/"summary.json")
@@ -283,7 +305,8 @@ def run(args, out, report):
                     report["events"].append(row)
                     report.pop("checking_step")
                     save(out/"summary.json",report)
-                    proc.stdin.write("+"); proc.stdin.flush()
+                    proc.stdin.write("+")
+                    proc.stdin.flush()
                     print(f"verified step {idx}: {row['launch_to_completion_cycles']} core cycles",flush=True)
                 elif line.startswith("N0_RTL_PASS "):
                     passed = True
@@ -295,6 +318,7 @@ def run(args, out, report):
             proc.wait()
             report["wall_seconds"] = time.monotonic()-start
     report["log_sha256"] = sha(out/"simulation.log")
+    report["verified_decode_inputs"] = verify_feedback(plan["steps"],report["events"])
 
 
 def main():
