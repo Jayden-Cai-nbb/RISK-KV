@@ -29,12 +29,14 @@ def run(a,out,r):
               for i in range(4)),"Changed intra-context request order")
         alternate=out/"round-robin.txt"
         if not alternate.exists():alternate.write_text("\n".join([count,*rr])+"\n",encoding="ascii",newline="\n")
-        for order,mapped,cache in [(o,m,c) for o in ("native","round-robin") for m,c in ((0,0),(0,1),(1,0),(1,1))]:
+        configs=[(0,0,0),(0,1,0),(1,0,0),(1,1,0)]
+        if a.trim_linear:configs.append((0,0,1))
+        for order,mapped,cache,trim in [(o,*cfg) for o in ("native","round-robin") for cfg in configs]:
             if layout=="shared" and not mapped:continue
-            label=order+"-"+("mapped-"+layout if mapped else "linear")+("-cache8" if cache else "-uncached")
+            label=order+"-"+("mapped-"+layout if mapped else "linear")+("-cache8" if cache else "-uncached")+("-valid" if trim else "")
             traffic=alternate if order=="round-robin" else folder/"traffic.txt"
             with (out/(label+".log")).open("w") as log:
-                subprocess.run([str(exe),"+dir="+str(folder),"+traffic="+str(traffic),f"+mapped={mapped}",f"+cache={cache}"],
+                subprocess.run([str(exe),"+dir="+str(folder),"+traffic="+str(traffic),f"+mapped={mapped}",f"+cache={cache}",f"+trim={trim}"],
                                stdout=log,stderr=subprocess.STDOUT,check=True,timeout=120)
             lines=(out/(label+".log")).read_text().splitlines()
             total,=[list(map(int,l.split()[1:])) for l in lines if l.startswith("PAGE_TOTAL ")]
@@ -52,10 +54,11 @@ def run(a,out,r):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="action",required=True)
-    b=s.add_parser("build");b.add_argument("--page-tokens",type=int,choices=(4,16,64),default=16)
+    b=s.add_parser("build");b.add_argument("--page-tokens",type=int,choices=(4,16,64,256),default=16)
     b.add_argument("--extents",action="store_true")
     b.add_argument("--jobs",type=int,default=2);b.add_argument("--threads",type=int,default=1)
     v=s.add_parser("run")
+    v.add_argument("--trim-linear",action="store_true",help="Also apply exact visible-length suppression to the contiguous baseline")
     for n in ("build","private","shared"):v.add_argument("--"+n,type=Path,required=True)
     for sub in (b,v):sub.add_argument("--output",type=Path,required=True)
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);r=manifest([Path(__file__)])

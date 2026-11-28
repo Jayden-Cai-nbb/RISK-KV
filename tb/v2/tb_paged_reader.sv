@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 module tb_paged_reader #(parameter int P=16,EXTENTS=0);
     bit clk;always #1 clk=~clk;
-    logic cold_reset=1,cfg_valid=0,cfg_ready,cfg_error,cmd_valid=0,cmd_ready,mapped,cache_enable;
+    logic cold_reset=1,cfg_valid=0,cfg_ready,cfg_error,cmd_valid=0,cmd_ready,mapped,cache_enable,trim_linear;
     logic [1:0] cfg_op,cfg_slot,cmd_slot,cancel_slot,rsp_slot,rsp_status,ack_slot;
     logic [9:0] cfg_length,cfg_frame;logic [6:0] cfg_page;
     logic [31:0] cfg_gen,cmd_gen,cmd_tag,cancel_gen,cancel_tag,rsp_gen,rsp_tag,ack_gen,ack_tag,mem_req_addr;
@@ -43,12 +43,13 @@ module tb_paged_reader #(parameter int P=16,EXTENTS=0);
         @(posedge clk);if(!ack_take)$fatal(1,"dropped matched ACK");@(negedge clk);ack_valid=0;
     endtask
     initial begin
-        string dir,traffic_file;int fd,num,address_word,slots[4],s,p,f,group_id,off,kind,mode,cached;
+        string dir,traffic_file;int fd,num,address_word,slots[4],s,p,f,group_id,off,kind,mode,cached,trim;
         int cyc[4],transfers[4],requests[4],t0,p0,start_tick,end_tick,first_s,first_g,first_off,saved_reads;
         int run_s,run_p,run_f,run_len,entries;
         logic [511:0] data;
         if(!$value$plusargs("dir=%s",dir) || !$value$plusargs("mapped=%d",mode) || !$value$plusargs("cache=%d",cached))$fatal(1,"inputs");
-        mapped=mode;cache_enable=cached;repeat(4)@(negedge clk);cold_reset=0;
+        trim=0;void'($value$plusargs("trim=%d",trim));
+        mapped=mode;cache_enable=cached;trim_linear=trim;repeat(4)@(negedge clk);cold_reset=0;
         fd=$fopen({dir,"/memory.txt"},"r");if($fscanf(fd,"%d",num)!=1)$fatal(1,"memory");
         repeat(num)begin if($fscanf(fd,"%h %h",address_word,data)!=2)$fatal(1,"memory line");memory[address_word]=data;end
         $fclose(fd);fd=$fopen({dir,"/maps.txt"},"r");

@@ -56,7 +56,7 @@ class Capture:
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--isa",type=Path,required=True)
-    p.add_argument("--share",action=argparse.BooleanOptionalAction,default=True);p.add_argument("--page-tokens",type=int,choices=(4,16,64),default=16)
+    p.add_argument("--share",action=argparse.BooleanOptionalAction,default=True);p.add_argument("--page-tokens",type=int,choices=(4,16,64,256),default=16)
     p.add_argument("--output",type=Path,required=True);a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     from paged_trial import trial
     observer=Capture(out);info=manifest([Path(__file__),ROOT/"tools/v2/paged_kv.py",ROOT/"tools/v2/paged_trial.py"])

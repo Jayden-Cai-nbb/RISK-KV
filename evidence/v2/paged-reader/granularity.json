@@ -1,0 +1,35 @@
+{
+  "status": "passed",
+  "results": {
+    "16": {
+      "live_frames": 29,
+      "logical_mappings": 36,
+      "allocated_bytes": 27439104,
+      "physical_read_bytes": 212736,
+      "cycles": 49577,
+      "contiguous_valid_bytes": 106240,
+      "contiguous_valid_cycles": 28419,
+      "vt_read_bytes": 147456
+    },
+    "256": {
+      "live_frames": 4,
+      "logical_mappings": 4,
+      "allocated_bytes": 60555264,
+      "physical_read_bytes": 106240,
+      "cycles": 28419,
+      "contiguous_valid_bytes": 106240,
+      "contiguous_valid_cycles": 28419,
+      "vt_read_bytes": 40960
+    },
+    "mixed_estimate": {
+      "dense_tokens": 16,
+      "vt_tokens": 256,
+      "allocated_bytes": 43495424,
+      "dense_bytes": 14135296,
+      "vt_bytes": 29360128,
+      "uncached_physical_read_bytes": 106240
+    }
+  },
+  "raw_sha256": "c46467a6d26349b65bcca434d8997bee575b1a979a1e8322a2794765f84a2e34",
+  "scope": "uniform sizes measured in RTL; separate K/KS/VS and VT granularity composed for uncached traffic"
+}
