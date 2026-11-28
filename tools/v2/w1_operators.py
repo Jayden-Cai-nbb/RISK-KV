@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import struct
 from zipfile import ZipFile
 
 from common import MODEL, ROOT, read, save, sha
@@ -34,7 +35,7 @@ def regions():
           "Layer ranges or output head differ from the physical weight map")
     names=("q","k","v","o","gate","up")
     ranges=[(at,at+n,names[i] if i<6 else "down",None) for i,(at,n) in enumerate(first)]
-    ranges.append((head[0],sum(head),"lm_head",None))
+    ranges.append((head[0],head[0]+head[1],"lm_head",None))
     head_bytes=layout["layer_bytes"]//layout["kv_heads"]
     cap=layout["capacity"];dim=layout["head_dim"]
     check(head_bytes==cap*(2*dim+8),"Unexpected KV planes")
@@ -51,12 +52,14 @@ def regions():
 
 def kernel(code,slot,ranges,starts,stride):
     # Each layer loop increases register 1 by one archived layer stride.
-    import struct
     words=list(struct.iter_unpack("<8I",code))
     loop=next(i for i,w in enumerate(words) if w[0]&255==4)
     end=loop+words[loop][1]
-    check(words[end][:2]==(0x100103,stride) and any(w[:2]==(0x100002,0) for w in words[:loop]) and
-          not any(w[0]&255 in (2,3,6) and (w[0]>>20)&15==1 for w in words[loop+1:end]),
+    def changes_base(w):
+        return (w[0]&255) in (2,3,6) and ((w[0]>>20)&15)==1
+    setup=[w for w in words[:loop] if changes_base(w)]
+    check(words[end][:2]==(0x100103,stride) and setup and setup[-1][:2]==(0x100002,0) and
+          not any(changes_base(w) for w in words[loop+1:end]),
           "Unsupported address-register updates inside layer loop")
     result=defaultdict(Counter)
     for w,repeat,n,k,m in matrix_issues(code):
@@ -100,6 +103,9 @@ def profile(folder,detail=None):
                                          one["mxu_advances"],one["streamed_operand_bytes"]])
             check(observed["int8_macs"]==int(c["issued_int8_macs"]) and observed["mxu_advances"]==int(c["mxu_advances"]) and
                   observed["weight_payload"]==128*int(c["mxu_matrix_chunks"]),"Operator accounting differs from the executed tile")
+    def arithmetic(run):
+        return {(stage,op):(v["int8_macs"],v["mxu_advances"]) for (arm,stage,op),v in total.items() if arm==run}
+    check(arithmetic("tile4")==arithmetic("tile8") and bool(arithmetic("tile4")),"Paired per-operator arithmetic changed")
     return dict(scope="issued INT8 MM operands; per-tile sums checked against RTL MXU advances and weight chunks",
                 w1_summary_sha256=sha(folder/"summary.json"),rows=[dict(run=r,stage=s,operator=op,**counts)
                 for (r,s,op),counts in sorted(total.items())])

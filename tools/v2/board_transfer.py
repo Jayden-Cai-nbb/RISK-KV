@@ -45,7 +45,8 @@ def main():
             subprocess.run([*git,"merge-base","--is-ancestor",base["source_commit"],revision],check=True)
             check(revision!=base["source_commit"] and a.branch==base["branch"],"Expected newer code on the release branch")
             exclusions=["^"+base["source_commit"]]
-        subprocess.run([*git,"bundle","create",str(repo),ref,*exclusions],check=True)
+        pack_git=[*git,"-c","pack.threads=1"] if base else git
+        subprocess.run([*pack_git,"bundle","create",str(repo),ref,*exclusions],check=True)
         subprocess.run([*git,"bundle","verify",str(repo)],check=True,stdout=subprocess.DEVNULL)
         check(subprocess.check_output([*git,"bundle","list-heads",str(repo)],text=True).split()==[revision,ref],"Wrong handoff ref")
         start=Path(tmp)/"START.md"
@@ -88,9 +89,16 @@ python3 -S -B tools/v2/board_matrix.py plan --study prefill --kit build/joint --
             members={repo.name:repo,"START.md":start,"overlay/manifest.json":delta/"manifest.json",
                      **{"overlay/"+k:delta/k for k in overlay["files"]}}
         hashes={n:sha(f) for n,f in members.items()}
+        checksum_list="".join(f"{h}  {n}\n" for n,h in sorted(hashes.items()))
         with ZipFile(bundle,"x",ZIP_DEFLATED,compresslevel=1) as z:
-            for name,src in members.items():z.write(src,name)
-            z.writestr("SHA256SUMS","".join(f"{h}  {n}\n" for n,h in sorted(hashes.items())))
+            if base:
+                # The small supplement uses the same fixed ZIP metadata as the experiment archives.
+                from rtl_report import add
+                for name,src in sorted(members.items()):add(z,name,src.read_bytes())
+                add(z,"SHA256SUMS",checksum_list.encode())
+            else:
+                for name,src in members.items():z.write(src,name)
+                z.writestr("SHA256SUMS",checksum_list)
         with ZipFile(bundle) as z:
             for n,h in hashes.items():
                 with z.open(n) as stream:check(hashlib.file_digest(stream,"sha256").hexdigest()==h,"Transfer mismatch "+n)
