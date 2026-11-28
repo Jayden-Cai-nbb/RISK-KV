@@ -4,6 +4,19 @@
 
 本轮只跑种子 7440 的一对完整 W1。基线沿用 16 项 native 请求队列，候选为 32 项，两者共用模型、四行程序、固件与退休条件。首个四-token prefill 命令的 MXU 数据块等待从 604,352 降到 579,245 拍，矩阵推进次数和物理权重读量相同。两条连续运行的原始目录为 `build/w1-prefill-baseline-01` 与 `build/w1-prefill-q32-01`。[计量口径与复现](experiments/2026-11-28-w1-prefill.md)
 
+## PRD 里程碑对照
+
+按 PRD 第 11 节，系统主线已打通 M4-Dynamic 的双上下文 W1 RTL 闭环。当前针对 M7-Memory 的单项候选补充 MB02 的计算与访存观测。各里程碑按退出条件分别核对。
+
+| 里程碑 | 已有工程证据 | 主要开放项 |
+| --- | --- | --- |
+| M1-freeze / M2-Workload | M1 源码、位流证据已冻结并与 V2 分支隔离。W1–W3 有初始 trace、回放及质量样本，W1 可重复闭环。[基线审计](v2/baseline_audit.md) · [负载记录](experiments/2026-11-28.md) | M1 历史实物异常矩阵及平台条件仍有开放项。W3 的短答任务质量有限。 |
+| M3-Reference / M4-Dynamic | 容量与动态执行审计、软件参考、双槽 N0 数值、完整 W1 的 EOS 与取消回收已取得 L2 证据。[运行时实验](experiments/2026-11-28-w1-runtime.md) | B2 的软件分页/COW、完整 B3 强软件基线、留出工作负载的 DSE 误差报告，以及 V2 L3 实板双上下文和真实工作流。 |
+| M5-KMMU / M6-AEC | 当前连续 KV、精确前缀策略、固件 DAG 和退休合同可作为参照。[同策略固件对照](experiments/2026-11-28-w1-restore-ablation.md) | 分页分配与 COW、页级退休、通用硬件调度及 AEC/KMMU 的 2×2 对照。 |
+| M7-Memory / M8-Compute / M9-Evidence | 二维复制在完整 W1 上已测。prefill 的请求队列属于 M7 访存候选。[恢复消融](experiments/2026-11-28-w1-restore-ablation.md) | 完整 A06 及面积／带宽对照，M8 分页 attention 或共享读计算，M9 的 V2 实板、压力及物理证据。 |
+
+P0 的关键实物关口是合格 V2 位流上的动态推理和真实 DAG。还需按实测内存预算验证四个逻辑 Agent、两条工作流和四个驻留上下文，并按约定完成故障与压力矩阵。
+
 ## 2026-11-28 · W1 恢复硬件消融
 
 固件逐段、固件提交二维描述符、硬件自动遍历已在同一套固件与 RTL 上各完成三个种子的完整 W1。固定 49、14-token 命中后，自动路径比逐段固件少用 122,528 个设备周期，配对中位降幅 0.03685%。整个 W1 的 PicoRV32 指令从 212,867 降到 28,185，三个种子上的 DDR 读量、写 beat 和写字节使能完全相同。九次结果均为 `9`。16 个端口用例和共享事务退休屏障的时间归纳通过。[完整数据与复现](experiments/2026-11-28-w1-restore-ablation.md) · [配对差值](../evidence/v2/w1-restore-ablation/paired.csv)
