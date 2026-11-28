@@ -2,13 +2,14 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 from zipfile import ZipFile
 
 from common import ROOT, read, save, sha
 from n0_rtl import swap_words
-from w1_rtl import check, physical_plan, device_commands
+from w1_rtl import check, physical_plan, device_commands, write_geometry
 
 ABI=0x52563231
 SCHEMA="rkv-v2-board-kit-1"
@@ -89,12 +90,50 @@ def verify(out):
                 cancel_commands=len(spec["schedules"]["cancel"]),hardware_actions=[])
 
 
+def restore(a):
+    """Restore the simulator byte order, original native programs and board ROM entirely offline."""
+    kit=a.kit.resolve();verify(kit);out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    fixture=out/"fixture";fw=out/"firmware";runtime=out/"runtime"
+    for d in (fixture,fw,runtime,fixture/"programs"):d.mkdir()
+    with ZipFile(ROOT/"evidence/v2/w1-runtime/raw.zip") as z:
+        metadata=json.loads(z.read("fixture/summary.json"));names={k.replace("\\","/"):v for k,v in metadata["inputs"].items()}
+        expected={"arena.json","layout.json","workload.jsonl","cold/calls.json","cold/commands.json","restore/calls.json","restore/commands.json","dram_0.bin"}
+        check(set(names)==expected,"Unrecognized archived input set")
+        for n in sorted(expected-{"dram_0.bin"}):
+            dst=fixture/n;dst.parent.mkdir(exist_ok=True);dst.write_bytes(z.read("fixture/"+n))
+            check(sha(dst)==names[n],"Changed archived fixture member "+n)
+        for h in read(fixture/"arena.json")["addresses"]:
+            dst=fixture/"programs"/(h+".bin");dst.write_bytes(z.read("fixture/programs/"+h+".bin"))
+            check(sha(dst)==h,"Changed NPU program "+h)
+        save(fixture/"summary.json",metadata)
+    with (kit/"ddr-le.bin").open("rb") as src,(fixture/"dram_0.bin").open("xb") as dst:
+        for chunk in iter(lambda:src.read(8<<20),b""):dst.write(swap_words(chunk))
+    check(sha(fixture/"dram_0.bin")==names["dram_0.bin"],"Different restored simulation image")
+    with ZipFile(ROOT/"evidence/v2/w1-restore-ablation/raw.zip") as z:
+        f=json.loads(z.read("firmware/summary.json"));binary=z.read("firmware/firmware.bin")
+        check(len(binary)==f["bytes"] and hashlib.sha256(binary).hexdigest()==f["firmware_sha256"],"Archived CPU binary mismatch")
+        (fw/"firmware.bin").write_bytes(binary)
+        rom=binary.ljust(65536,b"\0")
+        (fw/"firmware.hex").write_text("".join(f"{int.from_bytes(rom[i:i+4],'little'):08x}\n" for i in range(0,65536,4)),encoding="ascii",newline="\n")
+        check(sha(fw/"firmware.hex")==f["hex_sha256"],"Different stand-alone ROM");save(fw/"summary.json",f)
+    shutil.copyfile(kit/"firmware.hex",runtime/"firmware.hex")
+    try:os.link(fixture/"dram_0.bin",runtime/"dram_0.bin")
+    except OSError:shutil.copyfile(fixture/"dram_0.bin",runtime/"dram_0.bin")
+    delays=write_geometry(runtime,read(fixture/"arena.json"),read(fixture/"layout.json"),read(fixture/"restore/calls.json"))
+    result=dict(status="restored",kit_manifest_sha256=sha(kit/"manifest.json"),native_image_sha256=names["dram_0.bin"],
+                firmware_sha256=f["firmware_sha256"],deployed_hex_sha256=sha(runtime/"firmware.hex"),
+                geometry_sha256=sha(runtime/"geometry.txt"),tool_delays=delays)
+    save(out/"summary.json",result);print(result)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest="action",required=True)
     e=sub.add_parser("prepare");e.add_argument("--image",type=Path,required=True);e.add_argument("--output",type=Path,required=True)
     v=sub.add_parser("verify");v.add_argument("--kit",type=Path,required=True)
+    r=sub.add_parser("restore");r.add_argument("--kit",type=Path,required=True);r.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     if a.action=="prepare":emit(a)
+    elif a.action=="restore":restore(a)
     else:print(verify(a.kit))
 
 

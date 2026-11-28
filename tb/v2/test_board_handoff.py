@@ -10,9 +10,14 @@ sys.path.insert(0,str(ROOT/"tools/v2"))
 from board_accept import check_point, checkpoints, run
 from board_kit import reference
 from board_preflight_report import verify
+from board_readback import verify_archived
 
 
 class BoardHandoffTests(unittest.TestCase):
+    def test_station_checker_matches_twenty_real_device_snapshots(self):
+        result=verify_archived(ROOT/"evidence/v2/vu440-preflight/readback.json")
+        self.assertEqual((result["checkpoints"],result["readback_bytes"]),(20,1218398208))
+
     def test_archived_board_interfaces_and_real_recovery(self):
         got=verify(ROOT/"evidence/v2/vu440-preflight")
         self.assertEqual((got["vendor_ip_interfaces"],got["port_count"],got["package_pins"]),(9,484,119))

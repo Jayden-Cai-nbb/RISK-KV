@@ -55,7 +55,7 @@ def main():
         for name,path in modules.items():
             stub,n=interface(path,name);interfaces.append(stub);info["interfaces"][name]=dict(source_sha256=sha(path),port_count=n)
         endpoints.write_text("\n".join(interfaces))
-        command=["verilator","--lint-only","-Wno-fatal","-DSYNTHESIS","-DRKV_V2_BOARD","--top-module",info["top"],
+        command=["verilator","--lint-only","-Wno-fatal","-DSYNTHESIS","--top-module",info["top"],
                  "--Mdir",str(out/"obj"),str(endpoints),*map(str,files)]
         info["verilator"]=subprocess.check_output(["verilator","--version"],text=True).strip()
         with (out/"elaboration.log").open("w") as log:subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,check=True)

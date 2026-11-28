@@ -119,6 +119,15 @@ def physical_plan(commands, inject):
     return rows
 
 
+def write_geometry(runtime,arena,geometry,calls):
+    values=[arena["base"],arena["limit"],geometry["logits"],geometry["feedback"],geometry["first"],geometry["stride"],
+            geometry["gf"],geometry["scratch_end"],geometry["layer_bytes"]]
+    delays=[(c["tool_ns"]+19)//20 for c in calls[:2]]
+    (runtime/"geometry.txt").write_text(" ".join([*(f"{x:x}" for x in values),*map(str,delays),
+            f"{geometry['reducer_table']:x}",*(f"{x:x}" for x in geometry["message_words"])])+"\n",encoding="ascii",newline="\n")
+    return delays
+
+
 def prepare_run(args,out,report):
     build_dir,fixture,fw_dir=[p.resolve() for p in (args.build,args.fixture,args.firmware)]
     built,prepared,fw=[read(p/"summary.json") for p in (build_dir,fixture,fw_dir)]
@@ -153,12 +162,7 @@ def prepare_run(args,out,report):
     runtime=out/"runtime"
     runtime.mkdir()
     (runtime/"firmware.hex").write_text("".join(f"{w:08x}\n" for (w,) in struct.iter_unpack("<I",rom)),encoding="ascii",newline="\n")
-    values=[arena["base"],arena["limit"],geometry["logits"],geometry["feedback"],geometry["first"],geometry["stride"],
-            geometry["gf"],geometry["scratch_end"],geometry["layer_bytes"]]
-    tool_delays=[(c["tool_ns"]+19)//20 for c in calls[:2]]
-    (runtime/"geometry.txt").write_text(" ".join([*(f"{x:x}" for x in values),*map(str,tool_delays),
-                                                 f"{geometry['reducer_table']:x}",
-                                                 *(f"{x:x}" for x in geometry["message_words"])])+"\n",encoding="ascii")
+    tool_delays=write_geometry(runtime,arena,geometry,calls)
     try:
         os.link(fixture/"dram_0.bin",runtime/"dram_0.bin")
     except OSError:

@@ -1,0 +1,268 @@
+{
+  "status": "passed",
+  "scope": "station readback code against full RTL physical byte snapshots",
+  "kit_sha256": "c31ca7a10f0ec86334fad4a05c1b30a35eb1726fbd6892b55202b9dfdde2a388",
+  "checker_sha256": "6f082fc45035518ccdac155af2d50bab4d76249a3bdd3a466aaaa2da83be4d05",
+  "runs": {
+    "normal": {
+      "checkpoints": [
+        {
+          "tag": 28,
+          "op": "compute",
+          "slot": 0,
+          "generation": 1,
+          "status": 0,
+          "slot_sha256": [
+            "6372adabf05a46778c99c0195b6f7c0a3c67673c4bca7f1a87c3e9707ffa12ef",
+            "4682dac7240a01f48164b5eccfc75cb462b7c79bdc71bdd11ce35ae56760f4a8"
+          ],
+          "logits_sha256": "b9cc30825cac4da0db1aecced694b8ecb42c35c6f0e0c3e7f281d737e687c6fe",
+          "token": 24
+        },
+        {
+          "tag": 29,
+          "op": "compute",
+          "slot": 0,
+          "generation": 1,
+          "status": 0,
+          "slot_sha256": [
+            "e46d713683232e4ef97d9129b815a0d011583d6d6d73075e1a03f3d1b040a6cf",
+            "4682dac7240a01f48164b5eccfc75cb462b7c79bdc71bdd11ce35ae56760f4a8"
+          ],
+          "logits_sha256": "1231fcd77757b84bb45e95c270b5d5b922b6ae95220aab381859f7cb4f0b7c68",
+          "token": 151645
+        },
+        {
+          "tag": 31,
+          "op": "restore",
+          "slot": 1,
+          "generation": 1,
+          "status": 0,
+          "slot_sha256": [
+            "e46d713683232e4ef97d9129b815a0d011583d6d6d73075e1a03f3d1b040a6cf",
+            "ee4b40ef43d0667f1f80da5b2e44d3acc6ff5dcb2f9e383693762ba3c2816165"
+          ]
+        },
+        {
+          "tag": 46,
+          "op": "compute",
+          "slot": 1,
+          "generation": 1,
+          "status": 0,
+          "slot_sha256": [
+            "e46d713683232e4ef97d9129b815a0d011583d6d6d73075e1a03f3d1b040a6cf",
+            "5cc9f3d0981de3745b2f8fbf5edc5f8a116c2da430c01bc2adfaff906f9d26e8"
+          ],
+          "logits_sha256": "637ed0b825434d27fecf81bf6b6a95b4c0d0fd462f1075a03809a35eae8219be",
+          "token": 24
+        },
+        {
+          "tag": 47,
+          "op": "compute",
+          "slot": 1,
+          "generation": 1,
+          "status": 0,
+          "slot_sha256": [
+            "e46d713683232e4ef97d9129b815a0d011583d6d6d73075e1a03f3d1b040a6cf",
+            "42e04fd6233f2722fd6a52a9501f8ed744a1230357c4d484e048dccf66a620f9"
+          ],
+          "logits_sha256": "ac312908adf4c95c1b07deae3109326c916dabf9d0ee106d00c6efb971d77a65",
+          "token": 151645
+        },
+        {
+          "tag": 48,
+          "op": "scrub",
+          "slot": 0,
+          "generation": 1,
+          "status": 0,
+          "slot_sha256": [
+            "4682dac7240a01f48164b5eccfc75cb462b7c79bdc71bdd11ce35ae56760f4a8",
+            "42e04fd6233f2722fd6a52a9501f8ed744a1230357c4d484e048dccf66a620f9"
+          ]
+        },
+        {
+          "tag": 50,
+          "op": "restore",
+          "slot": 0,
+          "generation": 2,
+          "status": 0,
+          "slot_sha256": [
+            "2e0f23b46003686f6b5ee08404dc144ca274770f89854f7702f8fd1f01caa384",
+            "42e04fd6233f2722fd6a52a9501f8ed744a1230357c4d484e048dccf66a620f9"
+          ]
+        },
+        {
+          "tag": 71,
+          "op": "compute",
+          "slot": 0,
+          "generation": 2,
+          "status": 0,
+          "slot_sha256": [
+            "e59cb6e2c41fec5b9dc15ec2cc79e0468c3f063784b70c0862888f2f1b430e9c",
+            "42e04fd6233f2722fd6a52a9501f8ed744a1230357c4d484e048dccf66a620f9"
+          ],
+          "logits_sha256": "cc893b156178f23666c8b230c908ebd1622e6e2b417532831902cd26c453e177",
+          "token": 24
+        },
+        {
+          "tag": 72,
+          "op": "compute",
+          "slot": 0,
+          "generation": 2,
+          "status": 0,
+          "slot_sha256": [
+            "95f5df0fdc1577545a74cec65ffff6393bcba250f2b511d61ebd5c02d08fe7c9",
+            "42e04fd6233f2722fd6a52a9501f8ed744a1230357c4d484e048dccf66a620f9"
+          ],
+          "logits_sha256": "80950eaedcf05e6170d2d7a2f240ec545bff065bc607ac73071ed49960de9531",
+          "token": 151645
+        }
+      ],
+      "readback_bytes": 548643840,
+      "source_summary_sha256": "82b4524341e2145805edb0a3ca64ed30ec240d22c50b6d7e25119aa07612145b",
+      "recording_firmware_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f",
+      "native_log_sha256": "687bc792fe0eea4ba6aef67ec810580108db3bb39445ca6ff43464038a003556"
+    },
+    "cancel": {
+      "checkpoints": [
+        {
+          "tag": 28,
+          "op": "compute",
+          "slot": 0,
+          "generation": 1,
+          "status": 0,
+          "slot_sha256": [
+            "6372adabf05a46778c99c0195b6f7c0a3c67673c4bca7f1a87c3e9707ffa12ef",
+            "4682dac7240a01f48164b5eccfc75cb462b7c79bdc71bdd11ce35ae56760f4a8"
+          ],
+          "logits_sha256": "b9cc30825cac4da0db1aecced694b8ecb42c35c6f0e0c3e7f281d737e687c6fe",
+          "token": 24
+        },
+        {
+          "tag": 29,
+          "op": "compute",
+          "slot": 0,
+          "generation": 1,
+          "status": 0,
+          "slot_sha256": [
+            "e46d713683232e4ef97d9129b815a0d011583d6d6d73075e1a03f3d1b040a6cf",
+            "4682dac7240a01f48164b5eccfc75cb462b7c79bdc71bdd11ce35ae56760f4a8"
+          ],
+          "logits_sha256": "1231fcd77757b84bb45e95c270b5d5b922b6ae95220aab381859f7cb4f0b7c68",
+          "token": 151645
+        },
+        {
+          "tag": 31,
+          "op": "restore",
+          "slot": 1,
+          "generation": 1,
+          "status": 3,
+          "slot_sha256": [
+            "e46d713683232e4ef97d9129b815a0d011583d6d6d73075e1a03f3d1b040a6cf",
+            "5ea1ad410df36858f651c10d237b3b2cac3aebca7663b801fb986c2dfd925a2c"
+          ]
+        },
+        {
+          "tag": 33,
+          "op": "scrub",
+          "slot": 1,
+          "generation": 1,
+          "status": 0,
+          "slot_sha256": [
+            "e46d713683232e4ef97d9129b815a0d011583d6d6d73075e1a03f3d1b040a6cf",
+            "4682dac7240a01f48164b5eccfc75cb462b7c79bdc71bdd11ce35ae56760f4a8"
+          ]
+        },
+        {
+          "tag": 35,
+          "op": "restore",
+          "slot": 1,
+          "generation": 2,
+          "status": 0,
+          "slot_sha256": [
+            "e46d713683232e4ef97d9129b815a0d011583d6d6d73075e1a03f3d1b040a6cf",
+            "ee4b40ef43d0667f1f80da5b2e44d3acc6ff5dcb2f9e383693762ba3c2816165"
+          ]
+        },
+        {
+          "tag": 50,
+          "op": "compute",
+          "slot": 1,
+          "generation": 2,
+          "status": 0,
+          "slot_sha256": [
+            "e46d713683232e4ef97d9129b815a0d011583d6d6d73075e1a03f3d1b040a6cf",
+            "5cc9f3d0981de3745b2f8fbf5edc5f8a116c2da430c01bc2adfaff906f9d26e8"
+          ],
+          "logits_sha256": "637ed0b825434d27fecf81bf6b6a95b4c0d0fd462f1075a03809a35eae8219be",
+          "token": 24
+        },
+        {
+          "tag": 51,
+          "op": "compute",
+          "slot": 1,
+          "generation": 2,
+          "status": 0,
+          "slot_sha256": [
+            "e46d713683232e4ef97d9129b815a0d011583d6d6d73075e1a03f3d1b040a6cf",
+            "42e04fd6233f2722fd6a52a9501f8ed744a1230357c4d484e048dccf66a620f9"
+          ],
+          "logits_sha256": "ac312908adf4c95c1b07deae3109326c916dabf9d0ee106d00c6efb971d77a65",
+          "token": 151645
+        },
+        {
+          "tag": 52,
+          "op": "scrub",
+          "slot": 0,
+          "generation": 1,
+          "status": 0,
+          "slot_sha256": [
+            "4682dac7240a01f48164b5eccfc75cb462b7c79bdc71bdd11ce35ae56760f4a8",
+            "42e04fd6233f2722fd6a52a9501f8ed744a1230357c4d484e048dccf66a620f9"
+          ]
+        },
+        {
+          "tag": 54,
+          "op": "restore",
+          "slot": 0,
+          "generation": 2,
+          "status": 0,
+          "slot_sha256": [
+            "2e0f23b46003686f6b5ee08404dc144ca274770f89854f7702f8fd1f01caa384",
+            "42e04fd6233f2722fd6a52a9501f8ed744a1230357c4d484e048dccf66a620f9"
+          ]
+        },
+        {
+          "tag": 75,
+          "op": "compute",
+          "slot": 0,
+          "generation": 2,
+          "status": 0,
+          "slot_sha256": [
+            "e59cb6e2c41fec5b9dc15ec2cc79e0468c3f063784b70c0862888f2f1b430e9c",
+            "42e04fd6233f2722fd6a52a9501f8ed744a1230357c4d484e048dccf66a620f9"
+          ],
+          "logits_sha256": "cc893b156178f23666c8b230c908ebd1622e6e2b417532831902cd26c453e177",
+          "token": 24
+        },
+        {
+          "tag": 76,
+          "op": "compute",
+          "slot": 0,
+          "generation": 2,
+          "status": 0,
+          "slot_sha256": [
+            "95f5df0fdc1577545a74cec65ffff6393bcba250f2b511d61ebd5c02d08fe7c9",
+            "42e04fd6233f2722fd6a52a9501f8ed744a1230357c4d484e048dccf66a620f9"
+          ],
+          "logits_sha256": "80950eaedcf05e6170d2d7a2f240ec545bff065bc607ac73071ed49960de9531",
+          "token": 151645
+        }
+      ],
+      "readback_bytes": 669754368,
+      "source_summary_sha256": "4c61adc403fb9726ec89cffe75de72d700626d08303f996cb5be5980a3b00c25",
+      "recording_firmware_sha256": "9a27ba31e21710f4f25919a88d008a2a34c8f95bc7f62ef0f51ef40d1670209f",
+      "native_log_sha256": "e9efde8072caa7a6ea2e0af316820ef1a93ecbda0541eab8b3573283570dbceb"
+    }
+  }
+}

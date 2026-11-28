@@ -3,6 +3,7 @@ import argparse
 import hashlib
 from pathlib import Path
 import subprocess
+import shlex
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -28,7 +29,22 @@ def main():
         repo=Path(tmp)/"repository.bundle";subprocess.run([*git,"bundle","create",str(repo),ref],check=True)
         subprocess.run([*git,"bundle","verify",str(repo)],check=True,stdout=subprocess.DEVNULL)
         check(subprocess.check_output([*git,"bundle","list-heads",str(repo)],text=True).split()==[revision,ref],"Wrong handoff ref")
-        members={"repository.bundle":repo,"START.md":ROOT/"docs/v2/vu440-handoff.md",
+        start=Path(tmp)/"START.md"
+        start.write_text(f"""# RISK-Agent V2 · VU440 离线交付
+
+从解压目录执行以下命令。源码固定于 `{revision}`；模型、118 个 NPU 程序与 64 KiB W1 ROM 已随包提供。
+
+```bash
+sha256sum --check SHA256SUMS
+git clone -b {shlex.quote(a.branch)} ./repository.bundle RISK-Agent
+cd RISK-Agent
+python3 -S -B tools/v2/board_kit.py verify --kit ../payload
+python3 -B tools/v2/board_station.py preflight --kit ../payload --vivado /opt/Xilinx/Vivado/2022.2/bin/vivado --output build/preflight
+```
+
+在 Vivado 2022.2 实验站，`board_station.py build` 从工程源、MIG 和时钟配置生成配对的 bit/ltx。需要先复跑 native 仿真时，`board_kit.py restore` 可从本包还原原始仿真镜像、命令表和固件。站点器件绑定、最终时序与 DDR 资格检查及同位流验收步骤见[实验站手册](RISK-Agent/docs/v2/vu440-handoff.md)。
+""",encoding="utf8",newline="\n")
+        members={"repository.bundle":repo,"START.md":start,
                  "payload/manifest.json":kit/"manifest.json",**{"payload/"+k:kit/k for k in files}}
         hashes={n:sha(f) for n,f in members.items()}
         with ZipFile(bundle,"x",ZIP_DEFLATED,compresslevel=1) as z:

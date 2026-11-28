@@ -4,6 +4,8 @@
 
 | 入口 | 当前用途 |
 | --- | --- |
+| [宽 prefill tile](docs/experiments/2026-11-29-prefill-tile.md) | 同样八个 W1 输入 token，28 层等 MAC 的 RTL 服务周期减少 9.38%，实际读字节减少 47.39% |
+| [资源模型与独立留出](docs/experiments/2026-11-29-resource-model.md) | 真实 GSM8K 与 N0 核级预测误差、共享 DDR/CPU/NPU/DMA 和 32 个冷 DAG 配置 |
 | [RV32 通用 DAG 候选](docs/experiments/2026-11-29-dag-runtime.md) | 四个真实工具事件、两条并发图、实际生成消息、就绪行合批与独立工作流取消 |
 | [W1 Q/K/V 访存扫描](docs/experiments/2026-11-29-qkv-native.md) | 52 个短 RTL 对照，区分单侧满、对侧空闲和对侧仍在服务的周期 |
 | [跨工作流四行解码](docs/experiments/2026-11-29-four-worker-batch.md) | 两个 W1、两个 W2 Worker 的热上下文，等 MAC 的两轮 RTL 服务周期提速 3.46062 倍 |

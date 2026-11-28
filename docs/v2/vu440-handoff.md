@@ -13,6 +13,14 @@ python3 -B tools/v2/board_kit.py verify --kit ../payload
 python3 -B tools/v2/board_station.py preflight --kit ../payload --vivado /opt/Xilinx/Vivado/2022.2/bin/vivado --output build/preflight
 ```
 
+在已配置 Verilator 的工作站，原生仿真所需的数据也都在包内。还原会生成独立固件、118 个程序、冷算/恢复调度和部署用 ROM，约需再准备 1.3 GB 空间。
+
+```bash
+python3 -S -B tools/v2/board_kit.py restore --kit ../payload --output build/from-kit
+python3 -B tools/v2/board_sim.py build --output build/board-sim
+python3 -B tools/v2/board_sim.py run --case reset --build build/board-sim --runtime build/from-kit/runtime --output build/reset-check
+```
+
 核验会重算整个 1,297,093,760 字节镜像的两种字序、118 个程序的内容与地址、64 KiB ROM、两个待填消息字及 72/76 项调度。三个主机单元用例覆盖 ROM 表、64 位 PMU 和错误退休。板级 Verilator 入口为 `tools/v2/board_sim.py`，支持 `workflow`、`reset` 和 `cancel`。其 `--runtime` 指向 W1 RTL 运行的 `runtime/` 子目录。固件/恢复端口回归沿用 `tools/v2/w1_ablation.py probe`。
 
 数字顶层的上游、下游端口另由 `tools/v2/board_port_lint.py` 检查。输入是 Vivado 生成的 router、fabric、CDC 综合 Verilog，`--board-ip` 指向已导出参考时钟的 MIG 示例 `sources_1/ip`。该入口将厂商 IP 的真实端口声明与板顶层、板级服务、双通道 native、主机准入和 CDC 连接一起展开。本机 Vivado 2019.1 的诊断覆盖 9 个 IP、484 个端口；对应 IP 内部行为和最终布线由 2022.2 站点流程检查。构建时从冻结 M1 平台按源文件摘要生成私有副本，只在原 native 服务和 VIO 观测边界绑定 V2。[平台绑定](../../tools/v2/board_sources.py)
@@ -49,6 +57,8 @@ python3 -B tools/v2/board_accept.py compare --baseline results/perf-flat --candi
 ```
 
 每次先整镜像写入并逐字节读回，再依次配置六个地址边界、工具释放周期、策略与运行代，最后放开 CPU。数值用例在已退休的 CQ 上停住固件，检查六组 151,936 项 FP32 logits、两个完整物理槽、K/KS/转置 V/VS 的有效区、两次前缀恢复和清理。Worker 都实际写入 `24`，三次 EOS 均为 `151645`，Reducer 给出 `9`。性能用例连续运行，以第一条设备命令接受到最后一条可用 CQ 计 JCT，另存含工具时间、消费结束与固件 FINISH 时间、64 B native 读写 beat 及退休写数。两种模式均记录位流和镜像身份。
+
+站点的同一数值读回函数已经对两次真实 RTL 的 DDR 快照逐字节重放。正常组 9 个、取消组 11 个检查点全部通过，共读取 1,218,398,208 B 的 KV 与 logits。回放使用各自原始固件的设备记录，实物性能仍取自站点的独立连续运行。[读回回执](../../evidence/v2/vu440-preflight/readback.json)
 
 取消用例预装第 31 项 RESTORE 的运行代、tag、槽与 generation。native 写命令接受数超过退休数后，监督器才申请取消。驱动核对取消时的写债务、取消目标、脏槽、清理结果、重开代际和最后六个 token。按相同数据核对 76 项命令。普通 CPU 复位时监督器接管已接受的命令，等待清退并清理所有占用槽，下一次启动使用新的运行代和物理 tag/generation 基址。FPGA 配置级冷复位由站点原有整链流程管理。
 
