@@ -114,6 +114,9 @@ def collect_run(a,z,run,fixture,fw,built,id_to_gold,token_text):
             check(struct.unpack("<f",struct.pack("<I",cq[5]))[0]==m["token"] and m["logits_sha256"]==
                   reference["logits_sha256"][local] and m["valid_kv_sha256"]==reference["valid_kv_sha256"][local],
                   "Device greedy, full logits or effective KV differs from the independent cold reference")
+            entry=f"numeric/logits/{m['logits_sha256']}.f32le"
+            if entry not in z.namelist():
+                add(z,entry,(run/"runtime"/f"logits-{tag}.bin").read_bytes())
         if c["status"]==0:
             if op=="open":
                 states[slot]=1;gens[slot]=gen;history[slot]=[];last_token[slot]=None
@@ -181,9 +184,19 @@ def collect_run(a,z,run,fixture,fw,built,id_to_gold,token_text):
               scrub["consumed"]==cancel["safe_cycle"] and opened["consumed"]==cancel["reopened_cycle"] and
               cancel["cancel_to_safe_cycles"]==scrub["consumed"]-can[1],
               "Incomplete cancellation/retirement/scrub/new-owner chain")
+        # Keep the actual dirty descriptor in the portable bundle. Both complete
+        # slot images have already been verified against the expected scatter.
+        length=cancelled["native_write_beats"]*64
+        contents=[]
+        for slot in (cancelled["slot"],1-cancelled["slot"]):
+            with (run/"runtime"/f"kv-{cancelled['tag']}-{slot}.bin").open("rb") as src:
+                contents.append(src.read(length))
+        check(len(contents[0])==length and any(contents[0]) and contents[0]==contents[1],
+              "Cancelled destination bytes differ from the pinned source")
+        add(z,"numeric/cancel-retired-k.bin",contents[0])
         cancel=dict(cancel,cancel_to_cq_cycles=cancelled["available"]-can[1],
                     cancel_to_new_owner_cycles=opened["consumed"]-can[1],
-                    cancelled_native_write_bytes=cancelled["native_write_beats"]*64,
+                    cancelled_native_write_bytes=length,dirty_descriptor_sha256=hashlib.sha256(contents[0]).hexdigest(),
                     scrub_native_write_bytes=scrub["native_write_beats"]*64)
     data=dict(name=name,mode=info["mode"],cancel=cancel,token_ids=generated,answer=answer,commands=len(issued),
               checkpoints=len(checkpoints),jct=info["device_pmu"],stage_cycles=totals,
