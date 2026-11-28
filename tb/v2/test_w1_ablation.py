@@ -35,13 +35,14 @@ class RestoreAblationTests(unittest.TestCase):
     def test_paired_jct_keeps_overlap_and_signed_regressions(self):
         base = dict(path="flat",jct={"device_cycles":1000},stage_cycles={"restore":100,"prefill":800},
                     firmware_and_handoff_cycles=100, firmware={"instructions":200,"nonwaiting_cycles":600,
-                    "strobed_write_bytes":64},restore={"cycles":100,"instructions":40,"nonwaiting_cycles":60},
+                    "strobed_write_bytes":64},restore={"cycles":100,"to_consume_cycles":122,"instructions":40,"nonwaiting_cycles":60},
                     native_read_bytes=256,native_write_beat_bytes=128)
         other = dict(base,path="auto",jct={"device_cycles":1002},stage_cycles={"restore":90,"prefill":816},
-                     firmware_and_handoff_cycles=96, restore={"cycles":90,"instructions":2,"nonwaiting_cycles":5})
+                     firmware_and_handoff_cycles=96, restore={"cycles":90,"to_consume_cycles":120,"instructions":2,"nonwaiting_cycles":5})
         delta=paired(7440,base,other)
         self.assertEqual((delta["saved_cycles"],delta["restore_saved_cycles"],delta["other_command_saved_cycles"],
                           delta["handoff_saved_cycles"]),(-2,10,-16,4))
         self.assertEqual(delta["restore_nonwaiting_saved"],55)
+        self.assertEqual(delta["restore_to_consume_saved_cycles"],2)
         with self.assertRaisesRegex(ValueError,"MMIO wait"):
             cpu_cost(8,dict(status_wait_cycles=4,segment_wait_cycles=5,other_mmio_wait_cycles=0))

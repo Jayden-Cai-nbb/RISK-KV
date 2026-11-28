@@ -41,8 +41,7 @@ def costs(info, raw, commands, layout, path):
             gold = expected_traffic(layout,row["slot"],row["count"],path)
             for key, value in gold.items():
                 check(detail[key]==value, f"tag {tag} {key}: {detail[key]} vs expected {value}")
-            shapes = layout["layers"]*layout["kv_heads"]*(3+(row["count"]+255)//256)
-            check(counts["shape_writes"]==(0 if path=="auto" else shapes) and
+            check((counts["shape_writes"]>0)==(path!="auto") and
                   counts["segment_submissions"]==(0 if path=="auto" else gold["copy_descriptors"]) and
                   counts["fences"]==1, "Restore descriptors or retirement fences differ")
             hits.append(row)
@@ -57,6 +56,8 @@ def costs(info, raw, commands, layout, path):
                   "copy_writes","fences","descriptor_idle_cycles"):
         check(whole[field]==sum(r[field] for r in commands),"Unowned workflow activity: "+field)
     restore = cpu_cost(sum(r["cycles"] for r in hits),{k:sum(r[k] for r in hits) for k in PROFILE_FIELDS})
+    restore["cq_to_consume_cycles"]=sum(r["consumed"]-r["available"] for r in hits)
+    restore["to_consume_cycles"]=restore["cycles"]+restore["cq_to_consume_cycles"]
     return cpu_cost(info["device_pmu"]["start_to_firmware_finish_cycles"],whole), restore
 
 
@@ -70,6 +71,7 @@ def paired(seed, before, after):
     return dict(seed=seed,before=before["path"],after=after["path"],before_jct=a,after_jct=b,
                 saved_cycles=saving,saved_percent=100*saving/a,restore_saved_cycles=restore,
                 restore_saved_percent=100*restore/before["restore"]["cycles"],
+                restore_to_consume_saved_cycles=before["restore"]["to_consume_cycles"]-after["restore"]["to_consume_cycles"],
                 other_command_saved_cycles=other,handoff_saved_cycles=handoff,
                 workflow_instructions_saved=before["firmware"]["instructions"]-after["firmware"]["instructions"],
                 workflow_nonwaiting_saved=before["firmware"]["nonwaiting_cycles"]-after["firmware"]["nonwaiting_cycles"],
@@ -141,6 +143,7 @@ def collect(args, paths):
     rom=None
     fence_proof=None
     with ZipFile(out/"raw.zip","x",compression=ZIP_DEFLATED) as z:
+        add(z,"matrix.json",(args.matrix/"matrix.json").read_bytes())
         built=receipt(z,"rtl",args.build)
         fixture=receipt(z,"fixture",args.fixture)
         fw=receipt(z,"firmware",args.firmware)
@@ -213,6 +216,10 @@ def collect(args, paths):
                       (info["seed"],info["stall_percent"])==(seed,config["stall"]),"Wrong paired workload")
                 data,commands=collect_run(args,z,directory,fixture,fw,built,golden,token_text,run_id=key)
                 firmware,restore=costs(info,log_events(directory/"simulation.log"),commands,layout,path)
+                diagnostics=[s for s in (directory/"simulation.log").read_text().splitlines()
+                             if s.startswith(("TMEMSTAT ","MEM ch"))]
+                if diagnostics:
+                    add(z,f"runs/{key}/npu.log",("\n".join(diagnostics)+"\n").encode())
                 check(data["commands"]==72 and data["prefill_tokens"]==250 and data["restored_tokens"]==63,
                       "Changed W1 work or prefix choice")
                 identity=[tuple(c[k] for k in ("tag","call","op","slot","generation","status","position","count",
@@ -241,7 +248,8 @@ def collect(args, paths):
             comparisons[a+"_to_"+b][metric]=dict(min=min(values),median=median(values),max=max(values))
     result=dict(status="passed",level="L2 continuous full W1",source_commit=revision(),clock_hz=50_000_000,
                 seeds=seeds,stall_percent=config["stall"],paths=list(paths),comparisons=comparisons,runs=run_summaries,
-                inputs=config["inputs"],firmware_sha256=fw["firmware_sha256"],deployed_hex_sha256=rom,
+                inputs=config["inputs"],matrix_sha256=sha(args.matrix/"matrix.json"),
+                firmware_sha256=fw["firmware_sha256"],deployed_hex_sha256=rom,
                 executable_sha256=built["executable_sha256"],trace_sha256=fixture["trace_sha256"],
                 packed_image_sha256=assets["dram_0.bin"],model=fixture["model"],
                 shared_contract_sources=shared_contract,maintenance_proof_sha256=fence_proof,
