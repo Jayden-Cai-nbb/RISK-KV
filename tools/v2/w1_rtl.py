@@ -33,7 +33,7 @@ def sources():
     files.extend(ROOT/p for p in ("vendor/picorv32/picorv32.v","rtl/m1/rkv_m1_memory_arbiter.sv",
                  "rtl/v2/rkv_kv_copy.sv","rtl/v2/rkv_context_control.sv","rtl/v2/rkv_context_mmio.sv",
                  "rtl/v2/rkv_context_maintenance.sv","rtl/v2/rkv_workflow_pmu.sv","rtl/v2/rkv_workflow_backend.sv",
-                 "tb/v2/w1_rv32.sv","tb/v2/w1_restore_monitor.sv","tb/v2/w1_prefill_monitor.sv","tb/v2/tb_w1_runtime.sv"))
+                 "rtl/v2/rkv_v2_rv32.sv","tb/v2/w1_rv32.sv","tb/v2/w1_restore_monitor.sv","tb/v2/w1_prefill_monitor.sv","tb/v2/tb_w1_runtime.sv"))
     return list(dict.fromkeys(files))
 
 

@@ -1,0 +1,10 @@
+rtl/v2/rkv_n0_dispatch.sv
+rtl/v2/rkv_n0_backend.sv
+rtl/v2/rkv_kv_copy.sv
+rtl/v2/rkv_context_control.sv
+rtl/v2/rkv_context_mmio.sv
+rtl/v2/rkv_context_maintenance.sv
+rtl/v2/rkv_workflow_pmu.sv
+rtl/v2/rkv_workflow_backend.sv
+rtl/v2/rkv_v2_rv32.sv
+platform/v2/rkv_v2_board_service.sv

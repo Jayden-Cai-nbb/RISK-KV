@@ -51,7 +51,7 @@ module tb_w1_restore_port;
         .request_write(req_write),.request_addr(req_addr),.request_mask(req_mask),
         .source_read(req_addr>=maintenance.source && req_addr<maintenance.source+maintenance.SLOT_BYTES),
         .flush_complete(flush_req && flush_ack),.data_take('0),.data_mask('0),
-        .instructions(processor.cpu.count_instr),.retired_reads('0),.retired_writes('0));
+        .instructions(processor.instructions),.retired_reads('0),.retired_writes('0));
 
     initial begin
         cycle=0;successful=0;tag_op=0;delay_left=0;hold_samples=0;accepted_responses=0;returned_responses=0;

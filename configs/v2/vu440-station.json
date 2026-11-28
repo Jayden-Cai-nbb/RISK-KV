@@ -1,0 +1,21 @@
+{
+  "design": "rkv-v2-board",
+  "profile": "m1_experimental_board",
+  "validation_profile": "experimental_m1",
+  "part": "xcvu440-flga2892-1-c",
+  "actual_speed_grade": null,
+  "vendor_supported": false,
+  "unsupported_reasons": ["MIG_PFD_48MHZ", "MODULE_TIMINGS_UNCONFIRMED", "PHYSICAL_SPEED_GRADE_UNCONFIRMED"],
+  "memory_bytes": 2147483648,
+  "logical_bytes": 2147483648,
+  "ddr_capacity_bytes": null,
+  "core_hz": 50000000,
+  "fast_hz": 100000000,
+  "target_serial": null,
+  "jtag_hz": null,
+  "owner_lock_path": null,
+  "state_path": null,
+  "cold_start_receipt": null,
+  "session_output": null,
+  "physical_review": null
+}

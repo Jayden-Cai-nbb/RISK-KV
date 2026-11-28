@@ -1,0 +1,146 @@
+"""Run W1 acceptance through the V2 mailbox of a physically reviewed VU440 station."""
+import argparse
+import hashlib
+import struct
+import sys
+import time
+from pathlib import Path
+
+from board_kit import ABI, verify
+from common import ROOT, read, save, sha
+from w1_rtl import check, extent_bytes
+
+
+def checkpoints(spec,cancel):
+    return {p["tag"]:p for p in spec["schedules"]["cancel" if cancel else "normal"]
+            if p.get("emit") or p["op"] in ("restore","scrub")}
+
+
+def check_point(io,spec,p,word,token):
+    g=spec["geometry"];slot=p["slot"];opcode={"compute":1,"restore":2,"scrub":3}[p["op"]]
+    check(((word&3),(word>>2)&3,(word>>4)&1,(word>>5)&1,(word>>6)&1)==
+          (opcode,p["status"],slot,int(bool(p.get("emit") and p["status"]==0)),1),"Wrong completion identity")
+    slots=[b"".join(io.memory_read(a,n) for a,n in parts) for parts in g["slots"]]
+    hashes=[hashlib.sha256(data).hexdigest() for data in slots]
+    check(hashes==p["slot_sha256"],f"KV changed at tag {p['tag']}")
+    result=dict(tag=p["tag"],op=p["op"],slot=slot,generation=p["gen"],status=p["status"],slot_sha256=hashes)
+    if p.get("emit"):
+        logits=io.memory_read(p["logits_addr"],151936*4)
+        got=hashlib.sha256(logits).hexdigest()
+        value=struct.unpack("<f",struct.pack("<I",token))[0]
+        check(got==p["logits_sha256"] and value==p["output_id"] and
+              extent_bytes(slots[slot],p["position"]+p["count"],g)==p["valid_kv_sha256"],"Incorrect NPU output")
+        result.update(logits_sha256=got,token=int(value))
+    if p["op"]=="restore" and p["status"]==0:
+        target=bytearray(len(slots[slot]))
+        valid=extent_bytes(slots[1-slot],p["count"],g,target)
+        check(valid==p["restored_kv_sha256"] and target==slots[slot],"Restored bytes differ from live source")
+    if p["op"]=="scrub" and p["status"]==0:check(not any(slots[slot]),"Old generation still has KV bytes")
+    return result
+
+
+def open_station(cfg,kit):
+    # M1's reviewed clock/DDR shell and 64-bit transport remain the physical boundary.
+    # V2 supplies the production mailbox and a different model image qualification.
+    sys.path.insert(0,str(ROOT/"tools/m1"))
+    from board_driver import BoardDriver
+    check(cfg["firmware_sha256"]==read(kit/"manifest.json")["files"]["firmware.hex"],"Wrong physical ROM")
+    io=BoardDriver(cfg)
+    try:
+        check(io.control.mailbox_read(0,1)==[ABI],"Wrong live V2 ABI")
+        io.hold_cold_boot()
+        image=kit/"ddr-le.bin";digest=hashlib.sha256()
+        with image.open("rb") as f:
+            at=0
+            for chunk in iter(lambda:f.read(1<<20),b""):
+                io.memory_write(at,chunk)
+                returned=io.memory_read(at,len(chunk))
+                check(returned==chunk,f"DDR read-back differs at byte {at}")
+                digest.update(returned);at+=len(chunk)
+        h=read(kit/"manifest.json")["files"]["ddr-le.bin"]
+        check(digest.hexdigest()==h and at==image.stat().st_size,"Invalid full image read-back")
+        io.transport.state["image"]=dict(status="VERIFIED",bytes=at,sha256=h,incarnation=io.receipt["incarnation"])
+        io.transport.image_verified_in_session=True;io.transport._save()
+        return io
+    except BaseException:
+        io.close();raise
+
+
+def run(io,spec,policy,case,deadline,poll):
+    rd=lambda w,n=1:io.mailbox_read(w,n)
+    def wr(w,*values):io.mailbox_write(w,values)
+    g=spec["geometry"];arena=spec["arena"];epoch,=rd(2)
+    check(epoch==1,"Fresh qualified image required for paired W1")
+    pending=checkpoints(spec,case=="cancel");seen=[]
+    wr(12,arena["base"],arena["limit"],g["logits"],g["feedback"],g["first"],g["stride"])
+    wr(10,*spec["tool_delays"])
+    wr(1,8 | (4 if case in ("numeric","cancel") else 0) | policy)
+    if case=="cancel":
+        target=next(p for p in pending.values() if p.get("cancelled_restore"))
+        wr(4,target["tag"],target["gen"],target["slot"],epoch,1)
+    wr(2,epoch);io.release_cpu()
+    while time.monotonic()<deadline:
+        flags,err=rd(18,2)
+        check(not (flags&64) and not err,f"Board isolation or firmware failure {err:#x}")
+        if flags&512 and not flags&1024:
+            tag,gen,meta=rd(20,3)
+            check(tag in pending and pending[tag]["gen"]==gen,"Unexpected checkpoint or generation")
+            seen.append(check_point(io,spec,pending.pop(tag),meta,rd(51)[0]))
+            wr(9,tag)
+        if flags&7==3 and flags&4096:break
+        time.sleep(poll)
+    else:raise TimeoutError("Timed out waiting for the physical W1 receipt")
+    check(rd(50)==[0x600d0001] and rd(23,7)==[6,*spec["tokens"]],"Missing EOS or failed firmware result")
+    if case!="perf":check(not pending,"Missing numerical checkpoint")
+    raw=rd(30,14)
+    keys=("device_cycles","with_tools_cycles","through_consume_cycles","firmware_cycles","read_beats","write_beats","retired_writes")
+    pmu=dict(zip(keys,[lo+(hi<<32) for lo,hi in zip(raw[::2],raw[1::2])],strict=True))
+    check(pmu["device_cycles"]>0 and pmu["write_beats"]==pmu["retired_writes"]>0 and pmu["read_beats"]>0,"Incomplete board PMU")
+    debt,ncancel=rd(48,2)
+    check(ncancel==int(case=="cancel") and (ncancel==0 or debt>0),"Cancellation did not meet an outstanding write")
+    late=[struct.unpack("<f",io.memory_read(a,4))[0] for a in g["message_words"]]
+    check(late==[24,24],"Reducer message slots differ from actual Worker output")
+    expected=len(spec["schedules"]["cancel" if case=="cancel" else "normal"])
+    check(rd(52)==[expected],"Incomplete descriptor sequence")
+    return dict(checkpoints=seen,tokens=spec["tokens"],messages=late,cancel_count=ncancel,cancel_outstanding_writes=debt,
+                commands=expected,pmu=pmu,read_bytes=64*pmu["read_beats"],write_beat_bytes=64*pmu["write_beats"])
+
+
+def compare(left,right):
+    a,b=[read(p/"summary.json") for p in (left,right)]
+    check(all(r["status"]=="passed" and r["case"]=="perf" for r in (a,b)) and a["policy"]!=b["policy"] and
+          all(a[k]==b[k] for k in ("bit_sha256","ltx_sha256","firmware_sha256","kit_sha256","experiment_id",
+                                    "target_serial","core_hz","tokens","commands","messages")),"Different physical workload or build")
+    check(a["incarnation"]!=b["incarnation"],"Paired performance runs need independent cold image loads")
+    x,y=[r["pmu"]["device_cycles"] for r in (a,b)]
+    return dict(baseline=a["policy"],candidate=b["policy"],baseline_cycles=x,candidate_cycles=y,
+                saved_cycles=x-y,saved_fraction=(x-y)/x,read_byte_delta=b["read_bytes"]-a["read_bytes"],
+                write_beat_byte_delta=b["write_beat_bytes"]-a["write_beat_bytes"])
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest="action",required=True)
+    r=sub.add_parser("run");r.add_argument("--platform",type=Path,required=True);r.add_argument("--kit",type=Path,required=True)
+    r.add_argument("--case",choices=("numeric","cancel","perf"),required=True)
+    r.add_argument("--policy",choices=("auto","flat","strided"),required=True)
+    r.add_argument("--timeout",type=float,default=7200);r.add_argument("--output",type=Path,required=True)
+    c=sub.add_parser("compare");c.add_argument("--baseline",type=Path,required=True);c.add_argument("--candidate",type=Path,required=True)
+    a=p.parse_args()
+    if a.action=="compare":print(compare(a.baseline,a.candidate));return
+    check(a.timeout>0,"Timeout must be positive");verify(a.kit)
+    cfg=read(a.platform);out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    report={k:cfg[k] for k in ("bit_sha256","ltx_sha256","firmware_sha256","experiment_id","target_serial","core_hz")}
+    report.update(status="running",policy=a.policy,case=a.case,kit_sha256=sha(a.kit/"manifest.json"))
+    save(out/"summary.json",report);io=None
+    try:
+        io=open_station(cfg,a.kit);report["incarnation"]=io.receipt["incarnation"]
+        report.update(run(io,read(a.kit/"expected.json"),("auto","flat","strided").index(a.policy),
+                          a.case,time.monotonic()+a.timeout,.05))
+        report["status"]="passed"
+    except BaseException as exc:report.update(status="failed",error=str(exc));raise
+    finally:
+        if io:io.close()
+        save(out/"summary.json",report)
+
+
+if __name__=="__main__":main()
