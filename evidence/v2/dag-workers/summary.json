@@ -1,0 +1,78 @@
+{
+  "status": "passed",
+  "scope": "RV32 graph start to two complete Reducer inputs, four real resident Worker tails",
+  "firmware_bytes": 4852,
+  "runs": {
+    "serial": {
+      "device_cycles": 45255437,
+      "dispatches": 8,
+      "finish": 45470198,
+      "firmware_window_cycles": 45419376,
+      "instructions": 29138,
+      "reads": 77937184,
+      "writes": 312528,
+      "masks": [
+        2,
+        4,
+        8,
+        1,
+        2,
+        4,
+        8,
+        1
+      ],
+      "joins": {
+        "9": 124,
+        "4": 97
+      },
+      "read_bytes": 4987979776,
+      "write_beat_bytes": 20001792
+    },
+    "batch": {
+      "device_cycles": 18434730,
+      "dispatches": 3,
+      "finish": 18684011,
+      "firmware_window_cycles": 18633189,
+      "instructions": 24843,
+      "reads": 30630042,
+      "writes": 312670,
+      "masks": [
+        2,
+        13,
+        15
+      ],
+      "joins": {
+        "4": 97,
+        "9": 124
+      },
+      "read_bytes": 1960322688,
+      "write_beat_bytes": 20010880
+    },
+    "cancel": {
+      "device_cycles": 45536506,
+      "dispatches": 8,
+      "finish": 45723387,
+      "firmware_window_cycles": 45672565,
+      "instructions": 22899,
+      "reads": 68195034,
+      "writes": 746550,
+      "masks": [
+        2,
+        4,
+        8,
+        1,
+        2,
+        4,
+        8,
+        1
+      ],
+      "joins": {
+        "9": 124
+      },
+      "read_bytes": 4364482176,
+      "write_beat_bytes": 47779200
+    },
+    "workflow_window_speedup": 2.4375524769270576
+  },
+  "raw_sha256": "010ac82398aefe9a73f4c714974317a16e5b866fbe044e94b44ced6dd106292d"
+}
