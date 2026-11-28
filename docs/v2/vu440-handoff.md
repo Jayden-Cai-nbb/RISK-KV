@@ -15,6 +15,8 @@ python3 -B tools/v2/board_station.py preflight --kit ../payload --vivado /opt/Xi
 
 核验会重算整个 1,297,093,760 字节镜像的两种字序、118 个程序的内容与地址、64 KiB ROM、两个待填消息字及 72/76 项调度。三个主机单元用例覆盖 ROM 表、64 位 PMU 和错误退休。板级 Verilator 入口为 `tools/v2/board_sim.py`，支持 `workflow`、`reset` 和 `cancel`。其 `--runtime` 指向 W1 RTL 运行的 `runtime/` 子目录。固件/恢复端口回归沿用 `tools/v2/w1_ablation.py probe`。
 
+数字顶层的上游、下游端口另由 `tools/v2/board_port_lint.py` 检查。输入是 Vivado 生成的 router、fabric、CDC 综合 Verilog，`--board-ip` 指向已导出参考时钟的 MIG 示例 `sources_1/ip`。该入口将厂商 IP 的真实端口声明与板顶层、板级服务、双通道 native、主机准入和 CDC 连接一起展开。本机 Vivado 2019.1 的诊断覆盖 9 个 IP、484 个端口；对应 IP 内部行为和最终布线由 2022.2 站点流程检查。构建时从冻结 M1 平台按源文件摘要生成私有副本，只在原 native 服务和 VIO 观测边界绑定 V2。[平台绑定](../../tools/v2/board_sources.py)
+
 ## 站点构建
 
 在 Linux 实验站使用 Python 3.11 及以上和 Vivado 2022.2。固定基础设施为 Prodigy VU440、J11、64 位 DDR4 SODIMM、512 位 MIG AXI、2 GiB 逻辑窗口、48 MHz 输入和 50/100 MHz 核心/倍频时钟。原工程以 `xcvu440-flga2892-1-c` 实现，48 MHz MIG PFD、物理速度等级及模组次级时序沿用该实验平台的限定条件。站点绑定记录应填写实际器件、DIMM、参考时钟、JTAG 序列号及频率。[冻结平台实测记录](../../evidence/board-20261108/physical-review.md)

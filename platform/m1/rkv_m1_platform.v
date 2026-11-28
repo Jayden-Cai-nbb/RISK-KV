@@ -353,22 +353,6 @@ module rkv_m1_platform #(
     );
 
     // 普通CPU复位不触及native缓存/退休计数；冷复位等待两个时钟域释放。
-`ifdef RKV_V2_BOARD
-    wire [1279:0] v2_observation;
-    rkv_v2_board_service #(.FIRMWARE(FIRMWARE)) native (
-        .clk(core_clk),.clk_f(fast_clk),.cold_reset(core_cold_reset),.platform_error(platform_error),
-        .boot_hold(boot_hold),.host_reset_request(reset_request),.host_idle(memory_idle && shared_idle),
-        .host_accept_now(memory_accept_now),.host_valid(host_valid),.host_addr(host_addr),
-        .host_wdata(host_wdata),.host_wstrb(host_wstrb),.host_ready(host_ready),.host_error(host_error),
-        .host_rdata(host_rdata),.host_read_grant(native_host_read_grant),.host_write_grant(native_host_write_grant),
-        .cpu_reset_pulse(cpu_reset_pulse),.cq_valid(cq_valid),.isolated(isolated),.reset_pending(reset_pending),
-        .boot_waiting(boot_waiting),.trap(trap),.test_done(test_done),.epoch(epoch),.generation(generation),
-        .built_tokens(built_tokens),.last_error(last_error),.test_code(test_code),.committed_tasks(committed_tasks),
-        .observation(v2_observation),.n_cvalid(n_cvalid),.n_cready(n_cready),.n_cwe(n_cwe),.n_caddr(n_caddr),
-        .n_wvalid(n_wvalid),.n_wready(n_wready),.n_wdata(n_wdata),.n_wmask(n_wmask),
-        .n_rvalid(n_rvalid),.n_rdata(n_rdata),.n_wdone(n_wdone)
-    );
-`else
     rkv_m1_native_system #(
         .FIRMWARE(FIRMWARE)
     ) native (
@@ -464,7 +448,6 @@ module rkv_m1_platform #(
         .n_wdone(n_wdone)
     );
 
-`endif
     // native桥一直受健康准入约束；既有arbiter决定计算/清理互斥，不以busy反向拒绝旧责任。
     rkv_m1_shared_axi #(
         .TIMEOUT_CYCLES(TIMEOUT_CYCLES)
@@ -587,10 +570,6 @@ module rkv_m1_platform #(
         .m_rready(m_rready)
     );
     // 所有字段均为core域；外层在一个core沿锁存整份1280位快照。
-`ifdef RKV_V2_BOARD
-    assign observation_data={v2_observation[1279:1088],combined_error_code,v2_observation[1055:800],
-        native_verified_writes,host_verified_beats,v2_observation[671:0]};
-`else
     assign observation_data[31:0] = {15'd0,cmd_ready,boot_hold,memory_accept_now,flush_req,trap,platform_error,admission_enable,session_valid,bound_pair,(memory_idle && shared_idle),native_host_write_grant,native_host_read_grant,boot_waiting,reset_pending,isolated,cq_valid,!npu_reset};
     assign observation_data[63:32] = epoch;
     assign observation_data[95:64] = generation;
@@ -631,5 +610,4 @@ module rkv_m1_platform #(
     assign observation_data[1215:1184] = clear_writes_retired[63:32];
     assign observation_data[1247:1216] = {30'd0,transport_ready,shared_idle};
     assign observation_data[1279:1248] = 32'd0;
-`endif
 endmodule

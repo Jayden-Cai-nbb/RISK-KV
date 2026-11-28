@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 from board_kit import verify
+from board_sources import PORT, stage_platform
 from common import ROOT, read, save, sha
 from w1_rtl import check
 
@@ -32,6 +33,9 @@ def main():
         files=[p for n in ("platform/m1/platform.f","platform/v2/board.f") for p in (ROOT/n).read_text().splitlines()]
         check(all((ROOT/f).is_file() and not f.startswith("tb/") for f in files),"Invalid production source list")
         report["rtl_sources"]={f:sha(ROOT/f) for f in files}
+        report["rtl_sources"][PORT]=sha(ROOT/PORT)
+        stage_platform(out/"rkv_m1_platform.v")
+        report["bound_platform_sha256"]=sha(out/"rkv_m1_platform.v")
         stage(report,out,"pins","tools/m1/prodigy_pin_plan.py","--pins",ROOT/"platform/m1/prodigy/j11-pins.json",
               "--output",out/"pins")
         options=["--execute"] if a.action=="build" else []

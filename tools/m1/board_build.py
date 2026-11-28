@@ -27,6 +27,12 @@ def main():
         names+=['platform/v2/board.f',*(ROOT/'platform/v2/board.f').read_text().splitlines()]
     for n in names:
         dst=work/'sources'/n;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(ROOT/n,dst)
+    if a.design=='v2':
+        sys.path.insert(0,str(ROOT/'tools/v2'))
+        from board_sources import PLATFORM,PORT,stage_platform
+        stage_platform(work/'sources'/PLATFORM)
+        for src in (ROOT/PLATFORM,ROOT/PORT,ROOT/'tools/v2/board_sources.py'):
+            dst=frozen/'v2-binding'/src.relative_to(ROOT);dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,dst)
     for n in ('rkv_m1_board_top.v','rkv_m1_board_memory.sv','rkv_m1_boot_mux.v','rkv_m1_jtag_mask.v','rkv_ddr_qualifier.v','rkv_ddr_first_guard.v','prepare_board.tcl','implement_board.tcl','board_constraints.tcl'):
         shutil.copy2(ROOT/'platform/m1/prodigy'/n,work/n)
     shutil.copy2(ROOT/'tools/m1/patch_board_clock_export.py',work/'patch_board_clock_export.py')
