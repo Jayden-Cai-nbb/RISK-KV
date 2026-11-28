@@ -4,6 +4,8 @@
 
 | 入口 | 当前用途 |
 | --- | --- |
+| [跨工作流四行解码](docs/experiments/2026-11-29-four-worker-batch.md) | 两个 W1、两个 W2 Worker 的热上下文，等 MAC 的两轮 RTL 服务周期提速 3.46062 倍 |
+| [原生分页 Attention 参考](docs/experiments/2026-11-29-paged-attention.md) | 五组 ISA 配对/粒度测量，固定 16-token 页时共享减少 7 个活跃物理帧 |
 | [VU440 实验站交付](docs/v2/vu440-handoff.md) | V2 板顶层、ROM/DDR 镜像、离线源码包、2022.2 构建、同位流 W1 驱动及验收 |
 | [W1 prefill 与队列深度](docs/experiments/2026-11-28-w1-prefill.md) | 固定 250 个 prefill token、数值与 DDR 流量，QD16→32 节省整机 1,584,830 拍（0.47676%），独立布线增加 755 LUT、40 FF |
 | [W1 固件与二维硬件对照](docs/experiments/2026-11-28-w1-restore-ablation.md) | 固定相同命中和退休条件，9 次完整 W1 测得自动恢复的设备 JCT 降低 0.03685%，整工作流固件指令减少 86.76% |

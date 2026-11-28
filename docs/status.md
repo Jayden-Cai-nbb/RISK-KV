@@ -1,5 +1,11 @@
 # 当前状态与继续位置
 
+## 四上下文计算与分页参考
+
+W1 和 W2 的四个 Worker 在同一 NPU 上，从真实热前缀执行两轮到 EOS。逐槽和四行合批分别用 45,171,452、13,052,988 个 RTL 设备服务周期。真实 MAC、八组 logits 和四槽 KV 一致，实际 native 读取从 4,987,978,752 B 降至 1,354,738,432 B。M8 获得跨 Agent 权重复用的阶段证据。[数据与复现](experiments/2026-11-29-four-worker-batch.md)
+
+M3/B2 软件参考已用真正的物理页运行相同的 28 层 Attention，覆盖共享前缀、部分页 COW 和迟到写退休。16-token 页从 36 个私有帧降到 29 个共享帧。分页地址翻译时序、分页 RTL、完整双工作流通用 RV32 固件和校准后的独立留出预测仍在研发。[分页容量与真实访问](experiments/2026-11-29-paged-attention.md)
+
 ## VU440 上板前交付
 
 V2 服务已接入冻结平台的主机准入、native→AXI 和 CDC 边界。生成的板顶层通过 9 个厂商 IP、484 个端口的结构展开与 119 个封装引脚的静态核验。真实 PicoRV32 固件通过 16 个恢复端口场景。一次在途写热复位测试冻结通知 127 拍，完整旧槽清零后以运行代 2、槽代 2 成功重开。可移交包固定源提交 `e058133`，离线新克隆已验证 ROM、1,297,093,760 B DDR 镜像和 118 个原生程序。VU440 主机上的最终 STA、bit/ltx、DDR 资格与实物 W1 数据由站点流程产生。[站点步骤](v2/vu440-handoff.md) · [上板前验收](../evidence/v2/vu440-preflight/summary.json)
@@ -15,7 +21,7 @@ V2 服务已接入冻结平台的主机准入、native→AXI 和 CDC 边界。�
 | 里程碑 | 已有工程证据 | 主要开放项 |
 | --- | --- | --- |
 | M1-freeze / M2-Workload | M1 源码、位流证据已冻结并与 V2 分支隔离。W1–W3 有初始 trace、回放及质量样本，W1 可重复闭环。[基线审计](v2/baseline_audit.md) · [负载记录](experiments/2026-11-28.md) | M1 历史实物异常矩阵及平台条件仍有开放项。W3 的短答任务质量有限。 |
-| M3-Reference / M4-Dynamic | 容量与动态执行审计、软件参考、双槽 N0 数值、完整 W1 的 EOS 与取消回收已取得 L2 证据。[运行时实验](experiments/2026-11-28-w1-runtime.md) | B2 的软件分页/COW、完整 B3 强软件基线、留出工作负载的 DSE 误差报告，以及 V2 L3 实板双上下文和真实工作流。 |
+| M3-Reference / M4-Dynamic | 双槽 N0 数值、完整 W1 的 EOS 与取消回收已取得 L2 证据；四槽软件 B2 已通过真实分页 Attention 和 COW 实验。[运行时实验](experiments/2026-11-28-w1-runtime.md) | 完整 B3 强软件基线、留出工作负载的 DSE 误差报告，以及 V2 L3 实板双上下文和真实工作流。 |
 | M5-KMMU / M6-AEC | 当前连续 KV、精确前缀策略、固件 DAG 和退休合同可作为参照。[同策略固件对照](experiments/2026-11-28-w1-restore-ablation.md) | 分页分配与 COW、页级退休、通用硬件调度及 AEC/KMMU 的 2×2 对照。 |
 | M7-Memory / M8-Compute / M9-Evidence | 二维复制在完整 W1 上已测。prefill 的请求队列属于 M7 访存候选。[恢复消融](experiments/2026-11-28-w1-restore-ablation.md) | 完整 A06 及面积／带宽对照，M8 分页 attention 或共享读计算，M9 的 V2 实板、压力及物理证据。 |
 
