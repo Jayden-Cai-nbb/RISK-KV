@@ -46,6 +46,17 @@ def forecast_full():
         pilot_sha256=sha(pilot),baseline_sha256=sha(old/"summary.json"))
 
 
+def forecast_error(measurement):
+    path=ROOT/"evidence/v2/prefill-tile/full-w1-forecast.json"
+    pred=read(path);check(pred==forecast_full(),"Frozen W1 projection or its training input changed")
+    actual=measurement["jct"]["device_cycles"]
+    return dict(forecast_sha256=sha(path),observed_device_cycles=actual,
+        error_percent={k:100*(v-actual)/actual for k,v in pred["hypotheses"].items()},
+        native_read_error_bytes=pred["predicted_native_read_bytes"]-measurement["native_read_bytes"],
+        prefill_matrix_payload_error_bytes=pred["predicted_prefill_matrix_operand_bytes"]-
+            measurement["stages"]["prefill"]["mxu_matrix_operand_bytes"])
+
+
 def matrix_work(code):
     words=list(struct.iter_unpack("<8I",code));loops=[i for i,w in enumerate(words) if w[0]&255==4]
     check(len(loops)==1 and words[-1][0]&255==1 and words[-1][0]>>24==0,"Unrecognized control flow")
@@ -135,7 +146,8 @@ def collect(a):
     write_csv(out/"commands.csv",all_rows)
     summary=dict(status="passed",scope="paired full W1 RTL; same hardware, model, image, plain firmware and exact restoration",
         shared_image_sha256=prepared["shared_image_sha256"],firmware_sha256=fw["firmware_sha256"],runs=result,
-        paired=differences(result["tile4"],result["tile8"]),original_programs_sha256=sha(NATIVE),wide_proof_sha256=sha(a.wide_proof),
+        paired=differences(result["tile4"],result["tile8"]),forecast_error=forecast_error(result["tile8"]),
+        original_programs_sha256=sha(NATIVE),wide_proof_sha256=sha(a.wide_proof),
         artifacts={n:sha(out/n) for n in ("commands.csv","raw.zip")})
     save(out/"summary.json",summary);print(summary["paired"])
 
@@ -191,7 +203,8 @@ def verify(out):
             states.append([c["slot_sha256"] for c in job["commands"] if "slot_sha256" in c])
     check(len(csvrows)==114 and states[0]==states[1] and signatures[0]==signatures[1] and
           r["runs"]["tile4"]["issued_int8_macs"]==r["runs"]["tile8"]["issued_int8_macs"] and
-          r["paired"]==differences(r["runs"]["tile4"],r["runs"]["tile8"]),"Changed paired workload")
+          r["paired"]==differences(r["runs"]["tile4"],r["runs"]["tile8"]) and r["forecast_error"]==forecast_error(r["runs"]["tile8"]),
+          "Changed paired workload or forecast evaluation")
     return r["paired"]
 
 

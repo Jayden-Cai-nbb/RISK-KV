@@ -11,6 +11,10 @@ switch -- $variant {
     strided  {set top rkv_kv_copy; lappend args -generic ENABLE_2D=1}
     page16   {set top rkv_paged_reader; lappend args -generic EXTENTS=0}
     extent16 {set top rkv_paged_reader; lappend args -generic EXTENTS=1}
+    context4 - context8 {
+        set top rkv_context_control
+        lappend args -generic MAX_ROWS=[string range $variant 7 end]
+    }
     native16 - native32 {
         set top otpu_native_dram
         set depth [string range $variant 6 end]

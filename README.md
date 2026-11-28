@@ -4,6 +4,7 @@
 
 | 入口 | 当前用途 |
 | --- | --- |
+| [VU440 实验站交付](docs/v2/vu440-handoff.md) | 双槽完整 W1、离线恢复、Vivado 2022.2 构建、按实际序列号绑定与同位流验收。[固定源码与交付包 SHA-256](evidence/v2/vu440-preflight/delivery.json) |
 | [空 KV 启动的两条完整图](docs/experiments/2026-11-29-cold-dag.md) | 固件根据真实 Worker 分歧追加第三轮复核，7 个模型任务、14 次输出与独立冷算一致 |
 | [物理分页读端](docs/experiments/2026-11-29-paged-reader.md) | 真实 K/KS/VT/VS 扇区的逐页/extent、共享读、长度裁剪与独立 VU440 布线 |
 | [宽 prefill tile](docs/experiments/2026-11-29-prefill-tile.md) | 同样八个 W1 输入 token，28 层等 MAC 的 RTL 服务周期减少 9.38%，实际读字节减少 47.39% |
@@ -12,7 +13,6 @@
 | [W1 Q/K/V 访存扫描](docs/experiments/2026-11-29-qkv-native.md) | 52 个短 RTL 对照，区分单侧满、对侧空闲和对侧仍在服务的周期 |
 | [跨工作流四行解码](docs/experiments/2026-11-29-four-worker-batch.md) | 两个 W1、两个 W2 Worker 的热上下文，等 MAC 的两轮 RTL 服务周期提速 3.46062 倍 |
 | [原生分页 Attention 参考](docs/experiments/2026-11-29-paged-attention.md) | 五组 ISA 配对/粒度测量，固定 16-token 页时共享减少 7 个活跃物理帧 |
-| [VU440 实验站交付](docs/v2/vu440-handoff.md) | V2 板顶层、ROM/DDR 镜像、离线源码包、2022.2 构建、同位流 W1 驱动及验收 |
 | [W1 prefill 与队列深度](docs/experiments/2026-11-28-w1-prefill.md) | 固定 250 个 prefill token、数值与 DDR 流量，QD16→32 节省整机 1,584,830 拍（0.47676%），独立布线增加 755 LUT、40 FF |
 | [W1 固件与二维硬件对照](docs/experiments/2026-11-28-w1-restore-ablation.md) | 固定相同命中和退休条件，9 次完整 W1 测得自动恢复的设备 JCT 降低 0.03685%，整工作流固件指令减少 86.76% |
 | [W1 统一运行时](docs/experiments/2026-11-28-w1-runtime.md) | 完整工作流设备计时、跨槽前缀恢复、迟到写退休与取消后再分配 |

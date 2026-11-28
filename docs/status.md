@@ -36,10 +36,10 @@ V2 服务已接入冻结平台的主机准入、native→AXI 和 CDC 边界。�
 | --- | --- | --- |
 | M1-freeze / M2-Workload | M1 源码、位流证据已冻结并与 V2 分支隔离。W1–W3 有初始 trace、回放及质量样本，W1 可重复闭环。[基线审计](v2/baseline_audit.md) · [负载记录](experiments/2026-11-28.md) | M1 历史实物异常矩阵及平台条件仍有开放项。W3 的短答任务质量有限。 |
 | M3-Reference / M4-Dynamic | 双槽 N0、完整 W1 的 EOS 与取消回收已有 L2；四槽 B2 已验证真实分页 Attention/COW，B3 已有完整冷图功能证据、实际 RTL 阶段计时及重试。[运行时实验](experiments/2026-11-28-w1-runtime.md) | 完整冷图的全原生 RTL 留出误差和 V2 L3 实板工作流。 |
-| M5-KMMU / M6-AEC | 当前连续 KV、精确前缀策略、固件 DAG 和退休合同可作为参照。[同策略固件对照](experiments/2026-11-28-w1-restore-ablation.md) | 分页分配与 COW、页级退休、通用硬件调度及 AEC/KMMU 的 2×2 对照。 |
-| M7-Memory / M8-Compute / M9-Evidence | 二维复制在完整 W1 上已测。prefill 的请求队列属于 M7 访存候选。[恢复消融](experiments/2026-11-28-w1-restore-ablation.md) | 完整 A06 及面积／带宽对照，M8 分页 attention 或共享读计算，M9 的 V2 实板、压力及物理证据。 |
+| M5-KMMU / M6-AEC | 软件页表、引用计数、COW 和页级迟到写已验证。真实页读端已比较页表、extent、缓存和服务顺序。通用固件完成跨工作流依赖释放和条件分支。[页读端](experiments/2026-11-29-paged-reader.md) · [通用固件](experiments/2026-11-29-cold-dag.md) | 页写端、翻译与整机 NPU 的统一集成，以及硬件 AEC/KMMU 的同资源 2×2 对照。 |
+| M7-Memory / M8-Compute / M9-Evidence | 完整 W1 有二维恢复和 QD16/32 配对。真实 Q/K/V 有队列、尺度预取和读仲裁扫描。跨 Agent 合批、八行 prefill、共享页读和独立布线都有分机制证据。站点包已做干净重建和原生边界完整 W1 回归。[计算数据](experiments/2026-11-29-four-worker-batch.md) · [交付回执](../evidence/v2/vu440-preflight/delivery.json) | 全原生分页整机与实板同位流工作负载、时钟、压力和物理报告。 |
 
-P0 的关键实物关口是合格 V2 位流上的动态推理和真实 DAG。还需按实测内存预算验证四个逻辑 Agent、两条工作流和四个驻留上下文，并按约定完成故障与压力矩阵。
+P0 的实物关口是绑定站点、完成最终静态时序与 DDR 资格、再取得同位流动态推理和真实工作流结果。四个驻留 Worker 与两条并发图已有本机数值和阶段周期证据，实板端到端及压力矩阵由站点继续验收。
 
 ## 2026-11-28 · W1 恢复硬件消融
 
