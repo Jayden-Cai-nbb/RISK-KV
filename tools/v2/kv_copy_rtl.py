@@ -131,14 +131,14 @@ def build(args,out,report):
     compile_sim(args,out,report,TOP,sources(args.rv32),flags)
 
 
-def firmware(args,out,report,source=None):
+def firmware(args,out,report,source=None,*,defines=()):
     prefix=args.toolchain.resolve()/"bin"/"riscv-none-elf-"
     suffix=".exe" if os.name=="nt" else ""
     gcc,objcopy=[str(prefix)+name+suffix for name in ("gcc","objcopy")]
     files=[ROOT/"firmware/start.S",source or ROOT/"firmware/v2/kv_copy_bench.c",ROOT/"firmware/m1/link.ld"]
     report["firmware_sources"]={f.relative_to(ROOT).as_posix():sha(f) for f in files}
     report["compiler"]=subprocess.check_output([gcc,"--version"],text=True).splitlines()[0]
-    cmd=[gcc,"-march=rv32i","-mabi=ilp32","-O2","-ffreestanding","-fno-builtin","-nostdlib",
+    cmd=[gcc,"-march=rv32i","-mabi=ilp32","-O2","-ffreestanding","-fno-builtin","-nostdlib",*("-D"+name for name in defines),
          "-msmall-data-limit=0","-mno-relax","-Wall","-Wextra","-Werror","-Wl,--no-relax",
          "-T",str(files[2]),"-o",str(out/"firmware.elf"),str(files[0]),str(files[1])]
     report["compile_command"]=cmd

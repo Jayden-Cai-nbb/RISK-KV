@@ -119,6 +119,16 @@ def physical_plan(commands, inject):
     return rows
 
 
+def deployment_table(commands,arena,program_insns):
+    params=[len(commands),151643,151645,151936]
+    for c in commands:
+        op=VERBS.index(c["op"]);key=c.get("program")
+        params.extend((c["tag"],op|(c["slot"]<<2)|(int(c.get("emit",False))<<3),c["gen"],c.get("peer_gen",0),
+                       c["position"],c["count"],arena["addresses"][key] if op==1 else 0,
+                       program_insns(key) if op==1 else 0,c.get("logits_addr",0),c["call"]))
+    return struct.pack("<"+"I"*len(params),*params)
+
+
 def write_geometry(runtime,arena,geometry,calls):
     values=[arena["base"],arena["limit"],geometry["logits"],geometry["feedback"],geometry["first"],geometry["stride"],
             geometry["gf"],geometry["scratch_end"],geometry["layer_bytes"]]
@@ -148,13 +158,7 @@ def prepare_run(args,out,report):
     arena=read(fixture/"arena.json")
     commands=device_commands(read(fixture/args.mode/"commands.json"))
     calls=read(fixture/args.mode/"calls.json")
-    params=[len(commands),151643,151645,151936]
-    for c in commands:
-        op=VERBS.index(c["op"])
-        params.extend((c["tag"],op|(c["slot"]<<2)|(int(c.get("emit",False))<<3),c["gen"],c.get("peer_gen",0),
-                       c["position"],c["count"],arena["addresses"][c["program"]] if op==1 else 0,
-                       (fixture/"programs"/(c["program"]+".bin")).stat().st_size//32 if op==1 else 0,c.get("logits_addr",0),c["call"]))
-    table=struct.pack("<"+"I"*len(params),*params)
+    table=deployment_table(commands,arena,lambda key:(fixture/"programs"/(key+".bin")).stat().st_size//32)
     check(0x8000+len(table)<0xd000,"W1 deployment overlaps stack reservation")
     rom=bytearray(65536)
     rom[:len(prog)]=prog
