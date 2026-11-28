@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
 from agent_batch_evidence import verify
-from paged_report import verify as verify_pages
+from paged_report import verify as verify_pages,verify_factorial
 from tile_report import verify as verify_tiles,verify_width_proof
 
 
@@ -20,6 +20,8 @@ class FourWorkerBatchTests(unittest.TestCase):
         rows=verify_pages(ROOT/"evidence/v2/paged-attention")
         self.assertEqual([r["live_pages"] for r in rows],[36,109,29,9,4])
         self.assertEqual(rows[2]["physical_bytes"],27439104)
+        r=verify_factorial(ROOT/"evidence/v2/paged-attention")
+        self.assertTrue(all(delta==0 for delta in r["interaction_differences"].values()))
 
     def test_four_resident_contexts_retire_the_same_mac_work_and_live_tokens(self):
         result=verify(ROOT/"evidence/v2/four-worker-batch")

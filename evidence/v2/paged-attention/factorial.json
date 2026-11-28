@@ -1,0 +1,50 @@
+{
+  "status": "passed",
+  "scope": "same cold-seeded four Worker tails; actual ISA work, bytes and page occupancy",
+  "raw_sha256": "54acd99c5b699ad40b2f05a5555b8b79f0ff178e2692a31a3523ab954e256df5",
+  "reference_sha256": "f89d061bf2c9875597128de751d4dba3aab6daf166822f75be4387aced3d12de",
+  "result": {
+    "cases": {
+      "serial-private": {
+        "matrix_operand_bytes": 4767875072,
+        "int8_macs": 5002756096,
+        "physical_kv_bytes": 34062336,
+        "valid_kv_read_bytes": 64813056,
+        "shared_read_bytes": 0,
+        "kv_write_bytes": 473088
+      },
+      "serial-shared": {
+        "matrix_operand_bytes": 4767875072,
+        "int8_macs": 5002756096,
+        "physical_kv_bytes": 27439104,
+        "valid_kv_read_bytes": 64813056,
+        "shared_read_bytes": 26492928,
+        "kv_write_bytes": 473088
+      },
+      "batch-private": {
+        "matrix_operand_bytes": 1191968768,
+        "int8_macs": 5002756096,
+        "physical_kv_bytes": 34062336,
+        "valid_kv_read_bytes": 64813056,
+        "shared_read_bytes": 0,
+        "kv_write_bytes": 473088
+      },
+      "batch-shared": {
+        "matrix_operand_bytes": 1191968768,
+        "int8_macs": 5002756096,
+        "physical_kv_bytes": 27439104,
+        "valid_kv_read_bytes": 64813056,
+        "shared_read_bytes": 26492928,
+        "kv_write_bytes": 473088
+      }
+    },
+    "interaction_differences": {
+      "matrix_operand_bytes": 0,
+      "int8_macs": 0,
+      "physical_kv_bytes": 0,
+      "valid_kv_read_bytes": 0,
+      "shared_read_bytes": 0,
+      "kv_write_bytes": 0
+    }
+  }
+}

@@ -5,7 +5,7 @@ from pathlib import Path
 import struct
 
 from w1_fixture import common_prefix
-from agent_batch_trial import MODEL, PROFILE, Config, corpus, fresh, image_file, isa, model_image, np, qwen3
+from agent_batch_trial import MODEL, PROFILE, Config, corpus, fresh, image_file, isa, model_image, np, observe_mm, qwen3
 from common import ROOT, manifest, read, save, sha
 from paged_kv import KVPages, MappedMemory
 from w1_rtl import check, extent_bytes
@@ -35,12 +35,14 @@ def trial(a,out,observer=None):
     for parts in layout["slots"]:
         for at,n in parts:linear[at:at+n]=0
     core.dram=MappedMemory(linear,pages)
+    counters=observe_mm(machine)
     if observer:observer.attach(pages)
     seeds=dict(pages.metrics);pages.metrics.clear()
     gold={(o["step"],o["slot"]):o for o in r["arms"]["reference"]["observations"]}
     observations=[];tokens=[w["tokens"][-1] for w in requests]
     geo=dict(capacity=512,head_dim=128,layers=28,kv_heads=8)
-    for launch in r["arms"]["batch"]["launches"]:
+    arm=getattr(a,"arm","batch")
+    for launch in r["arms"][arm]["launches"]:
         step=launch["step"];slots=launch["slots"];leases=[]
         for s in slots:
             seq+=1;leases.append(pages.begin(s,1,seq))
@@ -65,6 +67,9 @@ def trial(a,out,observer=None):
     if observer:observer.finish(pages,spans=layout["slots"])
     occupied=int(np.count_nonzero(pages.refs));references=int(pages.refs.sum())
     metrics=dict(pages.metrics)
+    matrix_bytes=sum(v[1] for k,v in counters.items() if not k[1].startswith("kv_"));macs=sum(v[2] for v in counters.values())
+    check(matrix_bytes==r["arms"][arm]["matrix_operand_bytes"] and macs==r["arms"][arm]["issued_int8_macs"],
+          "Page mapping or scheduling changed the executed numerical work")
     check((metrics.get("shared_read_bytes",0)>0)==bool(a.share and references>occupied),"Unexpected shared read accounting")
     # Race a real private-tail append with a stale response. Generation two cannot
     # acquire a slot or a frame while the first generation still has a pinned work item.
@@ -86,7 +91,8 @@ def trial(a,out,observer=None):
     pages.retire(key)
     check(pages.open(0)==2 and pages.length[0]==0 and all(pages.maps[0]<0),"Incorrect recycled slot")
     check(hashlib.sha256(pages.slot_image(1)).hexdigest()==gold[1,1]["slot_sha256"],"Cancellation damaged shared peer")
-    return dict(page_tokens=a.page_tokens,sharing=a.share,shared_prefixes=shared,checkpoint_sha256=r["checkpoint_sha256"],
+    return dict(page_tokens=a.page_tokens,sharing=a.share,arm=arm,matrix_operand_bytes=matrix_bytes,issued_int8_macs=macs,
+                shared_prefixes=shared,checkpoint_sha256=r["checkpoint_sha256"],
                 occupied_pages=occupied,logical_page_references=references,physical_kv_bytes=occupied*pages.page_bytes,
                 mapped_logical_bytes=references*pages.page_bytes,contiguous_slot_bytes=sum(n for ps in layout["slots"] for _,n in ps),
                 seed=seeds,access=metrics,observations=observations,stale_or_premature_requests_rejected=6,
@@ -96,6 +102,7 @@ def trial(a,out,observer=None):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--page-tokens",type=int,required=True)
     p.add_argument("--share",action=argparse.BooleanOptionalAction,default=True)
+    p.add_argument("--arm",choices=("serial","batch"),default="batch")
     p.add_argument("--isa",type=Path,required=True);p.add_argument("--output",type=Path,required=True)
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     r=manifest([Path(__file__),ROOT/"tools/v2/paged_kv.py",ROOT/"vendor/openTPU/opentpu/isasim.py"])
