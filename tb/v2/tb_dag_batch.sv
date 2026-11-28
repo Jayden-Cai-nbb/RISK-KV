@@ -9,7 +9,9 @@ module tb_dag_batch;
     logic [31:0] program_base,program_limit,logits_base,input_table,output_table,first_kv,layer_stride;
     logic [1:0] n_cvalid,n_cready,n_cwe,n_wvalid,n_wready,n_rvalid;
     logic [1:0][24:0] n_caddr;logic [1:0][511:0] n_wdata,n_rdata;logic [1:0][63:0] n_wmask;
-    logic [1:0][15:0] n_wdone;
+    logic [1:0][15:0] n_wdone,actual_done,frozen_done;
+    bit hold_final_write=0,held_once=0;
+    assign n_wdone=hold_final_write ? frozen_done : actual_done;
     rkv_v2_rv32 #(.FIRMWARE("")) cpu(.clk,.resetn(!cold_reset),.dev_valid(valid),.dev_ready(ready),.dev_error(error),
         .dev_addr(addr),.dev_rdata(rdata),.dev_wdata(wdata),.dev_strb(strb),.trap,.bus_fault,.fault_addr);
     wire device=(addr&32'hffffff80)==32'h41000000;
@@ -17,7 +19,7 @@ module tb_dag_batch;
     rkv_batch_port dut(.valid(valid && device),.word_id(addr[6:2]),.ready(port_ready),.error(port_error),.rdata(port_read),.*);
     otpu_native_mem #(.WORDS(CFG_DRAM_BYTES/4),.CHASH(1),.PHYS(0)) backing(.clk,.rst(cold_reset),
         .run_rst(dut.engine.npu_reset),.n_cvalid,.n_cready,.n_cwe,.n_caddr,.n_wvalid,.n_wready,.n_wdata,
-        .n_wmask,.n_rvalid,.n_rdata,.n_wdone,.dump(1'b0));
+        .n_wmask,.n_rvalid,.n_rdata,.n_wdone(actual_done),.dump(1'b0));
     import "DPI-C" function int n0_host_verdict();
     int tool_at[4],tool_len[4],tool_tokens[4][128],spans[4][28][2],limit,event_id,event_index,scenario;
     logic [3:0] available,announced;
@@ -32,7 +34,7 @@ module tb_dag_batch;
     always_comb begin
         rdata=port_read;
         if(is_host) case(addr[5:2])
-            1:rdata={28'd0,available};3:rdata=limit;8:rdata=cancel_pending ? 1<<1 : 0;
+            1:rdata={28'd0,available};3:rdata=limit;8:rdata=cancel_pending ? (scenario==3 ? 1<<16 : 1<<1) : 0;
             12:rdata=tool_len[event_id];13:rdata=tool_tokens[event_id][event_index];default:rdata=0;
         endcase
     end
@@ -46,6 +48,19 @@ module tb_dag_batch;
         $fclose(f);
     endtask
     logic prev_cq;
+    initial begin
+        wait(scenario==3 && !cold_reset);
+        wait(dut.phase==dut.SCRUB_WRITE && dut.layer==27 && dut.offset==1081344-128);
+        @(negedge clk);frozen_done=actual_done;hold_final_write=1;
+        wait(dut.engine.memory.write_accepted[0]+dut.engine.memory.write_accepted[1]>
+             dut.engine.memory.write_retired[0]+dut.engine.memory.write_retired[1]);
+        wait(actual_done!=frozen_done);
+        repeat(127)begin @(negedge clk);
+            if(dut.phase==dut.CQ || dut.consuming || dut.submitting || dut.gen[0]!=1 || dut.last_tag!=2)
+                $fatal(1,"recycled before the scrub's final physical write retired");
+        end
+        held_once=1;hold_final_write=0;$display("DAG_RETRY_RELEASE %0d %0d",tick,127);
+    end
     always @(posedge clk) begin
         tick<=tick+1;
         if(!cold_reset) begin
@@ -54,13 +69,14 @@ module tb_dag_batch;
             for(int i=0;i<4;i++) if(started && !announced[i] && tick-start_tick>=tool_at[i]) begin
                 available[i]<=1;announced[i]<=1;$display("DAG_TOOL %0d %0d",i,tick);
             end
-            if(scenario==1 && !cancel_sent && dut.phase==dut.WAIT_NPU && dut.stage[3][0] &&
+            if((scenario==1 || scenario==3) && !cancel_sent && dut.phase==dut.WAIT_NPU && dut.stage[3][0] &&
                dut.engine.memory.write_accepted[0]>dut.engine.memory.write_retired[0]) begin
                 cancel_sent<=1;cancel_pending<=1;$display("DAG_CANCEL_EVENT %0d",tick);
             end
             if(dut.submitting) begin
                 accepted_at<=tick;if(dispatches==0)first_accept<=tick;dispatches++;
                 $display("DAG_ACCEPT %0d %0d %0d %0d %0d",dut.stage[0],dut.stage[3],dut.word_id,tick,cpu.cpu.count_instr);
+                if(scenario==3)$display("DAG_RETRY_OWNER %0d %0d %0d",dut.stage[0],dut.gen[0],dut.binding);
                 $fflush();
             end
             prev_cq<=dut.phase==dut.CQ;
@@ -76,6 +92,18 @@ module tb_dag_batch;
                     if(n0_host_verdict()!=1)$fatal(1,"actual CPU-dispatched outputs differ from independent reference");
                     checks++;
                 end
+                if(scenario==2)begin
+                    for(int s=0;s<4;s++)if(dut.stage[3][s])snapshot(s);
+                    $display("DAG_COLD_CHECK %0d %0d %0d %0h %0h %0h %0h",dut.last_tag,dut.stage[3],dut.binding,
+                        dut.stage[5],dut.stage[6],dut.stage[7],dut.stage[8]);$fflush();
+                    if(n0_host_verdict()!=1)$fatal(1,"dynamic cold prefill differs from independent native reference");
+                    checks++;
+                    if(checks==2)begin $display("DAG_COLD_PREFIX_PASS %0d",checks);$finish;end
+                end
+                if(scenario==3 && dut.status==0)begin
+                    snapshot(0);$display("DAG_RETRY_CHECK %0d %0d",dut.last_tag,dut.gen[0]);$fflush();
+                    if(n0_host_verdict()!=1)$fatal(1,"recovered contents differ from clean cold execution");
+                end
             end
             if(host_wr)case(addr[5:2])
                 0:begin started<=1;start_tick<=tick;start_instr<=cpu.cpu.count_instr;end
@@ -87,7 +115,8 @@ module tb_dag_batch;
                 11:event_id=wdata;
                 14:event_index=wdata;
                 2:begin
-                    if(wdata!=32'h600d0002 || dispatches!=completions || (scenario==0 && checks!=dispatches))
+                    if(wdata!=32'h600d0002 || dispatches!=completions || (scenario==0 && checks!=dispatches) ||
+                       (scenario==3 && (!held_once || dispatches!=4 || dut.gen[0]!=2)))
                         $fatal(1,"failed DAG firmware %h",wdata);
                     $display("DAG_PASS %0d %0d %0d %0d %0d %0d %0d",dispatches,tick-start_tick,last_cq-first_accept,
                         cpu.cpu.count_instr-start_instr,backing.n_rd[0]+backing.n_rd[1],backing.n_wr[0]+backing.n_wr[1],tick);

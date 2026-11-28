@@ -12,6 +12,7 @@ from zipfile import ZipFile
 from common import MODEL, PROFILE, ROOT, manifest, read, save, sha
 from kv_copy_rtl import firmware
 from n0_rtl import compile_sim, rtl_sources, swap_words
+from w1_fixture import message_layout
 from w1_rtl import check
 
 TOP="tb_dag_batch"
@@ -24,7 +25,6 @@ def sources():
 
 
 def graph_inputs(capture,tokenizer):
-    from w1_fixture import message_layout
     golden=read(capture/"summary.json")["arms"]["reference"]["observations"]
     nodes=[];events=[];reducers={}
     with ZipFile(ROOT/"evidence/v2/first-round/traces.zip") as z:
@@ -75,36 +75,7 @@ def graph_inputs(capture,tokenizer):
     return nodes,events,reducers
 
 
-def deploy(a,out,report):
-    from w1_fixture import message_layout  # load the V2 trace module before the legacy tool path
-    from agent_batch_trial import Config,batch,isa,model_image,np,qwen3
-    from transformers import AutoTokenizer
-    capture=a.isa.resolve();evidence=read(capture/"summary.json");layout=read(capture/"layout.json")
-    tokenfile=a.model/"tokenizer.json"
-    check(evidence["status"]=="passed" and sha(tokenfile)==evidence["model"]["files"]["tokenizer.json"] and
-          sha(capture/"checkpoint.bin")==evidence["checkpoint_sha256"],"Changed numerical input")
-    tokenizer=AutoTokenizer.from_pretrained(a.model,local_files_only=True)
-    nodes,events,reducers=graph_inputs(capture,tokenizer)
-    roots=[n["warm"] for n in nodes if n["kind"]==1]
-    cfg=Config(**read(PROFILE)["architecture"]);im=model_image(cfg,qwen3.Spec.from_hf(MODEL),4);area=layout["area"]
-    blocks=[];catalog=[]
-    for mask,bases,span in [(m,roots,2) for m in range(1,16)]+[(1<<s,[0]*4,256) for s in range(4)]:
-        slots=[s for s in range(4) if mask&(1<<s)]
-        program=batch.compile_step(im,area,[(s,bases[s]) for s in slots],[batch.GREEDY]*len(slots),256,span=span)[0]
-        body=isa.assemble(program).astype("<u4").tobytes()
-        check(len(body)<=32768*4 and len(body)%32==0,"Kernel outside IMEM")
-        blocks.append(body);catalog.append([mask,0,len(body)//32,span,*bases])
-    image=out/"dram_0.bin";shutil.copyfile(capture/"checkpoint.bin",image)
-    with image.open("ab") as f:
-        f.write(bytes(-f.tell()%128));lo=f.tell()
-        addresses={}
-        for body,k in zip(blocks,catalog,strict=True):
-            h=hashlib.sha256(body).hexdigest()
-            if h not in addresses:
-                f.write(bytes(-f.tell()%128));addresses[h]=f.tell();f.write(swap_words(body))
-            k[1]=addresses[h]
-        f.write(bytes(-f.tell()%128));hi=f.tell()
-    check(hi<=2**31,"Insufficient device memory")
+def bind_rom(a,out,report,nodes,catalog):
     desc=8;kt=desc+9*len(nodes)
     words=[0x44414732,0,len(nodes),len(catalog),desc,kt,151643,151645]+[0]*(9*len(nodes))
     words.extend(x for k in catalog for x in k)
@@ -117,10 +88,60 @@ def deploy(a,out,report):
         words[desc+9*i:desc+9*(i+1)]=[n["kind"],n["flow"],n["parents"],at,len(parts)//3,n["slot"],n["warm"],n["limit"],n["event"]]
     words[1]=len(words);check(len(words)<=5120,"DAG deployment crosses stack reservation")
     firmware(a,out,report,ROOT/"firmware/v2/dag_runtime.c")
+    nm=a.toolchain.resolve()/"bin"/("riscv-none-elf-nm.exe" if os.name=="nt" else "riscv-none-elf-nm")
+    symbols=subprocess.check_output([str(nm),"--defined-only",str(out/"firmware.elf")],text=True)
+    bss,=[int(l.split()[0],16) for l in symbols.splitlines() if l.split()[-1]=="_bss_end"]
+    check(bss<=0x8000,"Firmware BSS overlaps the DAG deployment");report["bss_end"]=bss
     data=bytearray((out/"firmware.bin").read_bytes().ljust(65536,b"\0"))
     check(report["bytes"]<0x8000,"Firmware overlaps graph")
     struct.pack_into("<"+"I"*len(words),data,0x8000,*words)
     (out/"firmware.hex").write_text("".join(f"{w:08x}\n" for (w,) in struct.iter_unpack("<I",data)),encoding="ascii",newline="\n")
+
+
+def deploy(a,out,report):
+    from agent_batch_trial import Config,batch,isa,model_image,np,qwen3
+    from transformers import AutoTokenizer
+    capture=a.isa.resolve();evidence=read(capture/"summary.json");layout=read(capture/"layout.json")
+    tokenfile=a.model/"tokenizer.json"
+    check(evidence["status"]=="passed" and sha(tokenfile)==evidence["model"]["files"]["tokenizer.json"] and
+          sha(capture/"checkpoint.bin")==evidence["checkpoint_sha256"],"Changed numerical input")
+    tokenizer=AutoTokenizer.from_pretrained(a.model,local_files_only=True)
+    nodes,events,reducers=graph_inputs(capture,tokenizer)
+    roots=[n["warm"] for n in nodes if n["kind"]==1]
+    if a.complete:
+        from dag_complete import complete_graph
+        reviews=complete_graph(nodes,tokenizer)
+    cfg=Config(**read(PROFILE)["architecture"]);im=model_image(cfg,qwen3.Spec.from_hf(MODEL),4);area=layout["area"]
+    blocks=[];catalog=[]
+    for mask,bases,span in [(m,roots,2) for m in range(1,16)]+[(1<<s,[0]*4,256) for s in range(4)]:
+        slots=[s for s in range(4) if mask&(1<<s)]
+        program=batch.compile_step(im,area,[(s,bases[s]) for s in slots],[batch.GREEDY]*len(slots),256,span=span)[0]
+        body=isa.assemble(program).astype("<u4").tobytes()
+        check(len(body)<=32768*4 and len(body)%32==0,"Kernel outside IMEM")
+        blocks.append(body);catalog.append([mask,0,len(body)//32,span,*bases])
+    if a.complete:
+        for s in range(4):
+            for count in range(1,5):
+                prog=batch.compile_step(im,area,[(s,j) for j in range(count)],[batch.FEED]*count,256,span=257-count)[0]
+                body=isa.assemble(prog).astype("<u4").tobytes()
+                check(len(body)//4<=cfg.IMEM_WORDS,"Parametric prefill kernel exceeds IMEM")
+                blocks.append(body);catalog.append([(count<<8)|(1<<s),0,len(body)//32,257-count,0,0,0,0])
+    image=out/"dram_0.bin";shutil.copyfile(capture/"checkpoint.bin",image)
+    if a.complete:
+        with image.open("r+b") as target:
+            for ranges in layout["slots"]:
+                for at,n in ranges:target.seek(at);target.write(bytes(n))
+    with image.open("ab") as f:
+        f.write(bytes(-f.tell()%128));lo=f.tell()
+        addresses={}
+        for body,k in zip(blocks,catalog,strict=True):
+            h=hashlib.sha256(body).hexdigest()
+            if h not in addresses:
+                f.write(bytes(-f.tell()%128));addresses[h]=f.tell();f.write(swap_words(body))
+            k[1]=addresses[h]
+        f.write(bytes(-f.tell()%128));hi=f.tell()
+    check(hi<=2**31,"Insufficient device memory")
+    bind_rom(a,out,report,nodes,catalog)
     spans=layout["slots"];stride=spans[0][1][0]-spans[0][0][0]
     for s,parts in enumerate(spans):
         check(all(n==1081344 and at==spans[0][0][0]+s*n+l*stride for l,(at,n) in enumerate(parts)),"Unexpected four-slot layout")
@@ -129,10 +150,25 @@ def deploy(a,out,report):
         lines+=[" ".join(map(str,[ev["cycles"],len(ev["tokens"]),*ev["tokens"]]))]
         lines.extend(f"{at:x} {n:x}" for at,n in parts)
     (out/"events.txt").write_text("\n".join(lines)+"\n",encoding="ascii",newline="\n")
-    save(out/"oracle.json",dict(outputs=evidence["arms"]["reference"]["observations"],reducers=reducers,
-                                 events=events,catalog=catalog,nodes=nodes))
+    oracle=dict(outputs=evidence["arms"]["reference"]["observations"],reducers=reducers,events=events,catalog=catalog,nodes=nodes)
+    if a.complete:oracle.update(reviews=reviews,complete=True)
+    save(out/"oracle.json",oracle)
     report.update(deployed_hex_sha256=sha(out/"firmware.hex"),checkpoint_sha256=evidence["checkpoint_sha256"],
                   inputs={n:sha(out/n) for n in ("dram_0.bin","firmware.hex","events.txt","oracle.json")})
+
+
+def refresh(a,out,report):
+    source=a.input.resolve();old=read(source/"summary.json");oracle=read(source/"oracle.json")
+    check(old["status"]=="passed" and all(sha(source/n)==h for n,h in old["inputs"].items()),
+          "Cannot reuse an unqualified immutable image")
+    bind_rom(a,out,report,oracle["nodes"],oracle["catalog"])
+    check((out/"firmware.hex").read_bytes().splitlines()[0x8000//4:]==
+          (source/"firmware.hex").read_bytes().splitlines()[0x8000//4:],"Changed DAG data")
+    for n in ("dram_0.bin","events.txt","oracle.json"):
+        try:os.link(source/n,out/n)
+        except OSError:shutil.copyfile(source/n,out/n)
+    report.update(deployed_hex_sha256=sha(out/"firmware.hex"),checkpoint_sha256=old["checkpoint_sha256"],
+                  prior_deployment_sha256=sha(source/"summary.json"),inputs=dict(old["inputs"])|{"firmware.hex":sha(out/"firmware.hex")})
 
 
 def run(a,out,report):
@@ -188,17 +224,20 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="action",required=True)
     b=s.add_parser("build");b.add_argument("--jobs",type=int,default=4);b.add_argument("--threads",type=int,default=1)
     d=s.add_parser("deploy")
+    d.add_argument("--complete",action="store_true",help="Cold DAGs including both Reducers and a source-review branch")
     for n in ("isa","model","toolchain"):d.add_argument("--"+n,type=Path,required=True)
+    fresh=s.add_parser("refresh")
+    for n in ("input","toolchain"):fresh.add_argument("--"+n,type=Path,required=True)
     r=s.add_parser("run");r.add_argument("--rows",type=int,choices=(1,4),required=True);r.add_argument("--cancel",action="store_true")
     for n in ("input","build"):r.add_argument("--"+n,type=Path,required=True)
-    for f in (b,d,r):f.add_argument("--output",type=Path,required=True)
+    for f in (b,d,r,fresh):f.add_argument("--output",type=Path,required=True)
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     report=manifest([Path(__file__)]);report.update(action=a.action,status="running",
         scope="two concurrent W1/W2 Worker tails and actual tokenizer-checked Reducer inputs on RV32 and native RTL")
     save(out/"summary.json",report)
     try:
         if a.action=="build":compile_sim(a,out,report,TOP,sources(),["-CFLAGS","-O3 -march=native"])
-        else:{"run":run,"deploy":deploy}[a.action](a,out,report)
+        else:{"run":run,"deploy":deploy,"refresh":refresh}[a.action](a,out,report)
         report["status"]="passed"
     except BaseException as exc:report.update(status="failed",error=str(exc));raise
     finally:save(out/"summary.json",report)
