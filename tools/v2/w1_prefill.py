@@ -112,7 +112,7 @@ def summarize(raw,info,cmds,tmem):
     stages={k:dict(commands=0,rows=0,cycles=0,native_read_beats=0,**dict.fromkeys(NPU_FIELDS,0)) for k in STAGES}
     for c,v in zip(cmds,records,strict=True):
         m=dict(zip(NPU_FIELDS,v[1:],strict=True))
-        check(v[0]==c["tag"] and m==info["npu_profiles"][str(c["tag"])],"Changed NPU sample")
+        check(v[0]==c["tag"] and m==info["npu_profiles"][str(c["tag"])] and min(m.values())>=0,"Changed NPU sample")
         duration=c["available"]-c["accepted"]
         check(sum(m[k] for k in READS)==c["native_read_beats"],"Classified reads do not conserve retired beats")
         check(m["mxu_demand"]==sum(m[k] for k in ("mxu_advances","mxu_chunk_wait","mxu_scale_wait","mxu_drain_wait"))
@@ -140,9 +140,24 @@ def summarize(raw,info,cmds,tmem):
         s["gain_and_embedding_read_bytes"]=64*s["static_read_beats"]
         s["parameter_read_bytes"]=64*(s["matrix_read_beats"]+s["scale_read_beats"]+s["static_read_beats"])
         s["native_read_bytes"]=64*s["native_read_beats"]
+        s["mxu_matrix_operand_bytes"]=128*s["mxu_matrix_chunks"]
         s["mxu_operand_wait_cycles"]=s["mxu_chunk_wait"]+s["mxu_scale_wait"]
         s["other_npu_cycles"]=s["run_cycles"]-s["mxu_demand"]
     return stages
+
+
+def check_matrix_stream(commands,mapping,config_hash):
+    check(sha(MODEL/"config.json")==config_hash,"Wrong independent Qwen dimensions")
+    spec=read(MODEL/"config.json")
+    head=spec["vocab_size"]*spec["hidden_size"]  # one byte per packed INT8 head parameter
+    total=mapping["allocated_bytes"]["matrix"]
+    for c in commands:
+        if c["op"] in ("prefill","decode"):
+            # At most four input rows, one MCOLS pass over the projections.
+            # The LM head executes only when the command emits a token.
+            useful=total if c["token"] is not None else total-head
+            check(128*c["mxu_matrix_chunks"]==useful and 64*c["matrix_read_beats"]>=useful,
+                  "Observed matrix stream differs from the frozen single-pass program")
 
 
 def work_signature(commands):
@@ -223,6 +238,7 @@ def collect(args):
             diagnostic,=[l for l in (run/"simulation.log").read_text().splitlines() if l.startswith("TMEMSTAT ")]
             add(z,"runs/"+label+"/tmem.log",(diagnostic+"\n").encode())
             stages=summarize(raw,info,commands,diagnostic)
+            check_matrix_stream(commands,mapping,fixture["model"]["files"]["config.json"])
             check(data["commands"]==72 and stages["prefill"]["commands"]==63 and stages["prefill"]["rows"]==250 and
                   stages["decode"]["rows"]==3 and data["restored_tokens"]==63,"Changed model work")
             check(checkpoint_signature(info)==checkpoint_signature(original_job),"Changed program, generation or slot image")
@@ -235,9 +251,12 @@ def collect(args):
         # The first instrumented baseline was already executing when the opt-in
         # branch was added. Its default preprocessing must reproduce upstream byte-for-byte.
         current=(ROOT/adapter).read_bytes()
-        legacy=re.sub(rb"(?m)^\x60ifdef RKV_W1_NATIVE_Q32\n[^\n]+\n\x60else\n([^\n]+\n)\x60endif\n",rb"\1",current)
-        check(sha(ROOT/adapter)==sources[1][adapter] and hashlib.sha256(legacy).hexdigest()==old_sources[adapter] and
+        option=(rb"(?m)^\x60ifdef RKV_W1_NATIVE_Q32\n[ \t]*parameter int QD = 32,[ \t]*//[^\n]*\n"
+                rb"\x60else\n([ \t]*parameter int QD = 16,[ \t]*//[^\n]*\n)\x60endif\n")
+        legacy,changes=re.subn(option,rb"\1",current)
+        check(changes==1 and sha(ROOT/adapter)==sources[1][adapter] and hashlib.sha256(legacy).hexdigest()==old_sources[adapter] and
               sources[0][adapter] in (sources[1][adapter],old_sources[adapter]),"Unreviewed change to native logic")
+        add(z,"build/native-queue-option.txt",re.search(option,current).group())
         check(conditions[0]==conditions[1],"Toolchain, compilation flags or memory-model timing differs")
         check(signatures[0]==signatures[1],"Program, context, actual matrix work or numeric results differ")
     write_csv(out/"commands.csv",rows)
@@ -307,6 +326,7 @@ def verify(directory):
                     check(c["logits_sha256"] in known_logits,"Changed logits")
                 commands.append(c)
             stages=summarize(raw,info,commands,z.read(f"runs/{label}/tmem.log").decode())
+            check_matrix_stream(commands,mapping,info["model"]["files"]["config.json"])
             check(stages==r["stages"] and len(commands)==72 and stages["prefill"]["commands"]==63 and
                   stages["prefill"]["rows"]==250 and stages["decode"]["rows"]==3,"Changed stage measurements")
             for c,row in zip(commands,recorded,strict=True):
