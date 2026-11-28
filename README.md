@@ -4,6 +4,7 @@
 
 | 入口 | 当前用途 |
 | --- | --- |
+| [W1 prefill 与队列深度](docs/experiments/2026-11-28-w1-prefill.md) | 固定 250 个 prefill token、数值与 DDR 流量，QD16→32 节省整机 1,584,830 拍（0.47676%），独立布线增加 755 LUT、40 FF |
 | [W1 固件与二维硬件对照](docs/experiments/2026-11-28-w1-restore-ablation.md) | 固定相同命中和退休条件，9 次完整 W1 测得自动恢复的设备 JCT 降低 0.03685%，整工作流固件指令减少 86.76% |
 | [W1 统一运行时](docs/experiments/2026-11-28-w1-runtime.md) | 完整工作流设备计时、跨槽前缀恢复、迟到写退休与取消后再分配 |
 | [N0 计算与 KV 复制 RTL 实验](docs/experiments/2026-11-28-native-rtl.md) | 全模型逐步数值与退休、真实固件消融、VU440 控制器资源和未闭合时序 |

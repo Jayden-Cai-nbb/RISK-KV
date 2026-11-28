@@ -5,11 +5,15 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
-from w1_prefill import differences, summarize
+from w1_prefill import differences, summarize, verify
 from w1_rtl import NPU_FIELDS
 
 
 class PrefillTests(unittest.TestCase):
+    def test_published_queue_depths_reproduce_the_complete_w1_and_route(self):
+        self.assertEqual(verify(ROOT/"evidence/v2/w1-prefill"),
+                         dict(status="passed",complete_workflows=2,commands=144,seed=7440))
+
     def test_operand_bubbles_partition_mxu_demand_and_reads_partition_ddr(self):
         counts=dict.fromkeys(NPU_FIELDS,0)
         counts.update(run_cycles=10,mxu_demand=8,mxu_advances=5,mxu_chunk_wait=2,mxu_scale_wait=1,

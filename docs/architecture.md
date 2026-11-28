@@ -10,6 +10,8 @@ RESTORE 可以由 PicoRV32 提交平面区间、由 PicoRV32 提交二维描述�
 
 ## V2 原生通道 RTL
 
+prefill 观测器从 MXU 实际消费与 B 口接受沿计数，用部署分配器导出的物理地址区分 DDR 矩阵、量化尺度、增益/embedding 和其他读取。完整 W1 的 250 个 prefill token 消费 28,212,068,352 B 矩阵块；对应 native 通道实际读取矩阵地址 28,224,712,704 B。队列深度改变了发行等待和片上缓冲占用。[计算与访存测量](experiments/2026-11-28-w1-prefill.md)
+
 计算路径为受信任描述符 → `rkv_n0_dispatch` → M1 的 `rkv_m1_compute` / openTPU slice → `rkv_m1_native_memory` → 两路 64 B native 通道。程序装载、八参数、HALT 与退休屏障均在 RTL 中运行，外存由带背压、读延迟和延迟写退休通知的上游模型提供。一个 tag 对应一条完整计算命令与一条可背压的 CQ。[接口与状态归属](contracts/n0-native.md)
 
 复制路径复用 M1 内存仲裁器的 128 B 服务端口。软件可逐段提交，也可把一个头的 128 行转置 V 表示成一个二维描述符。复制器在每笔写响应后推进位置，末尾不足整字时通过读改写保留未选字节。独立微基准同时包含真实 PicoRV32 与理想描述符源，W1 运行时沿用二维展开引擎。[测量与物理实现边界](experiments/2026-11-28-native-rtl.md)
