@@ -44,7 +44,9 @@ def open_station(cfg,kit):
     # V2 supplies the production mailbox and a different model image qualification.
     sys.path.insert(0,str(ROOT/"tools/m1"))
     from board_driver import BoardDriver
-    check(cfg["firmware_sha256"]==read(kit/"manifest.json")["files"]["firmware.hex"],"Wrong physical ROM")
+    from board_binding import station_arguments
+    check(cfg.get("design")=="rkv-v2-board" and cfg["firmware_sha256"]==read(kit/"manifest.json")["files"]["firmware.hex"],"Wrong physical personality or ROM")
+    station_arguments(cfg)
     io=BoardDriver(cfg)
     try:
         check(io.control.mailbox_read(0,1)==[ABI],"Wrong live V2 ABI")

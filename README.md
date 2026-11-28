@@ -4,6 +4,8 @@
 
 | 入口 | 当前用途 |
 | --- | --- |
+| [空 KV 启动的两条完整图](docs/experiments/2026-11-29-cold-dag.md) | 固件根据真实 Worker 分歧追加第三轮复核，7 个模型任务、14 次输出与独立冷算一致 |
+| [物理分页读端](docs/experiments/2026-11-29-paged-reader.md) | 真实 K/KS/VT/VS 扇区的逐页/extent、共享读、长度裁剪与独立 VU440 布线 |
 | [宽 prefill tile](docs/experiments/2026-11-29-prefill-tile.md) | 同样八个 W1 输入 token，28 层等 MAC 的 RTL 服务周期减少 9.38%，实际读字节减少 47.39% |
 | [资源模型与独立留出](docs/experiments/2026-11-29-resource-model.md) | 真实 GSM8K 与 N0 核级预测误差、共享 DDR/CPU/NPU/DMA 和 32 个冷 DAG 配置 |
 | [RV32 通用 DAG 候选](docs/experiments/2026-11-29-dag-runtime.md) | 四个真实工具事件、两条并发图、实际生成消息、就绪行合批与独立工作流取消 |

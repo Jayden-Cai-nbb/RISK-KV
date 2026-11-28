@@ -2,6 +2,10 @@
 
 ## 四上下文计算与分页参考
 
+通用固件已从四个零 KV 槽运行完整 W1 和 W2。PicoRV32 与原生 ISA 功能联仿完成 225 次派发、7 个语言模型任务及 14 次生成，W1 返回 `9`，W2 返回 `4`。W2 的真实分歧另外触发一次源码审查，审查返回 `4`。四槽原生 RTL 的最小重试中，最后一个清理写的退休通知扣留 127 拍后才允许第 2 代重用。[完整冷图、原生输入与重试](experiments/2026-11-29-cold-dag.md)
+
+M5 已取得真实读扇区的 RTL 证据。16-token 页的转置 V 拆分导致额外读量。与相同有效长度的强连续基线相比，256-token VT extent 可消除该片段的读放大；混合粒度容量按实测字段独立估算。读端共用字节对齐网络后，同条件布线减少 17,981 LUT。[读端数据与独立布线](experiments/2026-11-29-paged-reader.md)
+
 八个 W1 输入 token 的矩阵权重载荷从 880,803,840 B 降为 440,401,920 B，28 层实际服务周期减少 9.3758%。完整 W1 的四行和八行计划共用一份不可变镜像、同一 RTL 和固件，分别有 72/42 项命令；两条计划已在 ISA 上核对全部九个检查点。[宽 tile 的阶段数据](experiments/2026-11-29-prefill-tile.md)
 
 资源事件模型已经用未参与校准的两条 GSM8K trace 与独立 N0 程序检验。五条 N0 命令的合计误差为 +1.46%。同一 Attention 区间的 GSM 热解码误差较小，完整冷图的 32 点敏感性分析按预测单列。[校准与留出边界](experiments/2026-11-29-resource-model.md)
@@ -10,7 +14,7 @@
 
 W1 和 W2 的四个 Worker 在同一 NPU 上，从真实热前缀执行两轮到 EOS。逐槽和四行合批分别用 45,171,452、13,052,988 个 RTL 设备服务周期。真实 MAC、八组 logits 和四槽 KV 一致，实际 native 读取从 4,987,978,752 B 降至 1,354,738,432 B。M8 获得跨 Agent 权重复用的阶段证据。[数据与复现](experiments/2026-11-29-four-worker-batch.md)
 
-M3/B2 软件参考已用真正的物理页运行相同的 28 层 Attention，覆盖共享前缀、部分页 COW 和迟到写退休。16-token 页从 36 个私有帧降到 29 个共享帧。分页地址翻译时序、分页 RTL、完整双工作流通用 RV32 固件和校准后的独立留出预测仍在研发。[分页容量与真实访问](experiments/2026-11-29-paged-attention.md)
+M3/B2 软件参考已用真正的物理页运行相同的 28 层 Attention，覆盖共享前缀、部分页 COW 和迟到写退休。16-token 页从 36 个私有帧降到 29 个共享帧。完整冷图的全原生 RTL 计时、将页读写接入同一 NPU 的端到端收益以及站点实物数据仍待验证。[分页容量与真实访问](experiments/2026-11-29-paged-attention.md)
 
 ## VU440 上板前交付
 
@@ -29,7 +33,7 @@ V2 服务已接入冻结平台的主机准入、native→AXI 和 CDC 边界。�
 | 里程碑 | 已有工程证据 | 主要开放项 |
 | --- | --- | --- |
 | M1-freeze / M2-Workload | M1 源码、位流证据已冻结并与 V2 分支隔离。W1–W3 有初始 trace、回放及质量样本，W1 可重复闭环。[基线审计](v2/baseline_audit.md) · [负载记录](experiments/2026-11-28.md) | M1 历史实物异常矩阵及平台条件仍有开放项。W3 的短答任务质量有限。 |
-| M3-Reference / M4-Dynamic | 双槽 N0 数值、完整 W1 的 EOS 与取消回收已取得 L2 证据；四槽软件 B2 已通过真实分页 Attention 和 COW 实验。[运行时实验](experiments/2026-11-28-w1-runtime.md) | 完整 B3 强软件基线、留出工作负载的 DSE 误差报告，以及 V2 L3 实板双上下文和真实工作流。 |
+| M3-Reference / M4-Dynamic | 双槽 N0、完整 W1 的 EOS 与取消回收已有 L2；四槽 B2 已验证真实分页 Attention/COW，B3 已有完整冷图功能证据、实际 RTL 阶段计时及重试。[运行时实验](experiments/2026-11-28-w1-runtime.md) | 完整冷图的全原生 RTL 留出误差和 V2 L3 实板工作流。 |
 | M5-KMMU / M6-AEC | 当前连续 KV、精确前缀策略、固件 DAG 和退休合同可作为参照。[同策略固件对照](experiments/2026-11-28-w1-restore-ablation.md) | 分页分配与 COW、页级退休、通用硬件调度及 AEC/KMMU 的 2×2 对照。 |
 | M7-Memory / M8-Compute / M9-Evidence | 二维复制在完整 W1 上已测。prefill 的请求队列属于 M7 访存候选。[恢复消融](experiments/2026-11-28-w1-restore-ablation.md) | 完整 A06 及面积／带宽对照，M8 分页 attention 或共享读计算，M9 的 V2 实板、压力及物理证据。 |
 
