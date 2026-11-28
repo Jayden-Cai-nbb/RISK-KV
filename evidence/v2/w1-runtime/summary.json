@@ -1,0 +1,411 @@
+{
+  "status": "passed",
+  "source_commit": "a591d56ecbe2c03064ae5eb06f7e9be50ef0c13a",
+  "collector_sha256": "80b6ea53e5dba1b594f4418448cf51df74055973aaf794d8f52b0ba99ca2d0aa",
+  "scope": "continuous Verilator L2, one recorded W1, real native Qwen3 and RV32I, external tool release replay",
+  "clock_hz": 50000000,
+  "measurements": {
+    "cold": {
+      "name": "cold",
+      "mode": "cold",
+      "cancel": {},
+      "token_ids": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ],
+      "answer": "9",
+      "commands": 86,
+      "checkpoints": 7,
+      "jct": {
+        "device_cycles": 403515972,
+        "with_tool_release_cycles": 403641020,
+        "first_to_consume_cycles": 403516160,
+        "start_to_firmware_finish_cycles": 403641387
+      },
+      "stage_cycles": {
+        "open": 3,
+        "prefill": 380812568,
+        "decode": 16732703,
+        "restore": 0,
+        "scrub": 5931120,
+        "rejected": 0
+      },
+      "firmware_and_handoff_cycles": 39578,
+      "seconds_at_50MHz": 8.07031944,
+      "prefill_tokens": 313,
+      "restored_tokens": 0,
+      "native_read_bytes": 40212848128,
+      "native_write_beat_bytes": 631907840,
+      "seed": 7440,
+      "stall_percent": 10,
+      "tool_events": [
+        {
+          "role": 0,
+          "cycle": 124872
+        },
+        {
+          "role": 1,
+          "cycle": 274102
+        }
+      ],
+      "calls": [
+        {
+          "role": "Worker",
+          "id": "call_139d1bd1a1b644b084b2bfd86f3cb736",
+          "ready_cycle": 124872,
+          "first_accept": 125155,
+          "eos_available": 136094628,
+          "eos_consumed": 136094816,
+          "eos_published": 136094906
+        },
+        {
+          "role": "Worker",
+          "id": "call_ece065c81de941cc908d702ab9129a2c",
+          "ready_cycle": 274102,
+          "first_accept": 136095313,
+          "eos_available": 272065774,
+          "eos_consumed": 272065962,
+          "eos_published": 272066052
+        },
+        {
+          "role": "Reducer",
+          "id": "call_7abe5198a39c403c83161f35c62c3c61",
+          "ready_cycle": 272066052,
+          "first_accept": 272066452,
+          "eos_available": 403641127,
+          "eos_consumed": 403641315,
+          "eos_published": 403641405
+        }
+      ],
+      "messages": [
+        {
+          "kind": "write",
+          "worker": 0,
+          "tag": 28,
+          "token": 24,
+          "cycle": 130516908
+        },
+        {
+          "kind": "write",
+          "worker": 1,
+          "tag": 57,
+          "token": 24,
+          "cycle": 266486249
+        },
+        {
+          "kind": "read",
+          "worker": 1,
+          "tag": 79,
+          "token": 24,
+          "cycle": 363565360
+        },
+        {
+          "kind": "read",
+          "worker": 0,
+          "tag": 82,
+          "token": 24,
+          "cycle": 377989996
+        }
+      ],
+      "deployed_hex_sha256": "875218829daa32827fdfb3ae727ad37f86b2996b9d98077d44d83e870e3e0862"
+    },
+    "restore": {
+      "name": "restore",
+      "mode": "restore",
+      "cancel": {},
+      "token_ids": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ],
+      "answer": "9",
+      "commands": 72,
+      "checkpoints": 9,
+      "jct": {
+        "device_cycles": 332416146,
+        "with_tool_release_cycles": 332541194,
+        "first_to_consume_cycles": 332416334,
+        "start_to_firmware_finish_cycles": 332541561
+      },
+      "stage_cycles": {
+        "open": 3,
+        "prefill": 305229023,
+        "decode": 16730556,
+        "restore": 4492061,
+        "scrub": 5931281,
+        "rejected": 0
+      },
+      "firmware_and_handoff_cycles": 33222,
+      "seconds_at_50MHz": 6.64832292,
+      "prefill_tokens": 250,
+      "restored_tokens": 63,
+      "native_read_bytes": 32625827328,
+      "native_write_beat_bytes": 518309376,
+      "seed": 7440,
+      "stall_percent": 10,
+      "tool_events": [
+        {
+          "role": 0,
+          "cycle": 124872
+        },
+        {
+          "role": 1,
+          "cycle": 274102
+        }
+      ],
+      "calls": [
+        {
+          "role": "Worker",
+          "id": "call_139d1bd1a1b644b084b2bfd86f3cb736",
+          "ready_cycle": 124872,
+          "first_accept": 125155,
+          "eos_available": 136094628,
+          "eos_consumed": 136094816,
+          "eos_published": 136094906
+        },
+        {
+          "role": "Worker",
+          "id": "call_ece065c81de941cc908d702ab9129a2c",
+          "ready_cycle": 274102,
+          "first_accept": 136095313,
+          "eos_available": 217440531,
+          "eos_consumed": 217440719,
+          "eos_published": 217440809
+        },
+        {
+          "role": "Reducer",
+          "id": "call_7abe5198a39c403c83161f35c62c3c61",
+          "ready_cycle": 217440809,
+          "first_accept": 217441209,
+          "eos_available": 332541301,
+          "eos_consumed": 332541489,
+          "eos_published": 332541579
+        }
+      ],
+      "messages": [
+        {
+          "kind": "write",
+          "worker": 0,
+          "tag": 28,
+          "token": 24,
+          "cycle": 130516908
+        },
+        {
+          "kind": "write",
+          "worker": 1,
+          "tag": 46,
+          "token": 24,
+          "cycle": 211862406
+        },
+        {
+          "kind": "read",
+          "worker": 1,
+          "tag": 65,
+          "token": 24,
+          "cycle": 292063428
+        },
+        {
+          "kind": "read",
+          "worker": 0,
+          "tag": 68,
+          "token": 24,
+          "cycle": 306473323
+        }
+      ],
+      "deployed_hex_sha256": "9a27ba31e21710f4f25919a88d008a2a34c8f95bc7f62ef0f51ef40d1670209f"
+    },
+    "cancel": {
+      "name": "cancel",
+      "mode": "restore",
+      "cancel": {
+        "tag": 31,
+        "cancel_cycle": 136095818,
+        "accepted_writes": 3241909,
+        "retired_writes": 3241907,
+        "release_cycle": 136097867,
+        "hold_cycles": 2048,
+        "cancelled_cq": 136100100,
+        "early_open_rejected": 136100382,
+        "safe_cycle": 142031903,
+        "reopened_cycle": 142032139,
+        "cancel_to_safe_cycles": 5936085,
+        "cancel_to_cq_cycles": 4282,
+        "cancel_to_new_owner_cycles": 5936321,
+        "cancelled_native_write_bytes": 6272,
+        "dirty_descriptor_sha256": "0d88a97ff5b844ddcb83329ee1a37c7ea43b9a45bca7bc17a254f20ce6794ef5",
+        "scrub_native_write_bytes": 30277632
+      },
+      "token_ids": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ],
+      "answer": "9",
+      "commands": 76,
+      "checkpoints": 11,
+      "jct": {
+        "device_cycles": 338351353,
+        "with_tool_release_cycles": 338476401,
+        "first_to_consume_cycles": 338351541,
+        "start_to_firmware_finish_cycles": 338476768
+      },
+      "stage_cycles": {
+        "open": 4,
+        "prefill": 305226212,
+        "decode": 16731553,
+        "restore": 4497043,
+        "scrub": 11862324,
+        "rejected": 1
+      },
+      "firmware_and_handoff_cycles": 34216,
+      "seconds_at_50MHz": 6.76702706,
+      "prefill_tokens": 250,
+      "restored_tokens": 63,
+      "native_read_bytes": 32625833600,
+      "native_write_beat_bytes": 548593280,
+      "seed": 7440,
+      "stall_percent": 10,
+      "tool_events": [
+        {
+          "role": 0,
+          "cycle": 124872
+        },
+        {
+          "role": 1,
+          "cycle": 274102
+        }
+      ],
+      "calls": [
+        {
+          "role": "Worker",
+          "id": "call_139d1bd1a1b644b084b2bfd86f3cb736",
+          "ready_cycle": 124872,
+          "first_accept": 125155,
+          "eos_available": 136094628,
+          "eos_consumed": 136094816,
+          "eos_published": 136094906
+        },
+        {
+          "role": "Worker",
+          "id": "call_ece065c81de941cc908d702ab9129a2c",
+          "ready_cycle": 274102,
+          "first_accept": 136095313,
+          "eos_available": 223375974,
+          "eos_consumed": 223376162,
+          "eos_published": 223376252
+        },
+        {
+          "role": "Reducer",
+          "id": "call_7abe5198a39c403c83161f35c62c3c61",
+          "ready_cycle": 223376252,
+          "first_accept": 223376652,
+          "eos_available": 338476508,
+          "eos_consumed": 338476696,
+          "eos_published": 338476786
+        }
+      ],
+      "messages": [
+        {
+          "kind": "write",
+          "worker": 0,
+          "tag": 28,
+          "token": 24,
+          "cycle": 130516908
+        },
+        {
+          "kind": "write",
+          "worker": 1,
+          "tag": 50,
+          "token": 24,
+          "cycle": 217797704
+        },
+        {
+          "kind": "read",
+          "worker": 1,
+          "tag": 69,
+          "token": 24,
+          "cycle": 297998231
+        },
+        {
+          "kind": "read",
+          "worker": 0,
+          "tag": 72,
+          "token": 24,
+          "cycle": 312409869
+        }
+      ],
+      "deployed_hex_sha256": "9a27ba31e21710f4f25919a88d008a2a34c8f95bc7f62ef0f51ef40d1670209f"
+    }
+  },
+  "paired": {
+    "saved_cycles": 71099826,
+    "relative_reduction": 0.1762007725433976,
+    "cancellation_overhead_cycles": 5935207
+  },
+  "fixture_sha256": "4708e59ac828d710159d3572f8f98ab05f9f8c1f34f558033e724caf39f921a4",
+  "rtl_executable_sha256": "a629a18a29f719999f9665e85b62b98299d60cd28cf484d4b9b3d70f433810f5",
+  "firmware_sha256": "b48c665f6c82af49e1c899abb3e1d7bf4758ad93ad3a4c5059a6e8da38965564",
+  "native_image_sha256": "559f258dc0deb87e8dff572e2bec2f4065439d72f42205e72f682d6f825c0929",
+  "trace_sha256": "44f834707cd889d3d5af7ce03abb847fa43254399b745abb0b73149d77e158c2",
+  "model": {
+    "id": "Qwen/Qwen3-0.6B",
+    "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "files": {
+      "config.json": "660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd",
+      "generation_config.json": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2",
+      "merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+      "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+      "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+    }
+  },
+  "formal": [
+    {
+      "property": "native_safe",
+      "method": "temporal induction",
+      "script_sha256": "061f60654fba20b3359d1cf410081efcaa2feca918546cf6b05cd9eae72634ce",
+      "log_sha256": "4d6678e13fa4b303687638c63bace5a9d7861e00d23b9f7c2cac281931d0650e"
+    },
+    {
+      "property": "arbiter_safe",
+      "method": "temporal induction",
+      "script_sha256": "ef8a1a891dc1200f72c161bec6fe2177ff85e54554cee6095ea01f7d1eacf7ae",
+      "log_sha256": "86f7550d46579b43c6dfc36c277550b7a7acd74f0074b1ee617b0fca36de94d9"
+    },
+    {
+      "property": "retirement_safe",
+      "method": "temporal induction",
+      "script_sha256": "fcf720b2c67bc4d11a2498627b08b7fc8dc3c11bbaa193fca291b68651d1ff34",
+      "log_sha256": "4be6e9f106f2730a0400252d21aed93693c87b14f026ad699829da7b3eeaa9be"
+    },
+    {
+      "property": "lifecycle_safe",
+      "method": "bounded 20",
+      "script_sha256": "ea08e69fc057b7396e3510e94f1a11f059fded945a27bab794eb66de1d85f746",
+      "log_sha256": "15acf6f38cd13d05dc98121e62e532285fbf192e9545a7065acba1bcbd863c67"
+    },
+    {
+      "property": "inductive_lifecycle",
+      "method": "temporal induction",
+      "script_sha256": "e1a950085c7d1f2f74e970a4ca47724c601abdebc4bff7b732fcad83e647e711",
+      "log_sha256": "bf4ac7161a4a0b67d0737c4cb6c556614e51c1f33180be4097157dc7121f7f26"
+    }
+  ],
+  "compatible_n0_commands": 5,
+  "artifacts": {
+    "raw.zip": "aa6106fc9eb5672cae3dcabe25955724e408806dcb9f2594bdf3a490314b2559",
+    "commands.csv": "17bf648aa4488045750b63de7438cbcdab1afd31a8f5ea336eb008e0c320bba6",
+    "jct.png": "584cf9fdaab19b455895ec71c380bc25ccbe43e2afc0dcf639cf69ca0c952aa5"
+  }
+}
