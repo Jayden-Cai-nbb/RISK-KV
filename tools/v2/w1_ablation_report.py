@@ -1,4 +1,6 @@
 """Audit actual W1 PMU, CPU and native traffic measurements before pairing restore implementations."""
+import csv
+import hashlib
 import json
 from pathlib import Path
 from statistics import median
@@ -6,12 +8,91 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 from common import ROOT, read, revision, save, sha
 from rtl_report import add, receipt, write_csv
-from w1_report import collect_run, log_events
+from w1_report import collect_run, log_events, workflow_timeline
 from w1_rtl import PROFILE_FIELDS, RESTORE_PATHS, check, qualify_free_slots
 from w1_traffic import BASIS, expected_traffic
 
 PAIRS = (("flat", "strided"), ("strided", "auto"), ("flat", "auto"))
 WAITS = ("status_wait_cycles", "segment_wait_cycles", "other_mmio_wait_cycles")
+
+
+def verify_bundle(directory):
+    """Check the portable receipts on a clean checkout without a model or simulator."""
+    report=read(directory/"summary.json")
+    check(report["status"]=="passed" and all(sha(directory/k)==v for k,v in report["artifacts"].items()),
+          "Changed ablation artifact")
+    reference=ROOT/"evidence/v2/w1-runtime/raw.zip"
+    check(sha(reference)==report["reference_w1_archive_sha256"],"Wrong reference archive")
+    with ZipFile(reference) as previous:
+        layout=json.loads(previous.read("fixture/layout.json"))
+        calls=json.loads(previous.read("fixture/restore/calls.json"))
+        original=json.loads(previous.read("runs/restore/summary.json"))
+    gold=[(r["token"],r["logits_sha256"],r["valid_kv_sha256"]) for r in original["commands"] if "token" in r]
+    with (directory/"commands.csv").open(encoding="utf-8",newline="") as stream:
+        csv_rows=list(csv.DictReader(stream))
+    keys=("device_cycles","with_tool_release_cycles","first_to_consume_cycles","start_to_firmware_finish_cycles")
+    expected={f"{s}-{p}" for s in report["seeds"] for p in report["paths"]}
+    check(expected==set(report["runs"])=={r["run"] for r in csv_rows},"Missing archived case")
+    with ZipFile(directory/"raw.zip") as z:
+        check(z.testzip() is None and hashlib.sha256(z.read("matrix.json")).hexdigest()==report["matrix_sha256"],
+              "Damaged raw matrix")
+        matrix=json.loads(z.read("matrix.json"))
+        check(matrix["status"]=="passed" and set(matrix["runs"])==expected,"Incomplete matrix receipt")
+        for _,digest,_ in gold:
+            check(hashlib.sha256(z.read(f"numeric/logits/{digest}.f32le")).hexdigest()==digest,"Changed native logits")
+        for name,run in report["runs"].items():
+            src=f"runs/{name}/"
+            info=json.loads(z.read(src+"summary.json"))
+            check(info["original_summary_sha256"]==matrix["runs"][name] and
+                  hashlib.sha256(z.read(src+"firmware.hex")).hexdigest()==report["deployed_hex_sha256"],
+                  "Unpaired run or firmware image")
+            raw=[(w[0],list(map(int,w[1:]))) for line in z.read(src+"events.log").decode().splitlines() if (w:=line.split())]
+            commands=[]
+            recorded=[r for r in csv_rows if r["run"]==name]
+            accepts=[v for k,v in raw if k=="W1_ACCEPT"]
+            cqs=[v for k,v in raw if k=="W1_CQ"]
+            acks=[v for k,v in raw if k=="W1_ACK"]
+            for row,accepted,cq,ack in zip(recorded,accepts,cqs,acks,strict=True):
+                cmd={k:int(row[k]) for k in ("tag","call","slot","count","accepted","available","consumed",
+                                             "native_read_beats","native_write_beats")}
+                cmd.update(op=row["op"],token=int(row["token"]) if row["token"] else None)
+                opcode={"open":0,"prefill":1,"decode":1,"restore":2,"scrub":3}[cmd["op"]]
+                check(accepted[0]==cq[0]==ack[0]==cmd["tag"] and
+                      accepted[1:4]==[opcode,cmd["slot"],int(row["generation"])] and
+                      accepted[5:7]==[int(row["position"]),cmd["count"]] and cq[3]==int(row["status"])==0 and
+                      [accepted[-1],cq[6],ack[1],cq[7],cq[8]]==
+                      [cmd[k] for k in ("accepted","available","consumed","native_read_beats","native_write_beats")],
+                      "CSV timeline differs from raw bus events")
+                commands.append(cmd)
+            check(len(commands)==run["commands"]==72 and raw[-1][0]=="W1_FINISH","Incomplete W1")
+            observed=[(int(r["token"]),r["logits_sha256"],r["valid_kv_sha256"]) for r in recorded if r["token"]]
+            check(observed==gold and run["token_ids"]==[token for token,_,_ in gold] and run["answer"]=="9",
+                  "Published result differs from native W1")
+            check(workflow_timeline(raw,calls,commands,info)==run["calls"],"Changed tool/worker/reducer timeline")
+            first,last=commands[0]["accepted"],commands[-1]
+            start,=[v[0] for k,v in raw if k=="W1_START"]
+            measured=[last["available"]-first,last["available"]-start,last["consumed"]-first,raw[-1][1][0]-start]
+            check([v for k,v in raw if k=="W1_PMU"]==[measured] and [run["jct"][k] for k in keys]==measured,
+                  "Archived PMU differs from device edges")
+            whole,restore=costs(info,raw,commands,layout,run["path"])
+            check(whole==run["firmware"] and restore==run["restore"],"Archived CPU or DDR totals differ")
+            check(64*whole["native_read_beats"]==run["native_read_bytes"] and
+                  64*whole["native_write_beats"]==run["native_write_beat_bytes"],"Changed native byte totals")
+            stages={k:sum(c["cycles"] for c in commands if c["op"]==k) for k in run["stage_cycles"]}
+            check(stages==run["stage_cycles"] and sum(stages.values())+run["firmware_and_handoff_cycles"]==measured[0],
+                  "Changed JCT decomposition")
+            for row,cmd in zip(recorded,commands,strict=True):
+                check(all(int(row[k])==cmd[k] for k in PROFILE_FIELDS) and row["traffic_digest"]==cmd["traffic_digest"]
+                      and int(row["nonwaiting_cycles"])==cmd["nonwaiting_cycles"],"Changed per-command profile")
+    comparisons=[paired(s,report["runs"][f"{s}-{a}"],report["runs"][f"{s}-{b}"])
+                 for s in report["seeds"] for a,b in PAIRS]
+    with (directory/"paired.csv").open(encoding="utf-8",newline="") as stream:
+        check(list(csv.DictReader(stream))==[{k:str(v) for k,v in p.items()} for p in comparisons],"Changed paired differences")
+    for a,b in PAIRS:
+        for k,summary in report["comparisons"][a+"_to_"+b].items():
+            vs=[p[k] for p in comparisons if (p["before"],p["after"])==(a,b)]
+            check(summary==dict(min=min(vs),median=median(vs),max=max(vs)),"Changed paired summary")
+    return dict(status="passed",runs=len(expected),commands=len(csv_rows),paired_comparisons=len(comparisons))
 
 
 def cpu_cost(cycles, counters):

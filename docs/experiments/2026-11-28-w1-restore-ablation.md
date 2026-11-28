@@ -8,7 +8,7 @@
 | `strided` | PicoRV32 | 复制引擎，每头的部分 tile 一条二维描述符 |
 | `auto` | RTL 维护器 | 同一复制引擎 |
 
-固件在 64 KiB 本地 RAM 取指和访问栈，提交口只需一条当前形状和一个带背压的偏移寄存器。连续行复用形状，可以在上一段传输时算出下一偏移。所有配置共享地址保护、单在途复制、末字读改写、缓存失效与退休屏障。每次 RESTORE 只发布一次匹配的高层 CQ。[端口合同](../contracts/w1-runtime.md)
+固件在 64 KiB 本地 RAM 取指和访问栈，提交口只需一条当前形状和一个带背压的偏移寄存器。连续行复用形状，可以在上一段传输时算出下一偏移。xPack GCC 14.2.0 的 `-O2` 产物为 2,056 B。反汇编中平面 VT 内循环仅有 `sw`、`addi 256`、`bne` 三条指令。所有配置共享地址保护、单在途复制、末字读改写、缓存失效与退休屏障。每次 RESTORE 只发布一次匹配的高层 CQ。[端口合同](../contracts/w1-runtime.md)
 
 ## 测量与核对
 
@@ -32,6 +32,7 @@ python3 -B tools/v2/w1_ablation.py run --build build/w1-sim --fixture build/w1-i
 python3 -B tools/v2/w1_ablation.py collect --build build/w1-sim --fixture build/w1-input --firmware build/w1-fw \
   --tokenizer "$MODEL/tokenizer.json" --probe build/w1-port --formal build/w1-fence \
   --matrix build/w1-matrix --plot --output build/w1-collected
+python3 -B tools/v2/w1_ablation.py verify --evidence build/w1-collected
 ```
 
 16 个端口用例运行同一 CPU 和固件，只在局部测试中替代 NPU 完成与存储响应。它们覆盖 1、14、49、256、257、512 个有效 token，错误偏移和长度在接触内存前返回失败。取消测试将已接受的写响应扣住 64 拍，验证等待、清理、重新申领和成功重试。完整 W1 的性能数据单独从执行 28 层原生模型的连续运行采集。

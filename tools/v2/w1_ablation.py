@@ -204,10 +204,15 @@ def main():
         report.add_argument("--"+name,type=Path,required=True)
     report.add_argument("--formal",type=Path,help="Include the maintenance service/flush induction receipt")
     report.add_argument("--plot",action="store_true")
+    verify=commands.add_parser("verify",help="Recheck a compact published bundle using only Python's standard library")
+    verify.add_argument("--evidence",type=Path,required=True)
     args = parser.parse_args()
     if args.action=="collect":
         from w1_ablation_report import collect
         collect(args,PATHS)
+    elif args.action=="verify":
+        from w1_ablation_report import verify_bundle
+        print(verify_bundle(args.evidence))
     else:
         {"run": run_matrix, "probe": qualify}[args.action](args)
 
