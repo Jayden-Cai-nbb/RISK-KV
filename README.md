@@ -4,6 +4,8 @@
 
 | 入口 | 当前用途 |
 | --- | --- |
+| [RV32 通用 DAG 候选](docs/experiments/2026-11-29-dag-runtime.md) | 四个真实工具事件、两条并发图、实际生成消息、就绪行合批与独立工作流取消 |
+| [W1 Q/K/V 访存扫描](docs/experiments/2026-11-29-qkv-native.md) | 52 个短 RTL 对照，区分单侧满、对侧空闲和对侧仍在服务的周期 |
 | [跨工作流四行解码](docs/experiments/2026-11-29-four-worker-batch.md) | 两个 W1、两个 W2 Worker 的热上下文，等 MAC 的两轮 RTL 服务周期提速 3.46062 倍 |
 | [原生分页 Attention 参考](docs/experiments/2026-11-29-paged-attention.md) | 五组 ISA 配对/粒度测量，固定 16-token 页时共享减少 7 个活跃物理帧 |
 | [VU440 实验站交付](docs/v2/vu440-handoff.md) | V2 板顶层、ROM/DDR 镜像、离线源码包、2022.2 构建、同位流 W1 驱动及验收 |
