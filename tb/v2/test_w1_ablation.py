@@ -4,15 +4,38 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
-from w1_ablation_report import cpu_cost, paired
+from w1_ablation_report import cpu_cost, paired, verify_bundle
 from w1_traffic import expected_traffic
 
 
 class RestoreAblationTests(unittest.TestCase):
+    def test_published_full_w1_pairs_and_native_traffic(self):
+        directory = ROOT/"evidence/v2/w1-restore-ablation"
+        result = verify_bundle(directory)
+        self.assertEqual(result, dict(status="passed", runs=9, commands=648, paired_comparisons=9))
+        report = json.loads((directory/"summary.json").read_bytes())
+        self.assertEqual(report["seeds"], [7440,7441,7442])
+        traffic = {(r["native_read_bytes"],r["native_write_beat_bytes"],r["firmware"]["strobed_write_bytes"])
+                   for r in report["runs"].values()}
+        self.assertEqual(traffic, {(32625827328,518309376,516558112)})
+        for seed in report["seeds"]:
+            subs = [report["runs"][f"{seed}-{p}"]["restore"]["segment_submissions"] for p in ("flat","strided","auto")]
+            self.assertEqual(subs,[58688,1792,0])
+
+    def test_uniform_ddr_overcount_cannot_hide_behind_unchanged_pair_deltas(self):
+        directory = ROOT/"evidence/v2/w1-restore-ablation"
+        tampered = json.loads((directory/"summary.json").read_bytes())
+        for run in tampered["runs"].values():
+            run["native_read_bytes"] += 64
+        with patch("w1_ablation_report.read",return_value=tampered):
+            with self.assertRaisesRegex(ValueError,"Changed native byte totals"):
+                verify_bundle(directory)
+
     def test_layout_oracle_matches_native_reads_writes_and_byte_enables(self):
         archive = ROOT/"evidence/v2/w1-runtime"
         with ZipFile(archive/"raw.zip") as z:

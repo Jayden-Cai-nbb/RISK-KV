@@ -4,6 +4,8 @@
 
 PicoRV32 从两条工具释放事件启动两个 Worker，逐条提交计算或 KV 维护命令，并在消费双方的 EOS 后启动 Reducer。Worker 把原生贪心 token 直接写入 Reducer 的 DDR 输入表。计算程序装载、28 层 openTPU 和 KV 维护共用双通道 native 存储。控制器串行占用源槽与目的槽，设备 PMU 记录首条命令接收到 Reducer 最终 CQ 的周期。[运行时合同](contracts/w1-runtime.md)
 
+RESTORE 可以由 PicoRV32 提交平面区间、由 PicoRV32 提交二维描述符，或由维护器自动遍历层和头。固件提交的偏移驱动实际复制地址，维护器检查长度、顺序和槽边界。三条路径共用同一复制器、写退休和最终失效应答。被动观测器在同一时钟域采集真实 RV32I 指令数、设备 MMIO 背压及 DDR 读写掩码。[完整 W1 对照](experiments/2026-11-28-w1-restore-ablation.md)
+
 取消先阻止本次逻辑提交，存储适配器继续承担已接收的命令、数据和返回。通知退休并消费取消 CQ 后，目的槽进入 DIRTY。固件用原代际发起整槽清理，匹配消费清理 CQ 后发布 FREE，成功 OPEN 的消费再发布新代际。[工作流实验及复现](experiments/2026-11-28-w1-runtime.md)
 
 ## V2 原生通道 RTL

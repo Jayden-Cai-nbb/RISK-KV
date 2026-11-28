@@ -1,0 +1,1538 @@
+{
+  "status": "passed",
+  "level": "L2 continuous full W1",
+  "source_commit": "250ea9d064b04644ec3290368e06f2c7b0098410",
+  "clock_hz": 50000000,
+  "seeds": [
+    7440,
+    7441,
+    7442
+  ],
+  "stall_percent": 10,
+  "paths": [
+    "flat",
+    "strided",
+    "auto"
+  ],
+  "comparisons": {
+    "flat_to_strided": {
+      "saved_cycles": {
+        "min": 112606,
+        "median": 114810,
+        "max": 115621
+      },
+      "saved_percent": {
+        "min": 0.03386248190070099,
+        "median": 0.034525318786633605,
+        "max": 0.03476857461654386
+      },
+      "restore_saved_cycles": {
+        "min": 113273,
+        "median": 113314,
+        "max": 113421
+      },
+      "restore_saved_percent": {
+        "min": 2.456609257660408,
+        "median": 2.4579136994948128,
+        "max": 2.4604764240407815
+      },
+      "restore_instructions_saved": {
+        "min": 172477,
+        "median": 172480,
+        "max": 172482
+      },
+      "workflow_nonwaiting_saved": {
+        "min": 977088,
+        "median": 977088,
+        "max": 977088
+      }
+    },
+    "strided_to_auto": {
+      "saved_cycles": {
+        "min": 6459,
+        "median": 7150,
+        "max": 7718
+      },
+      "saved_percent": {
+        "min": 0.0019429857996045056,
+        "median": 0.0021508356753151287,
+        "max": 0.002321735393664224
+      },
+      "restore_saved_cycles": {
+        "min": 3420,
+        "median": 4216,
+        "max": 4577
+      },
+      "restore_saved_percent": {
+        "min": 0.07605313579087256,
+        "median": 0.0937372989961927,
+        "max": 0.1017948996240461
+      },
+      "restore_instructions_saved": {
+        "min": 12172,
+        "median": 12174,
+        "max": 12174
+      },
+      "workflow_nonwaiting_saved": {
+        "min": 61122,
+        "median": 61122,
+        "max": 61122
+      }
+    },
+    "flat_to_auto": {
+      "saved_cycles": {
+        "min": 119065,
+        "median": 122528,
+        "max": 122771
+      },
+      "saved_percent": {
+        "min": 0.03580480975709078,
+        "median": 0.03684625259375179,
+        "max": 0.03691866247695234
+      },
+      "restore_saved_cycles": {
+        "min": 116734,
+        "median": 117489,
+        "max": 117998
+      },
+      "restore_saved_percent": {
+        "min": 2.532097514842186,
+        "median": 2.5480437974915793,
+        "max": 2.5597666841587023
+      },
+      "restore_instructions_saved": {
+        "min": 184651,
+        "median": 184654,
+        "max": 184654
+      },
+      "workflow_nonwaiting_saved": {
+        "min": 1038210,
+        "median": 1038210,
+        "max": 1038210
+      }
+    }
+  },
+  "runs": {
+    "7440-flat": {
+      "path": "flat",
+      "firmware": {
+        "cycles": 332664028,
+        "nonwaiting_cycles": 1202300,
+        "instructions": 212867,
+        "status_wait_cycles": 327890124,
+        "segment_wait_cycles": 3571604,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 61478,
+        "shape_writes": 1792,
+        "segment_submissions": 58688,
+        "copy_descriptors": 58688,
+        "vertical_descriptors": 0,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 516558112,
+        "fences": 3,
+        "native_read_beats": 509778552,
+        "native_write_beats": 8098584,
+        "descriptor_idle_cycles": 4003
+      },
+      "restore": {
+        "cycles": 4609717,
+        "nonwaiting_cycles": 1038113,
+        "instructions": 184669,
+        "status_wait_cycles": 0,
+        "segment_wait_cycles": 3571604,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 60538,
+        "shape_writes": 1792,
+        "segment_submissions": 58688,
+        "copy_descriptors": 58688,
+        "vertical_descriptors": 0,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 3868928,
+        "fences": 2,
+        "native_read_beats": 260288,
+        "native_write_beats": 87808,
+        "descriptor_idle_cycles": 4003,
+        "cq_to_consume_cycles": 379,
+        "to_consume_cycles": 4610096
+      },
+      "name": "7440-flat",
+      "mode": "restore",
+      "cancel": {},
+      "token_ids": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ],
+      "answer": "9",
+      "commands": 72,
+      "checkpoints": 9,
+      "jct": {
+        "device_cycles": 332538566,
+        "with_tool_release_cycles": 332663631,
+        "first_to_consume_cycles": 332538777,
+        "start_to_firmware_finish_cycles": 332664028
+      },
+      "stage_cycles": {
+        "open": 3,
+        "prefill": 305229541,
+        "decode": 16730996,
+        "restore": 4609717,
+        "scrub": 5931061,
+        "rejected": 0
+      },
+      "firmware_and_handoff_cycles": 37248,
+      "seconds_at_50MHz": 6.65077132,
+      "prefill_tokens": 250,
+      "restored_tokens": 63,
+      "native_read_bytes": 32625827328,
+      "native_write_beat_bytes": 518309376,
+      "seed": 7440,
+      "stall_percent": 10,
+      "tool_events": [
+        {
+          "role": 0,
+          "cycle": 124963
+        },
+        {
+          "role": 1,
+          "cycle": 274193
+        }
+      ],
+      "calls": [
+        {
+          "role": "Worker",
+          "id": "call_139d1bd1a1b644b084b2bfd86f3cb736",
+          "ready_cycle": 124963,
+          "first_accept": 125263,
+          "eos_available": 136094628,
+          "eos_consumed": 136094839,
+          "eos_published": 136094936
+        },
+        {
+          "role": "Worker",
+          "id": "call_ece065c81de941cc908d702ab9129a2c",
+          "ready_cycle": 274193,
+          "first_accept": 136095375,
+          "eos_available": 217498433,
+          "eos_consumed": 217498644,
+          "eos_published": 217498741
+        },
+        {
+          "role": "Reducer",
+          "id": "call_7abe5198a39c403c83161f35c62c3c61",
+          "ready_cycle": 217498741,
+          "first_accept": 217499167,
+          "eos_available": 332663829,
+          "eos_consumed": 332664040,
+          "eos_published": 332664137
+        }
+      ],
+      "messages": [
+        {
+          "kind": "write",
+          "worker": 0,
+          "tag": 28,
+          "token": 24,
+          "cycle": 130516908
+        },
+        {
+          "kind": "write",
+          "worker": 1,
+          "tag": 46,
+          "token": 24,
+          "cycle": 211920019
+        },
+        {
+          "kind": "read",
+          "worker": 1,
+          "tag": 65,
+          "token": 24,
+          "cycle": 292184461
+        },
+        {
+          "kind": "read",
+          "worker": 0,
+          "tag": 68,
+          "token": 24,
+          "cycle": 306596264
+        }
+      ],
+      "deployed_hex_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f"
+    },
+    "7440-strided": {
+      "path": "strided",
+      "firmware": {
+        "cycles": 332549218,
+        "nonwaiting_cycles": 225212,
+        "instructions": 40387,
+        "status_wait_cycles": 327888751,
+        "segment_wait_cycles": 4435255,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 4582,
+        "shape_writes": 1792,
+        "segment_submissions": 1792,
+        "copy_descriptors": 1792,
+        "vertical_descriptors": 448,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 516558112,
+        "fences": 3,
+        "native_read_beats": 509778552,
+        "native_write_beats": 8098584,
+        "descriptor_idle_cycles": 3455
+      },
+      "restore": {
+        "cycles": 4496296,
+        "nonwaiting_cycles": 61041,
+        "instructions": 12192,
+        "status_wait_cycles": 0,
+        "segment_wait_cycles": 4435255,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 3642,
+        "shape_writes": 1792,
+        "segment_submissions": 1792,
+        "copy_descriptors": 1792,
+        "vertical_descriptors": 448,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 3868928,
+        "fences": 2,
+        "native_read_beats": 260288,
+        "native_write_beats": 87808,
+        "descriptor_idle_cycles": 3455,
+        "cq_to_consume_cycles": 363,
+        "to_consume_cycles": 4496659
+      },
+      "name": "7440-strided",
+      "mode": "restore",
+      "cancel": {},
+      "token_ids": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ],
+      "answer": "9",
+      "commands": 72,
+      "checkpoints": 9,
+      "jct": {
+        "device_cycles": 332423756,
+        "with_tool_release_cycles": 332548821,
+        "first_to_consume_cycles": 332423967,
+        "start_to_firmware_finish_cycles": 332549218
+      },
+      "stage_cycles": {
+        "open": 3,
+        "prefill": 305229662,
+        "decode": 16729286,
+        "restore": 4496296,
+        "scrub": 5931277,
+        "rejected": 0
+      },
+      "firmware_and_handoff_cycles": 37232,
+      "seconds_at_50MHz": 6.64847512,
+      "prefill_tokens": 250,
+      "restored_tokens": 63,
+      "native_read_bytes": 32625827328,
+      "native_write_beat_bytes": 518309376,
+      "seed": 7440,
+      "stall_percent": 10,
+      "tool_events": [
+        {
+          "role": 0,
+          "cycle": 124963
+        },
+        {
+          "role": 1,
+          "cycle": 274193
+        }
+      ],
+      "calls": [
+        {
+          "role": "Worker",
+          "id": "call_139d1bd1a1b644b084b2bfd86f3cb736",
+          "ready_cycle": 124963,
+          "first_accept": 125263,
+          "eos_available": 136094628,
+          "eos_consumed": 136094839,
+          "eos_published": 136094936
+        },
+        {
+          "role": "Worker",
+          "id": "call_ece065c81de941cc908d702ab9129a2c",
+          "ready_cycle": 274193,
+          "first_accept": 136095375,
+          "eos_available": 217443619,
+          "eos_consumed": 217443830,
+          "eos_published": 217443927
+        },
+        {
+          "role": "Reducer",
+          "id": "call_7abe5198a39c403c83161f35c62c3c61",
+          "ready_cycle": 217443927,
+          "first_accept": 217444353,
+          "eos_available": 332549019,
+          "eos_consumed": 332549230,
+          "eos_published": 332549327
+        }
+      ],
+      "messages": [
+        {
+          "kind": "write",
+          "worker": 0,
+          "tag": 28,
+          "token": 24,
+          "cycle": 130516908
+        },
+        {
+          "kind": "write",
+          "worker": 1,
+          "tag": 46,
+          "token": 24,
+          "cycle": 211865513
+        },
+        {
+          "kind": "read",
+          "worker": 1,
+          "tag": 65,
+          "token": 24,
+          "cycle": 292073321
+        },
+        {
+          "kind": "read",
+          "worker": 0,
+          "tag": 68,
+          "token": 24,
+          "cycle": 306482701
+        }
+      ],
+      "deployed_hex_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f"
+    },
+    "7440-auto": {
+      "path": "auto",
+      "firmware": {
+        "cycles": 332541500,
+        "nonwaiting_cycles": 164090,
+        "instructions": 28185,
+        "status_wait_cycles": 332377410,
+        "segment_wait_cycles": 0,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 942,
+        "shape_writes": 0,
+        "segment_submissions": 0,
+        "copy_descriptors": 1792,
+        "vertical_descriptors": 448,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 516558112,
+        "fences": 3,
+        "native_read_beats": 509778552,
+        "native_write_beats": 8098584,
+        "descriptor_idle_cycles": 0
+      },
+      "restore": {
+        "cycles": 4491719,
+        "nonwaiting_cycles": 94,
+        "instructions": 18,
+        "status_wait_cycles": 4491625,
+        "segment_wait_cycles": 0,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 2,
+        "shape_writes": 0,
+        "segment_submissions": 0,
+        "copy_descriptors": 1792,
+        "vertical_descriptors": 448,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 3868928,
+        "fences": 2,
+        "native_read_beats": 260288,
+        "native_write_beats": 87808,
+        "descriptor_idle_cycles": 0,
+        "cq_to_consume_cycles": 188,
+        "to_consume_cycles": 4491907
+      },
+      "name": "7440-auto",
+      "mode": "restore",
+      "cancel": {},
+      "token_ids": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ],
+      "answer": "9",
+      "commands": 72,
+      "checkpoints": 9,
+      "jct": {
+        "device_cycles": 332416038,
+        "with_tool_release_cycles": 332541103,
+        "first_to_consume_cycles": 332416249,
+        "start_to_firmware_finish_cycles": 332541500
+      },
+      "stage_cycles": {
+        "open": 3,
+        "prefill": 305225039,
+        "decode": 16730896,
+        "restore": 4491719,
+        "scrub": 5931324,
+        "rejected": 0
+      },
+      "firmware_and_handoff_cycles": 37057,
+      "seconds_at_50MHz": 6.64832076,
+      "prefill_tokens": 250,
+      "restored_tokens": 63,
+      "native_read_bytes": 32625827328,
+      "native_write_beat_bytes": 518309376,
+      "seed": 7440,
+      "stall_percent": 10,
+      "tool_events": [
+        {
+          "role": 0,
+          "cycle": 124963
+        },
+        {
+          "role": 1,
+          "cycle": 274193
+        }
+      ],
+      "calls": [
+        {
+          "role": "Worker",
+          "id": "call_139d1bd1a1b644b084b2bfd86f3cb736",
+          "ready_cycle": 124963,
+          "first_accept": 125263,
+          "eos_available": 136094628,
+          "eos_consumed": 136094839,
+          "eos_published": 136094936
+        },
+        {
+          "role": "Worker",
+          "id": "call_ece065c81de941cc908d702ab9129a2c",
+          "ready_cycle": 274193,
+          "first_accept": 136095375,
+          "eos_available": 217440531,
+          "eos_consumed": 217440742,
+          "eos_published": 217440839
+        },
+        {
+          "role": "Reducer",
+          "id": "call_7abe5198a39c403c83161f35c62c3c61",
+          "ready_cycle": 217440839,
+          "first_accept": 217441265,
+          "eos_available": 332541301,
+          "eos_consumed": 332541512,
+          "eos_published": 332541609
+        }
+      ],
+      "messages": [
+        {
+          "kind": "write",
+          "worker": 0,
+          "tag": 28,
+          "token": 24,
+          "cycle": 130516908
+        },
+        {
+          "kind": "write",
+          "worker": 1,
+          "tag": 46,
+          "token": 24,
+          "cycle": 211861468
+        },
+        {
+          "kind": "read",
+          "worker": 1,
+          "tag": 65,
+          "token": 24,
+          "cycle": 292063475
+        },
+        {
+          "kind": "read",
+          "worker": 0,
+          "tag": 68,
+          "token": 24,
+          "cycle": 306473369
+        }
+      ],
+      "deployed_hex_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f"
+    },
+    "7441-flat": {
+      "path": "flat",
+      "firmware": {
+        "cycles": 332670012,
+        "nonwaiting_cycles": 1202300,
+        "instructions": 212867,
+        "status_wait_cycles": 327894897,
+        "segment_wait_cycles": 3572815,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 61478,
+        "shape_writes": 1792,
+        "segment_submissions": 58688,
+        "copy_descriptors": 58688,
+        "vertical_descriptors": 0,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 516558112,
+        "fences": 3,
+        "native_read_beats": 509778552,
+        "native_write_beats": 8098584,
+        "descriptor_idle_cycles": 4105
+      },
+      "restore": {
+        "cycles": 4610949,
+        "nonwaiting_cycles": 1038134,
+        "instructions": 184672,
+        "status_wait_cycles": 0,
+        "segment_wait_cycles": 3572815,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 60538,
+        "shape_writes": 1792,
+        "segment_submissions": 58688,
+        "copy_descriptors": 58688,
+        "vertical_descriptors": 0,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 3868928,
+        "fences": 2,
+        "native_read_beats": 260288,
+        "native_write_beats": 87808,
+        "descriptor_idle_cycles": 4105,
+        "cq_to_consume_cycles": 358,
+        "to_consume_cycles": 4611307
+      },
+      "name": "7441-flat",
+      "mode": "restore",
+      "cancel": {},
+      "token_ids": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ],
+      "answer": "9",
+      "commands": 72,
+      "checkpoints": 9,
+      "jct": {
+        "device_cycles": 332544550,
+        "with_tool_release_cycles": 332669615,
+        "first_to_consume_cycles": 332544761,
+        "start_to_firmware_finish_cycles": 332670012
+      },
+      "stage_cycles": {
+        "open": 3,
+        "prefill": 305232256,
+        "decode": 16732147,
+        "restore": 4610949,
+        "scrub": 5931968,
+        "rejected": 0
+      },
+      "firmware_and_handoff_cycles": 37227,
+      "seconds_at_50MHz": 6.650891,
+      "prefill_tokens": 250,
+      "restored_tokens": 63,
+      "native_read_bytes": 32625827328,
+      "native_write_beat_bytes": 518309376,
+      "seed": 7441,
+      "stall_percent": 10,
+      "tool_events": [
+        {
+          "role": 0,
+          "cycle": 124963
+        },
+        {
+          "role": 1,
+          "cycle": 274193
+        }
+      ],
+      "calls": [
+        {
+          "role": "Worker",
+          "id": "call_139d1bd1a1b644b084b2bfd86f3cb736",
+          "ready_cycle": 124963,
+          "first_accept": 125263,
+          "eos_available": 136100807,
+          "eos_consumed": 136101018,
+          "eos_published": 136101115
+        },
+        {
+          "role": "Worker",
+          "id": "call_ece065c81de941cc908d702ab9129a2c",
+          "ready_cycle": 274193,
+          "first_accept": 136101554,
+          "eos_available": 217505835,
+          "eos_consumed": 217506046,
+          "eos_published": 217506143
+        },
+        {
+          "role": "Reducer",
+          "id": "call_7abe5198a39c403c83161f35c62c3c61",
+          "ready_cycle": 217506143,
+          "first_accept": 217506569,
+          "eos_available": 332669813,
+          "eos_consumed": 332670024,
+          "eos_published": 332670121
+        }
+      ],
+      "messages": [
+        {
+          "kind": "write",
+          "worker": 0,
+          "tag": 28,
+          "token": 24,
+          "cycle": 130522462
+        },
+        {
+          "kind": "write",
+          "worker": 1,
+          "tag": 46,
+          "token": 24,
+          "cycle": 211926741
+        },
+        {
+          "kind": "read",
+          "worker": 1,
+          "tag": 65,
+          "token": 24,
+          "cycle": 292192477
+        },
+        {
+          "kind": "read",
+          "worker": 0,
+          "tag": 68,
+          "token": 24,
+          "cycle": 306604244
+        }
+      ],
+      "deployed_hex_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f"
+    },
+    "7441-strided": {
+      "path": "strided",
+      "firmware": {
+        "cycles": 332554391,
+        "nonwaiting_cycles": 225212,
+        "instructions": 40387,
+        "status_wait_cycles": 327892547,
+        "segment_wait_cycles": 4436632,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 4582,
+        "shape_writes": 1792,
+        "segment_submissions": 1792,
+        "copy_descriptors": 1792,
+        "vertical_descriptors": 448,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 516558112,
+        "fences": 3,
+        "native_read_beats": 509778552,
+        "native_write_beats": 8098584,
+        "descriptor_idle_cycles": 3484
+      },
+      "restore": {
+        "cycles": 4497676,
+        "nonwaiting_cycles": 61044,
+        "instructions": 12192,
+        "status_wait_cycles": 0,
+        "segment_wait_cycles": 4436632,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 3642,
+        "shape_writes": 1792,
+        "segment_submissions": 1792,
+        "copy_descriptors": 1792,
+        "vertical_descriptors": 448,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 3868928,
+        "fences": 2,
+        "native_read_beats": 260288,
+        "native_write_beats": 87808,
+        "descriptor_idle_cycles": 3484,
+        "cq_to_consume_cycles": 360,
+        "to_consume_cycles": 4498036
+      },
+      "name": "7441-strided",
+      "mode": "restore",
+      "cancel": {},
+      "token_ids": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ],
+      "answer": "9",
+      "commands": 72,
+      "checkpoints": 9,
+      "jct": {
+        "device_cycles": 332428929,
+        "with_tool_release_cycles": 332553994,
+        "first_to_consume_cycles": 332429140,
+        "start_to_firmware_finish_cycles": 332554391
+      },
+      "stage_cycles": {
+        "open": 3,
+        "prefill": 305231434,
+        "decode": 16730730,
+        "restore": 4497676,
+        "scrub": 5931857,
+        "rejected": 0
+      },
+      "firmware_and_handoff_cycles": 37229,
+      "seconds_at_50MHz": 6.64857858,
+      "prefill_tokens": 250,
+      "restored_tokens": 63,
+      "native_read_bytes": 32625827328,
+      "native_write_beat_bytes": 518309376,
+      "seed": 7441,
+      "stall_percent": 10,
+      "tool_events": [
+        {
+          "role": 0,
+          "cycle": 124963
+        },
+        {
+          "role": 1,
+          "cycle": 274193
+        }
+      ],
+      "calls": [
+        {
+          "role": "Worker",
+          "id": "call_139d1bd1a1b644b084b2bfd86f3cb736",
+          "ready_cycle": 124963,
+          "first_accept": 125263,
+          "eos_available": 136100807,
+          "eos_consumed": 136101018,
+          "eos_published": 136101115
+        },
+        {
+          "role": "Worker",
+          "id": "call_ece065c81de941cc908d702ab9129a2c",
+          "ready_cycle": 274193,
+          "first_accept": 136101554,
+          "eos_available": 217450384,
+          "eos_consumed": 217450595,
+          "eos_published": 217450692
+        },
+        {
+          "role": "Reducer",
+          "id": "call_7abe5198a39c403c83161f35c62c3c61",
+          "ready_cycle": 217450692,
+          "first_accept": 217451118,
+          "eos_available": 332554192,
+          "eos_consumed": 332554403,
+          "eos_published": 332554500
+        }
+      ],
+      "messages": [
+        {
+          "kind": "write",
+          "worker": 0,
+          "tag": 28,
+          "token": 24,
+          "cycle": 130522462
+        },
+        {
+          "kind": "write",
+          "worker": 1,
+          "tag": 46,
+          "token": 24,
+          "cycle": 211872083
+        },
+        {
+          "kind": "read",
+          "worker": 1,
+          "tag": 65,
+          "token": 24,
+          "cycle": 292077509
+        },
+        {
+          "kind": "read",
+          "worker": 0,
+          "tag": 68,
+          "token": 24,
+          "cycle": 306488900
+        }
+      ],
+      "deployed_hex_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f"
+    },
+    "7441-auto": {
+      "path": "auto",
+      "firmware": {
+        "cycles": 332547241,
+        "nonwaiting_cycles": 164090,
+        "instructions": 28185,
+        "status_wait_cycles": 332383151,
+        "segment_wait_cycles": 0,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 942,
+        "shape_writes": 0,
+        "segment_submissions": 0,
+        "copy_descriptors": 1792,
+        "vertical_descriptors": 448,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 516558112,
+        "fences": 3,
+        "native_read_beats": 509778552,
+        "native_write_beats": 8098584,
+        "descriptor_idle_cycles": 0
+      },
+      "restore": {
+        "cycles": 4493460,
+        "nonwaiting_cycles": 94,
+        "instructions": 18,
+        "status_wait_cycles": 4493366,
+        "segment_wait_cycles": 0,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 2,
+        "shape_writes": 0,
+        "segment_submissions": 0,
+        "copy_descriptors": 1792,
+        "vertical_descriptors": 448,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 3868928,
+        "fences": 2,
+        "native_read_beats": 260288,
+        "native_write_beats": 87808,
+        "descriptor_idle_cycles": 0,
+        "cq_to_consume_cycles": 188,
+        "to_consume_cycles": 4493648
+      },
+      "name": "7441-auto",
+      "mode": "restore",
+      "cancel": {},
+      "token_ids": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ],
+      "answer": "9",
+      "commands": 72,
+      "checkpoints": 9,
+      "jct": {
+        "device_cycles": 332421779,
+        "with_tool_release_cycles": 332546844,
+        "first_to_consume_cycles": 332421990,
+        "start_to_firmware_finish_cycles": 332547241
+      },
+      "stage_cycles": {
+        "open": 3,
+        "prefill": 305228538,
+        "decode": 16730855,
+        "restore": 4493460,
+        "scrub": 5931866,
+        "rejected": 0
+      },
+      "firmware_and_handoff_cycles": 37057,
+      "seconds_at_50MHz": 6.64843558,
+      "prefill_tokens": 250,
+      "restored_tokens": 63,
+      "native_read_bytes": 32625827328,
+      "native_write_beat_bytes": 518309376,
+      "seed": 7441,
+      "stall_percent": 10,
+      "tool_events": [
+        {
+          "role": 0,
+          "cycle": 124963
+        },
+        {
+          "role": 1,
+          "cycle": 274193
+        }
+      ],
+      "calls": [
+        {
+          "role": "Worker",
+          "id": "call_139d1bd1a1b644b084b2bfd86f3cb736",
+          "ready_cycle": 124963,
+          "first_accept": 125263,
+          "eos_available": 136100807,
+          "eos_consumed": 136101018,
+          "eos_published": 136101115
+        },
+        {
+          "role": "Worker",
+          "id": "call_ece065c81de941cc908d702ab9129a2c",
+          "ready_cycle": 274193,
+          "first_accept": 136101554,
+          "eos_available": 217446253,
+          "eos_consumed": 217446464,
+          "eos_published": 217446561
+        },
+        {
+          "role": "Reducer",
+          "id": "call_7abe5198a39c403c83161f35c62c3c61",
+          "ready_cycle": 217446561,
+          "first_accept": 217446987,
+          "eos_available": 332547042,
+          "eos_consumed": 332547253,
+          "eos_published": 332547350
+        }
+      ],
+      "messages": [
+        {
+          "kind": "write",
+          "worker": 0,
+          "tag": 28,
+          "token": 24,
+          "cycle": 130522462
+        },
+        {
+          "kind": "write",
+          "worker": 1,
+          "tag": 46,
+          "token": 24,
+          "cycle": 211868039
+        },
+        {
+          "kind": "read",
+          "worker": 1,
+          "tag": 65,
+          "token": 24,
+          "cycle": 292072734
+        },
+        {
+          "kind": "read",
+          "worker": 0,
+          "tag": 68,
+          "token": 24,
+          "cycle": 306483573
+        }
+      ],
+      "deployed_hex_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f"
+    },
+    "7442-flat": {
+      "path": "flat",
+      "firmware": {
+        "cycles": 332664584,
+        "nonwaiting_cycles": 1202300,
+        "instructions": 212867,
+        "status_wait_cycles": 327890245,
+        "segment_wait_cycles": 3572039,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 61478,
+        "shape_writes": 1792,
+        "segment_submissions": 58688,
+        "copy_descriptors": 58688,
+        "vertical_descriptors": 0,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 516558112,
+        "fences": 3,
+        "native_read_beats": 509778552,
+        "native_write_beats": 8098584,
+        "descriptor_idle_cycles": 3983
+      },
+      "restore": {
+        "cycles": 4610170,
+        "nonwaiting_cycles": 1038131,
+        "instructions": 184672,
+        "status_wait_cycles": 0,
+        "segment_wait_cycles": 3572039,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 60538,
+        "shape_writes": 1792,
+        "segment_submissions": 58688,
+        "copy_descriptors": 58688,
+        "vertical_descriptors": 0,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 3868928,
+        "fences": 2,
+        "native_read_beats": 260288,
+        "native_write_beats": 87808,
+        "descriptor_idle_cycles": 3983,
+        "cq_to_consume_cycles": 361,
+        "to_consume_cycles": 4610531
+      },
+      "name": "7442-flat",
+      "mode": "restore",
+      "cancel": {},
+      "token_ids": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ],
+      "answer": "9",
+      "commands": 72,
+      "checkpoints": 9,
+      "jct": {
+        "device_cycles": 332539122,
+        "with_tool_release_cycles": 332664187,
+        "first_to_consume_cycles": 332539333,
+        "start_to_firmware_finish_cycles": 332664584
+      },
+      "stage_cycles": {
+        "open": 3,
+        "prefill": 305230299,
+        "decode": 16729736,
+        "restore": 4610170,
+        "scrub": 5931684,
+        "rejected": 0
+      },
+      "firmware_and_handoff_cycles": 37230,
+      "seconds_at_50MHz": 6.65078244,
+      "prefill_tokens": 250,
+      "restored_tokens": 63,
+      "native_read_bytes": 32625827328,
+      "native_write_beat_bytes": 518309376,
+      "seed": 7442,
+      "stall_percent": 10,
+      "tool_events": [
+        {
+          "role": 0,
+          "cycle": 124963
+        },
+        {
+          "role": 1,
+          "cycle": 274193
+        }
+      ],
+      "calls": [
+        {
+          "role": "Worker",
+          "id": "call_139d1bd1a1b644b084b2bfd86f3cb736",
+          "ready_cycle": 124963,
+          "first_accept": 125263,
+          "eos_available": 136103858,
+          "eos_consumed": 136104069,
+          "eos_published": 136104166
+        },
+        {
+          "role": "Worker",
+          "id": "call_ece065c81de941cc908d702ab9129a2c",
+          "ready_cycle": 274193,
+          "first_accept": 136104605,
+          "eos_available": 217501531,
+          "eos_consumed": 217501742,
+          "eos_published": 217501839
+        },
+        {
+          "role": "Reducer",
+          "id": "call_7abe5198a39c403c83161f35c62c3c61",
+          "ready_cycle": 217501839,
+          "first_accept": 217502265,
+          "eos_available": 332664385,
+          "eos_consumed": 332664596,
+          "eos_published": 332664693
+        }
+      ],
+      "messages": [
+        {
+          "kind": "write",
+          "worker": 0,
+          "tag": 28,
+          "token": 24,
+          "cycle": 130525011
+        },
+        {
+          "kind": "write",
+          "worker": 1,
+          "tag": 46,
+          "token": 24,
+          "cycle": 211923805
+        },
+        {
+          "kind": "read",
+          "worker": 1,
+          "tag": 65,
+          "token": 24,
+          "cycle": 292188889
+        },
+        {
+          "kind": "read",
+          "worker": 0,
+          "tag": 68,
+          "token": 24,
+          "cycle": 306599861
+        }
+      ],
+      "deployed_hex_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f"
+    },
+    "7442-strided": {
+      "path": "strided",
+      "firmware": {
+        "cycles": 332551978,
+        "nonwaiting_cycles": 225212,
+        "instructions": 40387,
+        "status_wait_cycles": 327890942,
+        "segment_wait_cycles": 4435824,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 4582,
+        "shape_writes": 1792,
+        "segment_submissions": 1792,
+        "copy_descriptors": 1792,
+        "vertical_descriptors": 448,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 516558112,
+        "fences": 3,
+        "native_read_beats": 509778552,
+        "native_write_beats": 8098584,
+        "descriptor_idle_cycles": 3558
+      },
+      "restore": {
+        "cycles": 4496856,
+        "nonwaiting_cycles": 61032,
+        "instructions": 12190,
+        "status_wait_cycles": 0,
+        "segment_wait_cycles": 4435824,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 3642,
+        "shape_writes": 1792,
+        "segment_submissions": 1792,
+        "copy_descriptors": 1792,
+        "vertical_descriptors": 448,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 3868928,
+        "fences": 2,
+        "native_read_beats": 260288,
+        "native_write_beats": 87808,
+        "descriptor_idle_cycles": 3558,
+        "cq_to_consume_cycles": 372,
+        "to_consume_cycles": 4497228
+      },
+      "name": "7442-strided",
+      "mode": "restore",
+      "cancel": {},
+      "token_ids": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ],
+      "answer": "9",
+      "commands": 72,
+      "checkpoints": 9,
+      "jct": {
+        "device_cycles": 332426516,
+        "with_tool_release_cycles": 332551581,
+        "first_to_consume_cycles": 332426727,
+        "start_to_firmware_finish_cycles": 332551978
+      },
+      "stage_cycles": {
+        "open": 3,
+        "prefill": 305230369,
+        "decode": 16730440,
+        "restore": 4496856,
+        "scrub": 5931607,
+        "rejected": 0
+      },
+      "firmware_and_handoff_cycles": 37241,
+      "seconds_at_50MHz": 6.64853032,
+      "prefill_tokens": 250,
+      "restored_tokens": 63,
+      "native_read_bytes": 32625827328,
+      "native_write_beat_bytes": 518309376,
+      "seed": 7442,
+      "stall_percent": 10,
+      "tool_events": [
+        {
+          "role": 0,
+          "cycle": 124963
+        },
+        {
+          "role": 1,
+          "cycle": 274193
+        }
+      ],
+      "calls": [
+        {
+          "role": "Worker",
+          "id": "call_139d1bd1a1b644b084b2bfd86f3cb736",
+          "ready_cycle": 124963,
+          "first_accept": 125263,
+          "eos_available": 136103858,
+          "eos_consumed": 136104069,
+          "eos_published": 136104166
+        },
+        {
+          "role": "Worker",
+          "id": "call_ece065c81de941cc908d702ab9129a2c",
+          "ready_cycle": 274193,
+          "first_accept": 136104605,
+          "eos_available": 217443641,
+          "eos_consumed": 217443852,
+          "eos_published": 217443949
+        },
+        {
+          "role": "Reducer",
+          "id": "call_7abe5198a39c403c83161f35c62c3c61",
+          "ready_cycle": 217443949,
+          "first_accept": 217444375,
+          "eos_available": 332551779,
+          "eos_consumed": 332551990,
+          "eos_published": 332552087
+        }
+      ],
+      "messages": [
+        {
+          "kind": "write",
+          "worker": 0,
+          "tag": 28,
+          "token": 24,
+          "cycle": 130525011
+        },
+        {
+          "kind": "write",
+          "worker": 1,
+          "tag": 46,
+          "token": 24,
+          "cycle": 211865597
+        },
+        {
+          "kind": "read",
+          "worker": 1,
+          "tag": 65,
+          "token": 24,
+          "cycle": 292075513
+        },
+        {
+          "kind": "read",
+          "worker": 0,
+          "tag": 68,
+          "token": 24,
+          "cycle": 306486930
+        }
+      ],
+      "deployed_hex_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f"
+    },
+    "7442-auto": {
+      "path": "auto",
+      "firmware": {
+        "cycles": 332545519,
+        "nonwaiting_cycles": 164090,
+        "instructions": 28185,
+        "status_wait_cycles": 332381429,
+        "segment_wait_cycles": 0,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 942,
+        "shape_writes": 0,
+        "segment_submissions": 0,
+        "copy_descriptors": 1792,
+        "vertical_descriptors": 448,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 516558112,
+        "fences": 3,
+        "native_read_beats": 509778552,
+        "native_write_beats": 8098584,
+        "descriptor_idle_cycles": 0
+      },
+      "restore": {
+        "cycles": 4493436,
+        "nonwaiting_cycles": 94,
+        "instructions": 18,
+        "status_wait_cycles": 4493342,
+        "segment_wait_cycles": 0,
+        "other_mmio_wait_cycles": 0,
+        "mmio_transfers": 2,
+        "shape_writes": 0,
+        "segment_submissions": 0,
+        "copy_descriptors": 1792,
+        "vertical_descriptors": 448,
+        "source_reads": 72800,
+        "destination_rmw_reads": 57344,
+        "copy_writes": 72800,
+        "strobed_write_bytes": 3868928,
+        "fences": 2,
+        "native_read_beats": 260288,
+        "native_write_beats": 87808,
+        "descriptor_idle_cycles": 0,
+        "cq_to_consume_cycles": 188,
+        "to_consume_cycles": 4493624
+      },
+      "name": "7442-auto",
+      "mode": "restore",
+      "cancel": {},
+      "token_ids": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ],
+      "answer": "9",
+      "commands": 72,
+      "checkpoints": 9,
+      "jct": {
+        "device_cycles": 332420057,
+        "with_tool_release_cycles": 332545122,
+        "first_to_consume_cycles": 332420268,
+        "start_to_firmware_finish_cycles": 332545519
+      },
+      "stage_cycles": {
+        "open": 3,
+        "prefill": 305227652,
+        "decode": 16730302,
+        "restore": 4493436,
+        "scrub": 5931607,
+        "rejected": 0
+      },
+      "firmware_and_handoff_cycles": 37057,
+      "seconds_at_50MHz": 6.64840114,
+      "prefill_tokens": 250,
+      "restored_tokens": 63,
+      "native_read_bytes": 32625827328,
+      "native_write_beat_bytes": 518309376,
+      "seed": 7442,
+      "stall_percent": 10,
+      "tool_events": [
+        {
+          "role": 0,
+          "cycle": 124963
+        },
+        {
+          "role": 1,
+          "cycle": 274193
+        }
+      ],
+      "calls": [
+        {
+          "role": "Worker",
+          "id": "call_139d1bd1a1b644b084b2bfd86f3cb736",
+          "ready_cycle": 124963,
+          "first_accept": 125263,
+          "eos_available": 136103858,
+          "eos_consumed": 136104069,
+          "eos_published": 136104166
+        },
+        {
+          "role": "Worker",
+          "id": "call_ece065c81de941cc908d702ab9129a2c",
+          "ready_cycle": 274193,
+          "first_accept": 136104605,
+          "eos_available": 217443641,
+          "eos_consumed": 217443852,
+          "eos_published": 217443949
+        },
+        {
+          "role": "Reducer",
+          "id": "call_7abe5198a39c403c83161f35c62c3c61",
+          "ready_cycle": 217443949,
+          "first_accept": 217444375,
+          "eos_available": 332545320,
+          "eos_consumed": 332545531,
+          "eos_published": 332545628
+        }
+      ],
+      "messages": [
+        {
+          "kind": "write",
+          "worker": 0,
+          "tag": 28,
+          "token": 24,
+          "cycle": 130525011
+        },
+        {
+          "kind": "write",
+          "worker": 1,
+          "tag": 46,
+          "token": 24,
+          "cycle": 211865597
+        },
+        {
+          "kind": "read",
+          "worker": 1,
+          "tag": 65,
+          "token": 24,
+          "cycle": 292070517
+        },
+        {
+          "kind": "read",
+          "worker": 0,
+          "tag": 68,
+          "token": 24,
+          "cycle": 306482244
+        }
+      ],
+      "deployed_hex_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f"
+    }
+  },
+  "inputs": {
+    "build": "5db5b867a883ff28a43a45264b8bb4acce1dcc7149fb0694502f3e2857bdaa09",
+    "firmware": "736ca079729e8085c7c525a1ae5033ccbcd34d475ef8be80dcd87d5ff916131f",
+    "fixture": "4708e59ac828d710159d3572f8f98ab05f9f8c1f34f558033e724caf39f921a4"
+  },
+  "matrix_sha256": "a20242060da3236a497f2100c90c531b607578b76dad11fd328a237ace032a00",
+  "firmware_sha256": "68e43768b6707167e74c8b8ff64a426deae0d76773316fc9415f9ac690d62c04",
+  "deployed_hex_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f",
+  "executable_sha256": "f5db7a9a3371e3e9474b7876e83ab0ef82f271ac88e1e22a07012aee2debda1f",
+  "trace_sha256": "44f834707cd889d3d5af7ce03abb847fa43254399b745abb0b73149d77e158c2",
+  "packed_image_sha256": "559f258dc0deb87e8dff572e2bec2f4065439d72f42205e72f682d6f825c0929",
+  "model": {
+    "id": "Qwen/Qwen3-0.6B",
+    "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "files": {
+      "config.json": "660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd",
+      "generation_config.json": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2",
+      "merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+      "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+      "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+    }
+  },
+  "shared_contract_sources": {
+    "rtl/m1/rkv_m1_native_retirement.sv": "f9d17c0363dfbb6aafcf0a812dd8dbdf4c7d77ab7a39919af1d1eeb0fb2890b4",
+    "rtl/m1/rkv_m1_memory_arbiter.sv": "4f7701a3c0afa0f55d310bf7347c3afc75e033416860f395a191454387038b9c",
+    "rtl/v2/rkv_context_control.sv": "f71d859dc29b6d3030ca5a89bece706a19cb461c4690b50de9694e3f9a1f1fbd",
+    "rtl/m1/rkv_m1_native_memory.sv": "17e42d6999d4e6a2c278ad9eca27da8bd722ad379b4e693809db34b2a1e8e11a",
+    "rtl/v2/rkv_kv_copy.sv": "fd80fd4984a16796d0c0e315640fd3016dd05b139e885c64058dea5109085951",
+    "rtl/v2/rkv_workflow_pmu.sv": "eacf7fab6e9b942fc87c354e39330f7f87dc64780df10b49ad06fbdec4b1146d",
+    "vendor/openTPU/sim/verilator/otpu_native_mem.sv": "216864d2d57ef6325a1b6174b455b1aa37dd90280ec1d01cd8bc85c709c3b70e"
+  },
+  "maintenance_proof_sha256": "6a4e5a2b4a38947414c1d051b6cf0a0afe119b15f0342a7bd2f8fb61634364a2",
+  "reference_w1_archive_sha256": "aa6106fc9eb5672cae3dcabe25955724e408806dcb9f2594bdf3a490314b2559",
+  "probe_sha256": "964292eaf3f1216d777664edfcf397aef525b691c84d749ebde633bf4f9c38ec",
+  "collector_sha256": "817974cee897cefc7b472d631d9cac8d3fd685b020e73339fdcabe97d215fbb4",
+  "traffic_oracle_sha256": "561ab172648f1e108982b4a3e8c7bd2460c751846c7d158dc9f28566f3b3cfa0",
+  "artifacts": {
+    "commands.csv": "b69405399cd760feed1d438d4ffc50cb0e895b42bbc5859acd6d5a04c8a38c25",
+    "paired.csv": "6069f64b151edee55c8f6e0b2a200aa98d8549d387b6c4e963bbb8bf00f6365e",
+    "raw.zip": "d3b5c1a1db6a5b849461597d9c090e55228ffc15e6c60ad248012f3cdd2b926a",
+    "paired.png": "e5186662299f21786eb2cda6c44f3071aeeeff80ee0bea4fca8307a9fcc14329"
+  }
+}
