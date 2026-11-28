@@ -30,6 +30,9 @@ module tb_w1_runtime;
     logic [4:0] bus_word;
     logic [3:0] bus_strb;
     logic [1:0] tool_ready=0;
+    logic [1:0] restore_mode;
+    logic segment_valid,segment_ready;
+    logic [31:0] segment_offset,segment_shape;
     logic mm_cancel,mm_slot,inject_cancel=0;
     logic [31:0] mm_tag,mm_gen,inject_tag,inject_gen;
     logic inject_slot;
@@ -47,6 +50,15 @@ module tb_w1_runtime;
     logic started=0,previous_cq=0,inject_armed=0,freeze_seen=0;
     int unsigned saved_slot,saved_op,saved_pos,saved_count,saved_code,saved_insns,saved_logits;
     int accepted_count=0,ack_count=0,token_count=0,check_count=0;
+    w1_restore_monitor profile(.clk,.resetn(!cold_reset),.workflow_start,.workflow_finish,
+        .accept(cmd_valid && cmd_ready),.op(cmd_op),.cq_valid,.cq_tag,.bus_valid,.bus_ready,.bus_word,
+        .segment_valid,.segment_ready,.copy_accept(dut.maintenance.copy.cmd_valid && dut.maintenance.copy_ready),
+        .copy_vertical(dut.maintenance.copy.cmd_vertical),.request_accept(dut.req_valid && dut.req_ready),
+        .request_write(dut.req_write),.request_addr(dut.req_addr),.request_mask(dut.req_mask),
+        .source_read(dut.req_addr>=dut.maintenance.source && dut.req_addr<dut.maintenance.source+layer_bytes),
+        .flush_complete(dut.flush_req && dut.flush_ack),.data_take(n_wvalid & n_wready),.data_mask(n_wmask),
+        .instructions(processor.cpu.count_instr),.retired_reads(backing.n_rd[0]+backing.n_rd[1]),
+        .retired_writes(backing.n_wr[0]+backing.n_wr[1]));
 
     function automatic bit writable(input int unsigned addr);
         if(saved_op==1 && (addr<gf || (addr>=logits_base && addr<scratch_end) ||
@@ -184,7 +196,9 @@ module tb_w1_runtime;
              reducer_table,message_addr[0],message_addr[1])!=14)
              $fatal(1,"invalid W1 image layout");
         $fclose(fd);
-        inject_case=0;hold_cycles=2048;
+        inject_case=0;hold_cycles=2048;restore_mode=0;
+        void'($value$plusargs("restore_mode=%d",restore_mode));
+        $display("W1_RESTORE_MODE %0d",restore_mode);
         void'($value$plusargs("inject_cancel=%d",inject_case));
         repeat(5) @(negedge clk);
         if(backing.rdw(message_addr[0]>>2)!==32'h7fc0c0de || backing.rdw(message_addr[1]>>2)!==32'h7fc0c0de)

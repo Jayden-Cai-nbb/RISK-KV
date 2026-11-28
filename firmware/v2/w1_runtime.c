@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 enum { TAG, GEN, PEER, POS, COUNT, CODE, INSNS, LOGITS, SUBMIT, STATUS,
-       CQ_TAG, CQ_GEN, TOKEN, ACK, CANCEL, ISOLATED };
+       CQ_TAG, CQ_GEN, TOKEN, ACK, CANCEL, ISOLATED, RESTORE_MODE, LAYER_STRIDE, SHAPE, SEGMENT, STREAM_STOPPED };
 enum { START, TOOLS, FINISH, GENERATED };
 enum { OPEN, EXEC, RESTORE, SCRUB };
 static volatile uint32_t *const device=(volatile uint32_t *)0x41000000u;
@@ -19,6 +19,9 @@ typedef struct {
 static const deployment *const plan=(const deployment *)0x8000u;
 static const command open_slot[2]={{.identity=OPEN},{.identity=OPEN|4}};
 static const command scrub_slot[2]={{.identity=SCRUB},{.identity=SCRUB|4}};
+enum { AUTO_2D, FW_FLAT, FW_2D };
+enum { LAYERS=28, HEADS=8, CAP=512, DIM=128, TILE=256, HEAD_BYTES=CAP*(2*DIM+8) };
+static uint32_t restore_mode, layer_stride;
 
 static void fail(uint32_t code) {
     workflow[FINISH]=0xbad00000u|code;
@@ -36,11 +39,46 @@ static uint32_t token_integer(uint32_t raw) {
     return token;
 }
 
+static inline void span(uint32_t offset, uint32_t bytes) {
+    device[SHAPE]=bytes;
+    device[SEGMENT]=offset;
+}
+
+static void submit_prefix(uint32_t count) {
+    uint32_t layer_base=0;
+    for(uint32_t layer=0;layer<LAYERS;layer++,layer_base+=layer_stride) {
+        if(device[STREAM_STOPPED]) return;
+        uint32_t base=layer_base;
+        for(uint32_t head=0;head<HEADS;head++,base+=HEAD_BYTES) {
+            span(base,count*DIM);
+            span(base+CAP*DIM,count*4);
+            uint32_t vt=base+CAP*(DIM+4);
+            for(uint32_t pos=0;pos<count;pos+=TILE,vt+=TILE*DIM) {
+                uint32_t remaining=count-pos;
+                if(remaining>=TILE) {
+                    span(vt,TILE*DIM);
+                } else if(restore_mode==FW_2D) {
+                    span(vt,UINT32_C(0x80000000)|remaining);
+                } else {
+                    // The shape is invariant across all rows. Each row costs a
+                    // single posted store; hardware still retires every transfer.
+                    device[SHAPE]=remaining;
+                    for(uint32_t row=vt;row<vt+DIM*TILE;row+=TILE)
+                        device[SEGMENT]=row;
+                }
+            }
+            span(base+CAP*(2*DIM+4),count*4);
+        }
+    }
+}
+
 static uint32_t submit(const command *c, uint32_t tag, uint32_t gen, uint32_t peer_gen, uint32_t *token) {
     uint32_t slot=(c->identity>>2)&1u;
     device[TAG]=tag; device[GEN]=gen; device[PEER]=peer_gen;
     device[POS]=c->position; device[COUNT]=c->count; device[CODE]=c->code;
     device[INSNS]=c->insns; device[LOGITS]=c->logits; device[SUBMIT]=c->identity;
+    if((c->identity&3)==RESTORE && restore_mode!=AUTO_2D && c->count>0 && c->count<=CAP)
+        submit_prefix(c->count);
     uint32_t status=device[STATUS];
     if ((status>>3)!=slot || device[CQ_TAG]!=tag || device[CQ_GEN]!=gen) fail(6);
     if (!!(status&4)!=(!(status&3) && !!(c->identity&8))) fail(7);
@@ -52,6 +90,9 @@ static uint32_t submit(const command *c, uint32_t tag, uint32_t gen, uint32_t pe
 int main(void) {
     uint32_t role=0, eos_mask=0, output_count=0;
     uint32_t tag=0, extra_gen[2]={0,0};
+    restore_mode=device[RESTORE_MODE];
+    layer_stride=device[LAYER_STRIDE];
+    if(restore_mode>FW_2D) fail(14);
     workflow[START]=1;
     for(uint32_t i=0;i<plan->count;i++) {
         const command *c=&plan->commands[i];

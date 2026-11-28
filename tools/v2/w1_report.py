@@ -49,9 +49,9 @@ def workflow_timeline(raw, calls, issued, info):
     return roles
 
 
-def collect_run(a,z,run,fixture,fw,built,id_to_gold,token_text):
+def collect_run(a,z,run,fixture,fw,built,id_to_gold,token_text,*,run_id=None):
     info=read(run/"summary.json")
-    name="cancel" if info["inject_cancel"] else info["mode"]
+    name=run_id or ("cancel" if info["inject_cancel"] else info["mode"])
     info=receipt(z,"runs/"+name,run)
     check(info["build_sha256"]==sha(a.build/"summary.json") and info["executable_sha256"]==built["executable_sha256"] and
           info["fixture_sha256"]==sha(a.fixture/"summary.json") and info["firmware_sha256"]==fw["firmware_sha256"] and
@@ -169,7 +169,7 @@ def collect_run(a,z,run,fixture,fw,built,id_to_gold,token_text):
         check(consumer["call"]==2 and consumer["position"]<=pos<consumer["position"]+consumer["count"],
               "Reducer did not read the message in its consuming chunk")
     cancel=info["cancellation"]
-    if name=="cancel":
+    if info["inject_cancel"]:
         can=next(v for k,v in raw if k=="W1_CANCEL");released=next(v for k,v in raw if k=="W1_RELEASE_NOTICE")
         cancelled=issued[can[0]-1]
         reject,scrub,opened,retry=issued[can[0]:can[0]+4]

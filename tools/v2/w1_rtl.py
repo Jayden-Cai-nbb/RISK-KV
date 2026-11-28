@@ -17,6 +17,11 @@ from n0_rtl import compile_sim, rtl_sources, swap_words
 
 TOP="tb_w1_runtime"
 VERBS=("open","compute","restore","scrub")
+RESTORE_PATHS=("auto","flat","strided")
+PROFILE_FIELDS=("instructions","status_wait_cycles","segment_wait_cycles","other_mmio_wait_cycles",
+                "mmio_transfers","shape_writes","segment_submissions","copy_descriptors","vertical_descriptors",
+                "source_reads","destination_rmw_reads","copy_writes","strobed_write_bytes","fences",
+                "native_read_beats","native_write_beats","descriptor_idle_cycles")
 
 
 def sources():
@@ -24,7 +29,7 @@ def sources():
     files.extend(ROOT/p for p in ("vendor/picorv32/picorv32.v","rtl/m1/rkv_m1_memory_arbiter.sv",
                  "rtl/v2/rkv_kv_copy.sv","rtl/v2/rkv_context_control.sv","rtl/v2/rkv_context_mmio.sv",
                  "rtl/v2/rkv_context_maintenance.sv","rtl/v2/rkv_workflow_pmu.sv","rtl/v2/rkv_workflow_backend.sv",
-                 "tb/v2/w1_rv32.sv","tb/v2/tb_w1_runtime.sv"))
+                 "tb/v2/w1_rv32.sv","tb/v2/w1_restore_monitor.sv","tb/v2/tb_w1_runtime.sv"))
     return list(dict.fromkeys(files))
 
 
@@ -246,7 +251,10 @@ def run(args,out,report):
     if args.inject_cancel and args.mode!="restore":
         raise ValueError("Restoration cancellation requires a restored W1")
     exe,runtime,rows,calls,geo=prepare_run(args,out,report)
+    choice=RESTORE_PATHS.index(args.restore_path)
+    report.update(restore_path=args.restore_path,profiles={})
     cmd=[str(exe),f"+dir={runtime}","+boot",f"+firmware={runtime/'firmware.hex'}",f"+inject_cancel={int(args.inject_cancel)}",
+         f"+restore_mode={choice}",
          f"+axi_seed={args.seed}",f"+axi_stall={args.stall}","+axi_lat=8","+nat_wdl=12","+nat_cq=16","+nat_wq=16"]
     report["simulation_command"]=cmd
     save(out/"summary.json",report)
@@ -263,7 +271,16 @@ def run(args,out,report):
                 if not line.startswith("W1_"): continue
                 name,*words=line.split()
                 v=list(map(int,words))
-                if name=="W1_START":
+                if name=="W1_RESTORE_MODE":
+                    check(v==[choice],"RTL restore path differs from deployment")
+                    report["rtl_restore_mode"]=v[0]
+                elif name=="W1_PROFILE":
+                    tag=v[0]
+                    check(str(tag) not in report["profiles"],"Duplicate command cost")
+                    report["profiles"][str(tag)]={**dict(zip(PROFILE_FIELDS,v[1:-1],strict=True)),"traffic_digest":v[-1]}
+                elif name=="W1_FIRMWARE":
+                    report["firmware_profile"]=dict(zip(PROFILE_FIELDS,v,strict=True))
+                elif name=="W1_START":
                     check("workflow_start" not in report,"Duplicate workflow");report["workflow_start"]=v[0]
                 elif name=="W1_TOOL":
                     check(v[1]-report["workflow_start"]==report["tool_delays_cycles"][v[0]],"Tool release time mismatch")
@@ -351,6 +368,12 @@ def run(args,out,report):
             proc.wait()
             report["wall_seconds"]=time.monotonic()-start
     first,last=report["commands"][0],report["commands"][-1]
+    check(report.get("rtl_restore_mode")==choice and "firmware_profile" in report and
+          len(report["profiles"])==len(rows),"Missing firmware/DDR counters")
+    for measured in report["commands"]:
+        profile=report["profiles"][str(measured["tag"])]
+        check(all(measured[k]==profile[k] for k in ("native_read_beats","native_write_beats")),
+              "Cost and retirement scoreboards disagree")
     report["jct"]=dict(first_accept=first["accepted"],final_cq=last["available"],final_ack=last["consumed"],
                        device_cycles=last["available"]-first["accepted"],
                        with_tool_release_cycles=last["available"]-report["workflow_start"],
@@ -380,6 +403,7 @@ def main():
     for option in ("build","fixture","firmware"):
         r.add_argument("--"+option,type=Path,required=True)
     r.add_argument("--mode",choices=("cold","restore"),required=True)
+    r.add_argument("--restore-path",choices=RESTORE_PATHS,default="auto")
     r.add_argument("--inject-cancel",action="store_true")
     r.add_argument("--seed",type=int,default=7440)
     r.add_argument("--stall",type=int,default=10,choices=range(100),metavar="0..99")
