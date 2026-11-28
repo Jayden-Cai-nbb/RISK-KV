@@ -1,0 +1,10 @@
+{
+  "arm": "serial",
+  "observed": 45171452,
+  "predicted": 45171436.0,
+  "error_percent": -3.542060148963111e-05,
+  "rtl_sha256": "e9bda3687020ee55611dd914eb80b737da99caa2f3bdb86ab9c5ff22dab1c2ce",
+  "prediction_sha256": "c286c4614846edef9f2354aa5cb35165ef34a5e8204d53fb25fcb43f3e108e1f",
+  "status": "passed",
+  "model_sha256": "a98982519ae7d73649369330f1b6392812aada76dff5c4e37444566becc2fc01"
+}

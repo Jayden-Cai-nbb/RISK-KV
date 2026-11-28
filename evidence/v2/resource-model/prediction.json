@@ -1,0 +1,32 @@
+{
+  "traces": [
+    "gsm128/W3-gsm8k-0001/workload.jsonl",
+    "gsm128/W3-gsm8k-0002/workload.jsonl"
+  ],
+  "isa_summary_sha256": "9b03fc2e62a2e5c1b8ccfc041ebd4b8f72fa96715e8b13eedc46ce3f3225b251",
+  "arms": {
+    "serial": {
+      "cycles": 45171436.0,
+      "ddr_bytes": 5007980032.0,
+      "peak_kv_bytes": 22708224,
+      "machine_macs": 5002756096.0,
+      "rate": 110.89380122437164,
+      "resource_occupancy": {
+        "npu0": 45171436.0
+      }
+    },
+    "batch": {
+      "cycles": 13053066.857142856,
+      "ddr_bytes": 1374739712.0,
+      "peak_kv_bytes": 22708224,
+      "machine_macs": 5002756096.0,
+      "rate": 110.89380122437164,
+      "resource_occupancy": {
+        "npu0": 13053066.857142856
+      }
+    }
+  },
+  "calibration_sha256": "bd44e164aa4b247192d285d76417f9fcebc945a2601006ed904e5ba5f123bf8e",
+  "status": "passed",
+  "model_sha256": "e58e898c777cd77276ec41c192ad626999c8821f1671dd0d8669519ff271a801"
+}

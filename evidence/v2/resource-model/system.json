@@ -1,0 +1,105 @@
+{
+  "status": "modeled",
+  "members": [
+    "grounded/W2/workload.jsonl",
+    "gsm128/W3-gsm8k-0001/workload.jsonl"
+  ],
+  "workflows": 2,
+  "calls": 6,
+  "operations": 8,
+  "cpu_handoff_cycles": 510,
+  "points": 32,
+  "feasible": 31,
+  "pareto_indices": [
+    3,
+    7,
+    9,
+    10,
+    11,
+    12,
+    24,
+    25,
+    27,
+    28,
+    29
+  ],
+  "baseline": {
+    "tile": 4,
+    "batch": 1,
+    "npus": 1,
+    "columns": 4,
+    "bw": 128,
+    "depth": 16,
+    "latency": 8,
+    "sram": 0,
+    "weight_tile": 131072,
+    "page": 16,
+    "kv_mib": 96,
+    "policy": "fifo",
+    "feasible": true,
+    "cycles": 1813792836,
+    "ddr_bytes": 192193476480,
+    "peak_kv": 38793216,
+    "npu_jobs": 353,
+    "cpu_cycles": 186150,
+    "dma_cycles": 80
+  },
+  "csv_sha256": "2063ff63162c8fccd221fa4dce6d50d0e92fc9d2afd097e7fbfe01c3623a8cfd",
+  "trace_sha256": "44e7b5ccb8d6c25473c87c50532bf492045bf0c27c3cb3f245abca7634566425",
+  "prefill_csv_sha256": "e0c0917a6a812b5e20d17ae50934f62aedfaee77ef84d2146e4444727531888b",
+  "scope": "projected cold complete DAGs; held-out RTL validation reported separately for native Worker tails",
+  "independent_n0": {
+    "reference_sha256": "f0445a4f02a480479f0bbdd68c23e52f044298329d1e8e0e8a4a72958d231287",
+    "rows": [
+      {
+        "tag": 1,
+        "phase": "prefill",
+        "tokens": 4,
+        "emit": true,
+        "predicted": 6239056.0,
+        "actual": 6103924,
+        "error_percent": 2.2138545630646775
+      },
+      {
+        "tag": 2,
+        "phase": "prefill",
+        "tokens": 4,
+        "emit": false,
+        "predicted": 4783572.149633159,
+        "actual": 4718623,
+        "error_percent": 1.376442865496119
+      },
+      {
+        "tag": 3,
+        "phase": "decode",
+        "tokens": 1,
+        "emit": true,
+        "predicted": 5577003,
+        "actual": 5605867,
+        "error_percent": -0.5148891331171431
+      },
+      {
+        "tag": 4,
+        "phase": "prefill",
+        "tokens": 1,
+        "emit": true,
+        "predicted": 5747240.354572047,
+        "actual": 5547043,
+        "error_percent": 3.609082434948612
+      },
+      {
+        "tag": 5,
+        "phase": "decode",
+        "tokens": 1,
+        "emit": true,
+        "predicted": 5577003,
+        "actual": 5545658,
+        "error_percent": 0.5652169679414057
+      }
+    ],
+    "predicted": 27923874.504205205,
+    "actual": 27521115,
+    "error_percent": 1.4634563469002058
+  },
+  "calibration_sha256": "bd44e164aa4b247192d285d76417f9fcebc945a2601006ed904e5ba5f123bf8e"
+}

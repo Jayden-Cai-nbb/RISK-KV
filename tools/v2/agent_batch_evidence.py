@@ -84,7 +84,7 @@ def collect(a):
             events=[s for s in (folder/"simulation.log").read_text().splitlines() if s.startswith("BATCH_")]
             add(z,arm+"/events.log",("\n".join(events)+"\n").encode())
     with ZipFile(out/"raw.zip") as z:res=metrics(z)
-    save(out/"summary.json",dict(status="passed",scope="L2 four Worker tails from W1/W2, two live greedy steps at a warm checkpoint",
+    save(out/"summary.json",dict(status="passed",scope="L2 four recorded Worker tails, two live greedy steps at a warm checkpoint",
          results=res,checkpoint_sha256=trial["checkpoint_sha256"],prior_logits_archive_sha256=sha(OLD),archive_sha256=sha(out/"raw.zip")))
     print(res)
 
