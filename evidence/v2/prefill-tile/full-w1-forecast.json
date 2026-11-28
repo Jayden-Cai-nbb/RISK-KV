@@ -1,0 +1,15 @@
+{
+  "scope": "same-W1 prospective tile extrapolation; calibration is its first eight tokens",
+  "hypotheses": {
+    "constant_saving_per_merge": 305863131,
+    "constant_service_ratio": 305496064.7694486
+  },
+  "predicted_native_read_bytes": 19182179328,
+  "predicted_prefill_matrix_operand_bytes": 15000010752,
+  "baseline_device_cycles": 332416038,
+  "merged_pairs": 30,
+  "removed_gaps": 15207,
+  "eligible_service_cycles": 286959243,
+  "pilot_sha256": "1930d55f232551b8f766918209b866365a500c988db149e665a57f91aa91dcc0",
+  "baseline_sha256": "e4f66c0f1a65eec9b64debc8119dcb2b8cb1a66d195039b67c436dcc92dba1c3"
+}

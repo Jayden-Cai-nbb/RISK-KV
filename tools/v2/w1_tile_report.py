@@ -17,6 +17,35 @@ BASE=ROOT/"evidence/v2/w1-restore-ablation"
 NATIVE=ROOT/"evidence/v2/w1-runtime/raw.zip"
 
 
+def forecast_full():
+    """Extrapolate the first-eight experiment before reading either wide full-workflow result."""
+    old=ROOT/"evidence/v2/w1-prefill";pilot=ROOT/"evidence/v2/prefill-tile/summary.json"
+    r=read(old/"summary.json")["runs"]["qd16"];measured=read(pilot)["runs"]
+    with (old/"commands.csv").open(encoding="utf8",newline="") as f:
+        rows=[x for x in csv.DictReader(f) if x["run"]=="qd16"]
+    def eligible(c):return c["op"]=="prefill" and c["count"]=="4" and not c["token"]
+    gaps=eligible_cycles=pairs=0;i=0
+    while i+1<len(rows):
+        a,b=rows[i:i+2]
+        if eligible(a) and eligible(b) and (a["call"],a["slot"],a["generation"],int(a["position"])+4)==(
+                b["call"],b["slot"],b["generation"],int(b["position"])):
+            eligible_cycles+=int(a["available"])-int(a["accepted"])+int(b["available"])-int(b["accepted"])
+            gaps+=int(b["accepted"])-int(a["available"]);pairs+=1;i+=1
+        i+=1
+    check(pairs==30,"Changed tile eligibility")
+    a,b=measured["tile4"],measured["tile8"]
+    base=r["jct"]["device_cycles"]
+    saved=a["prefill_service_cycles"]-b["prefill_service_cycles"]
+    return dict(scope="same-W1 prospective tile extrapolation; calibration is its first eight tokens",
+        hypotheses=dict(constant_saving_per_merge=base-gaps-pairs*saved,
+                        constant_service_ratio=base-gaps-eligible_cycles*saved/a["prefill_service_cycles"]),
+        predicted_native_read_bytes=r["native_read_bytes"]-pairs*(a["prefill_read_bytes"]-b["prefill_read_bytes"]),
+        predicted_prefill_matrix_operand_bytes=r["stages"]["prefill"]["mxu_matrix_operand_bytes"]-
+            pairs*(a["prefill_weight_payload"]-b["prefill_weight_payload"]),
+        baseline_device_cycles=base,merged_pairs=pairs,removed_gaps=gaps,eligible_service_cycles=eligible_cycles,
+        pilot_sha256=sha(pilot),baseline_sha256=sha(old/"summary.json"))
+
+
 def matrix_work(code):
     words=list(struct.iter_unpack("<8I",code));loops=[i for i,w in enumerate(words) if w[0]&255==4]
     check(len(loops)==1 and words[-1][0]&255==1 and words[-1][0]>>24==0,"Unrecognized control flow")
@@ -44,6 +73,17 @@ def work(rows,program):
         else:
             signatures.append((r["call"],r["slot"],r["generation"],r["op"],r["position"],r["count"]));r["issued_int8_macs"]=0
     return signatures,macs
+
+
+def stage_traffic(stages,rows):
+    for name,s in stages.items():
+        commands=[c for c in rows if c["op"]==name]
+        macs=sum(c["issued_int8_macs"] for c in commands)
+        writes=64*sum(c["native_write_beats"] for c in commands)
+        total=s["native_read_bytes"]+writes
+        s.update(issued_int8_macs=macs,native_write_beat_bytes=writes,
+                 macs_per_native_byte=macs/total if total else 0,
+                 macs_per_service_cycle=macs/s["cycles"] if s["cycles"] else 0)
 
 
 def collect(a):
@@ -85,6 +125,7 @@ def collect(a):
             if name=="tile4":unchanged_baseline(raw,old_events)
             stages=summarize(raw,job,rows,tmem);check_matrix_stream(rows,mapping,fi["model"]["files"]["config.json"])
             signature,macs=work(rows,cost);signatures.append(signature)
+            stage_traffic(stages,rows)
             snapshots.append([(c.get("logits_sha256"),c.get("valid_kv_sha256"),c["slot_sha256"]) for c in job["commands"] if "slot_sha256" in c])
             ram.append((d/"runtime/firmware.hex").read_bytes().splitlines()[:0x8000//4])
             result[name]=dict(**info,stages=stages,issued_int8_macs=macs,firmware=job["firmware_profile"])
@@ -129,12 +170,13 @@ def verify(out):
                 stage=(("decode" if p.get("decode") else "prefill") if p["op"]=="compute" else p["op"])
                 d=dict(tag=c["tag"],op=stage,call=c["call"],slot=c["slot"],generation=c["gen"],position=c["position"],
                        count=c["count"],program=c.get("program"),token=c.get("token"),accepted=c["accepted"],available=c["available"],
-                       consumed=c["consumed"],native_read_beats=c["native_read_beats"])
+                       consumed=c["consumed"],native_read_beats=c["native_read_beats"],native_write_beats=c["native_write_beats"])
                 check(d["tag"]==int(row["tag"])==p["tag"] and d["count"]==int(row["count"])==p["count"] and
                       (d["program"] or "")==row["program"] and d["op"]==row["op"],"Wrong CSV schedule")
                 rows.append(d)
             stages=summarize(raw,job,rows,z.read(prefix+"tmem.log").decode())
             sig,macs=work(rows,cost);signatures.append(sig)
+            stage_traffic(stages,rows)
             for c,row in zip(rows,[x for x in csvrows if x["run"]==name],strict=True):
                 check(all(c[k]==int(row[k]) for k in (*NPU_FIELDS,"issued_int8_macs")),"Wrong raw compute measurements")
             pmu,=[v for k,v in raw if k=="W1_PMU"];first=next(v[-1] for k,v in raw if k=="W1_ACCEPT")
@@ -155,9 +197,12 @@ def verify(out):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="action",required=True)
-    c=s.add_parser("collect");v=s.add_parser("verify")
+    c=s.add_parser("collect");v=s.add_parser("verify");p0=s.add_parser("forecast")
     for n in ("build","fixture","firmware","regions","compiler","tokenizer","tile4","tile8","output"):c.add_argument("--"+n,type=Path,required=True)
     c.add_argument("--wide-proof",type=Path,default=ROOT/"evidence/v2/prefill-tile/wide-formal.zip")
-    v.add_argument("--evidence",type=Path,required=True);a=p.parse_args()
-    if a.action=="collect":collect(a)
+    v.add_argument("--evidence",type=Path,required=True);p0.add_argument("--output",type=Path,required=True);a=p.parse_args()
+    if a.action=="forecast":
+        check(not a.output.exists(),"Keep the frozen forecast")
+        r=forecast_full();save(a.output,r);print(r)
+    elif a.action=="collect":collect(a)
     else:print(verify(a.evidence))
