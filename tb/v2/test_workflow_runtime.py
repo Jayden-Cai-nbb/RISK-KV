@@ -1,15 +1,26 @@
 """Independent checks for deployment identity, generation repair and partial native KV observations."""
 import hashlib
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
-from w1_rtl import device_commands, extent_bytes, physical_plan
+from w1_rtl import device_commands, extent_bytes, physical_plan, qualify_free_slots
 
 
 class WorkflowRuntimeTests(unittest.TestCase):
+    def test_free_slot_cannot_be_seeded_from_dirty_initial_memory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            image=Path(tmp)/"image"
+            geo={"slots":[[[0,8],[16,8]],[[8,8],[24,8]]]}
+            image.write_bytes(bytes(32))
+            qualify_free_slots(image,geo)
+            image.write_bytes(bytes(31)+b"\x01")
+            with self.assertRaisesRegex(ValueError,"Slot 1"):
+                qualify_free_slots(image,geo)
+
     def test_next_generation_is_only_requested_for_open(self):
         captured=[
             dict(op="open",slot=0,gen=0),dict(op="compute",slot=0,gen=1),

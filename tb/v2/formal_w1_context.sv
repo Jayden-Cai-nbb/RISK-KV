@@ -18,8 +18,9 @@ module formal_w1_context (
     // them read-only before hierarchy/flatten. Neither is a formal assumption.
     wire [2:0] monitor_phase;
     wire [1:0] monitor_op;
-    logic past_valid=0,reset_seen=0,p_reset,p_ack,p_drained,p_cq,p_slot,p_scrub;
+    logic past_valid=0,reset_seen=0,p_reset,p_ack,p_drained,p_cq,p_slot,p_scrub,p_cancel,p_accept;
     logic saw_pending_cancel=0,saw_cancel_receipt=0,saw_reclaimed=0;
+    logic [31:0] witness_tag,witness_gen;
     logic [1:0] p_status,p_state[2];
     logic [31:0] p_generation[2],p_length[2];
     logic [99:0] q_payload,p_payload;
@@ -28,14 +29,19 @@ module formal_w1_context (
         past_valid<=1;if(cold_reset) reset_seen<=1;
         p_reset<=cold_reset;p_ack<=ack_take;p_drained<=drained;p_cq<=cq_valid;
         p_slot<=cq_slot;p_status<=cq_status;p_scrub<=work_scrub;p_payload<=q_payload;
+        p_cancel<=cancel_pending;p_accept<=cmd_valid && cmd_ready;
         for(int i=0;i<2;i++) begin
             p_state[i]<=slot_state[i];p_generation[i]<=generation[i];p_length[i]<=committed[i];
         end
-        if(cold_reset) begin saw_pending_cancel<=0;saw_cancel_receipt<=0;saw_reclaimed<=0;end
+        if(cold_reset) begin saw_pending_cancel<=0;saw_cancel_receipt<=0;saw_reclaimed<=0;witness_tag<=0;witness_gen<=0;end
         else begin
-            if(cancel_take && !drained && !cq_slot) saw_pending_cancel<=1;
-            if(saw_pending_cancel && ack_take && !cq_slot && cq_status==3) saw_cancel_receipt<=1;
-            if(saw_cancel_receipt && ack_take && !cq_slot && cq_status==0 && work_scrub && slot_state[0]==2)
+            if(!saw_pending_cancel && cancel_take && !drained && !cq_slot) begin
+                saw_pending_cancel<=1;witness_tag<=cq_tag;witness_gen<=cq_gen;
+            end
+            if(saw_pending_cancel && ack_take && !cq_slot && cq_status==3 &&
+               cq_tag==witness_tag && cq_gen==witness_gen) saw_cancel_receipt<=1;
+            if(saw_cancel_receipt && ack_take && !cq_slot && cq_status==0 && work_scrub &&
+               slot_state[0]==2 && cq_gen==witness_gen)
                 saw_reclaimed<=1;
         end
     end
@@ -43,6 +49,11 @@ module formal_w1_context (
     always_comb begin
         retirement_safe=1;lifecycle_safe=1;
         if(!cold_reset) begin
+            // An accepted command clears its result. Delayed issue/retirement cannot
+            // carry an older token into a cancelled completion, however long it waits.
+            if((monitor_phase==1 || monitor_phase==2) && (cq_status!=0 || cq_has_token)) retirement_safe=0;
+            if(cq_valid && cancel_pending && (cq_status<2 || cq_has_token)) retirement_safe=0;
+            if(cq_valid && cq_has_token && (cq_status!=0 || monitor_op!=1)) retirement_safe=0;
             if((cmd_ready || ack_take || compute_ack || maint_ack) && (!drained || isolated || fabric_fault))
                 retirement_safe=0;
             if(ack_take && (!cq_valid || !ack_valid || ack_tag!=cq_tag || ack_slot!=cq_slot || ack_gen!=cq_gen))
@@ -52,6 +63,7 @@ module formal_w1_context (
         end
         if(past_valid && !p_reset) begin
             if(p_cq && !p_ack && (!cq_valid || q_payload!=p_payload)) retirement_safe=0;
+            if(p_cancel && !p_ack && !p_accept && !cancel_pending) retirement_safe=0;
             for(int i=0;i<2;i++) begin
                 if(!p_ack || !p_drained || p_slot!=i) begin
                     if(slot_state[i]!=p_state[i] || generation[i]!=p_generation[i] || committed[i]!=p_length[i])

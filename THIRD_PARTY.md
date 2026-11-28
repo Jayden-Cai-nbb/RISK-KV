@@ -11,6 +11,8 @@
 
 V2 数值环境及主要 Python 依赖见[版本清单](configs/v2/requirements-host.txt)。MAServeBench 的模版示例和本项目的证据检索、RTL 审查、数学候选任务在 trace 中分别标识。
 
+W1 形式验证使用 sv2v 0.0.13（BSD-3-Clause）和 Ubuntu 的 Yosys 0.52-2。程序从原渠道取得，归档记录实际二进制摘要、转换后的模型、证明脚本与日志。[sv2v 固定版本](https://github.com/zachjs/sv2v/releases/tag/v0.0.13) · [Yosys SAT 工具](https://yosyshq.readthedocs.io/projects/yosys/en/latest/cmd/index_formal.html)
+
 `vendor/`保留本项目所需的源码与工具子集，完整上游可按固定提交获取。
 
 openTPU工作树的MXU有四处代码标识符`mk`改为`rkv_max_sort_key`，用于工具兼容；导出过程的兼容转换保存前后摘要与差异。具体工作树文件以发布清单为准。DPI适配许可见`tb/npu_dpi/LICENSE.openTPU`。

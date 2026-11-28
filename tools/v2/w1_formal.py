@@ -59,6 +59,9 @@ def main():
         if not (out/"recovery.vcd").is_file() or "SAT solving finished - model found" not in (out/"recovery.log").read_text():
             raise ValueError("Missing non-vacuous pending-cancel, scrub, generation-2 recovery witness")
         report["recovery_witness_sha256"]=sha(out/"recovery.vcd")
+        report["model_sha256"]=sha(out/"model.v")
+        report["recovery_script_sha256"]=sha(cover)
+        report["recovery_log_sha256"]=sha(out/"recovery.log")
         report["status"]="passed"
     except BaseException as exc:
         report.update(status="failed",error=f"{type(exc).__name__}: {exc}")

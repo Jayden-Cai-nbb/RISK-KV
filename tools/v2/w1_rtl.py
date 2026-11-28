@@ -51,6 +51,16 @@ def check(ok, detail):
         raise ValueError(detail)
 
 
+def qualify_free_slots(image, geometry):
+    """Cold reset grants FREE only for fully zero private extents in the qualified initial image."""
+    with image.open("rb") as src:
+        for slot,ranges in enumerate(geometry["slots"]):
+            for addr,size in ranges:
+                src.seek(addr)
+                block=src.read(size)
+                check(len(block)==size and not block.strip(b"\0"), f"Slot {slot} has no clean startup qualification")
+
+
 def device_commands(captured):
     """ISA lifecycle records the pre-operation owner. OPEN on the wire requests its successor."""
     generations=[0,0]
@@ -109,6 +119,7 @@ def prepare_run(args,out,report):
     prog=(fw_dir/"firmware.bin").read_bytes()
     check(len(prog)<0x8000 and hashlib.sha256(prog).hexdigest()==fw["firmware_sha256"],"Firmware/table collision or binary mismatch")
     geometry=read(fixture/"layout.json")
+    qualify_free_slots(fixture/"dram_0.bin",geometry)
     arena=read(fixture/"arena.json")
     commands=device_commands(read(fixture/args.mode/"commands.json"))
     calls=read(fixture/args.mode/"calls.json")

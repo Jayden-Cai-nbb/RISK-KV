@@ -1,9 +1,10 @@
 # RISK-Agent 2.0
 
-本项目在 RISK-KV M1 的基础上研究单设备、多智能体的推理与 KV 管理。MAServeBench 可在本地运行真实 Qwen3-0.6B，保存应用 DAG 与完整 token。V2 现已在 openTPU 计算 RTL 上通过五次交替的双上下文命令；实际 PicoRV32 固件和 KV 复制引擎也已在同一 native 存储路径上完成成对测量。
+本项目在 RISK-KV M1 的基础上研究单设备、多智能体的推理与 KV 管理。MAServeBench 可在本地运行真实 Qwen3-0.6B，保存应用 DAG 与完整 token。V2 的 PicoRV32 固件、openTPU 计算和跨槽 KV 恢复现已共用一套存储仲裁与退休路径。W1 的两个 Worker 在设备上直接向 Reducer 传递结果，设备内 PMU 记录完整运行时间。
 
 | 入口 | 当前用途 |
 | --- | --- |
+| [W1 统一运行时](docs/experiments/2026-11-28-w1-runtime.md) | 完整工作流设备计时、跨槽前缀恢复、迟到写退休与取消后再分配 |
 | [N0 计算与 KV 复制 RTL 实验](docs/experiments/2026-11-28-native-rtl.md) | 全模型逐步数值与退休、真实固件消融、VU440 控制器资源和未闭合时序 |
 | [首轮实验与复现](docs/experiments/2026-11-28.md) | 真实负载、数值对照、保留的失败样本、测量命令和结果 |
 | [源码与容量审计](docs/v2/baseline_audit.md) | M1 身份、可复用模块、NPU 动态参数、DDR 分区与移植关口 |
