@@ -13,6 +13,7 @@ module rkv_batch_port(
                               SCRUB_WRITE,SCRUB_RETURN,SCRUB_FENCE} state_t;
     state_t phase;
     logic [31:0] stage[9],gen[4],tokens[4],last_tag;
+    logic [3:0] binding;
     logic [1:0] status;
     logic [4:0] layer;
     logic [31:0] layer_base,offset;
@@ -54,12 +55,13 @@ module rkv_batch_port(
             // its cancel store. A matching late store leaves that CQ intact.
             18: error|=!wr || phase==IDLE || phase>=SCRUB_WRITE || wdata!=stage[0];
             19: begin rdata={25'd0,barrier,isolated,cancelled,phase};error|=!rd;end
+            25: begin rdata={28'd0,binding};error|=wr && (phase!=IDLE || wdata>12 || wdata[2:0]>4);end
             default: error=1;
         endcase
     end
     always_comb begin
         service_data='0;service_mask='0;
-        for(int i=0;i<4;i++) if(i<$countones(stage[3])) begin
+        for(int i=0;i<4;i++) if(i<(binding[2:0]!=0 ? 32'(binding[2:0]) : $countones(stage[3]))) begin
             service_data[32*i+:32]=stage[5+i];service_mask[4*i+:4]='1;
         end
         service_data[8*32+:64]={stage[4],stage[4]};service_mask[8*4+:8]='1;
@@ -78,13 +80,14 @@ module rkv_batch_port(
         .n_cvalid,.n_cwe,.n_wvalid,.n_caddr,.n_wdata,.n_wmask,.n_cready,.n_wready,.n_rvalid,.n_rdata,.n_wdone);
     always_ff @(posedge clk) begin
         if(cold_reset) begin
-            phase<=IDLE;last_tag<=0;status<=0;cancelled<=0;quiet_q<=0;offset<=0;layer<=0;layer_base<=0;
+            phase<=IDLE;last_tag<=0;status<=0;cancelled<=0;quiet_q<=0;offset<=0;layer<=0;layer_base<=0;binding<=0;
             for(int i=0;i<9;i++) stage[i]<=0;
             for(int i=0;i<4;i++) begin gen[i]<=0;tokens[i]<=0;end
         end else begin
             quiet_q<=drained && !isolated && !platform_error;
             if(valid && ready && wr && !error && word_id<9) stage[word_id]<=wdata;
             if(valid && ready && wr && !error && word_id>=20 && word_id<24) gen[word_id[1:0]]<=wdata;
+            if(valid && ready && wr && !error && word_id==25) binding<=wdata[3:0];
             if(accepting_cancel) cancelled<=1;
             case(phase)
                 IDLE: if(submitting) begin
@@ -101,7 +104,7 @@ module rkv_batch_port(
                 ISSUE: if(cancelled) phase<=DRAIN;else if(core_ready) phase<=WAIT_NPU;
                 WAIT_NPU: if(core_cq && barrier) begin
                     if(core_tag!=stage[0] || core_slot || core_status!=0) begin status<=2;phase<=DRAIN;end
-                    else phase<=cancelled ? DRAIN : READ_RESULT;
+                    else phase<=cancelled || binding[3] ? DRAIN : READ_RESULT;
                 end
                 READ_RESULT: if(service_ready) phase<=READ_RETURN;
                 READ_RETURN: if(service_rsp_valid) begin

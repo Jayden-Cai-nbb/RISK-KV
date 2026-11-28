@@ -5,9 +5,16 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
 from dag_report import verify
+from cold_dag_report import verify as verify_cold
 
 
 class DagRuntimeTests(unittest.TestCase):
+    def test_empty_slots_and_live_disagreement_select_the_source_review(self):
+        r=verify_cold(ROOT/"evidence/v2/cold-dag")
+        self.assertEqual((r["functional_dispatches"],r["model_tasks"],r["verified_outputs"]),(225,7,14))
+        self.assertEqual(r["answers"],{"10":"9","11":"4","15":"4"})
+        self.assertEqual(r["final_write_notice_held_cycles"],127)
+
     def test_actual_rv32_issues_rows_and_builds_both_live_reducer_inputs(self):
         r=verify(ROOT/"evidence/v2/dag-workers")
         self.assertEqual(r["batch"]["masks"],[2,13,15])

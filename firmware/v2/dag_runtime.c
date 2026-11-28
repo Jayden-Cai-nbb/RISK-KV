@@ -8,7 +8,7 @@ enum { TOOL, INFER, SINK };
 enum { WAIT, READY, RUNNING, DONE, DROPPED };
 enum { LITERAL, MESSAGE };
 enum { TAG, CODE, INSNS, MASK, STEP, INPUT, SUBMIT=9, STATUS, CQ_TAG, CQ_MASK,
-       TOKEN, ACK=17, CANCEL, PORT_STATE, GENERATION, SCRUB=24 };
+       TOKEN, ACK=17, CANCEL, PORT_STATE, GENERATION, SCRUB=24, BINDING };
 enum { START, TOOL_EVENTS, FINISH, ROW_LIMIT, SINK_START, SINK_TOKEN, SINK_END,
        TOOL_ACK, CANCEL_EVENTS, CANCEL_ACK, EVENT_WAIT, EVENT_SELECT, EVENT_LENGTH, EVENT_TOKEN, EVENT_INDEX };
 typedef struct {
@@ -19,7 +19,7 @@ typedef struct { uint32_t mask,addr,insns,span,base[SLOTS]; } kernel;
 typedef struct { uint32_t magic,words,ntasks,nkernels,tasks,kernels,eos_a,eos_b; } header;
 typedef struct { uint32_t state,input_len,out_len,pos,emitted,msg[MAX_MSG]; } task;
 typedef struct { uint32_t owner,generation,dirty; } context;
-typedef struct { uint32_t mask,tag,owner[SLOTS],gen[SLOTS],scrub,cancel_sent; } pending;
+typedef struct { uint32_t mask,tag,owner[SLOTS],gen[SLOTS],scrub,cancel_sent,feed,rows; } pending;
 static const uint32_t *const rom=(const uint32_t *)0x8000;
 static const header *const image=(const header *)0x8000;
 static volatile uint32_t *const port=(volatile uint32_t *)0x41000000;
@@ -29,13 +29,17 @@ static const kernel *kernels;
 static task tasks[MAX_TASKS];
 static context contexts[SLOTS];
 static pending issued;
-static uint32_t finished,dropped,tools,cancelled,last_tag,row_limit,turn;
+static uint32_t finished,dropped,tools,cancelled,retries,last_tag,row_limit,turn,has_feed;
 
 static void fail(uint32_t n) {
     host[FINISH]=0xbad30000u|n;
     for(;;) {}
 }
 static uint32_t bit(uint32_t i) { return 1u<<i; }
+/* Legacy grouped greedy kernels encode just the slot mask. A feed-only kernel
+ * encodes its 1..4 consecutive positions in bits 8..10 and has a single owner. */
+static uint32_t owners(const kernel *k) { return k->mask&15u; }
+static uint32_t feed_rows(const kernel *k) { return k->mask>>8; }
 static uint32_t popcount(uint32_t n) {
     uint32_t count=0;
     while(n) { n&=n-1;count++; }
@@ -79,7 +83,12 @@ static void validate(void) {
     for(uint32_t i=0;i<nt;i++) {
         const task_desc *d=&defs[i];
         if(d->kind>SINK || (d->parents>>nt) || d->nsegments>16 || d->slot>=SLOTS ||
-           (d->kind==INFER && (!d->limit || d->limit>MAX_MSG)) || d->event>=32)fail(7);
+           (d->kind==INFER && (!d->limit || d->limit>MAX_MSG)) || (d->kind==TOOL && d->event>=32))fail(7);
+        if(d->kind!=TOOL && d->event){
+            uint32_t l=d->event&15,r=(d->event>>4)&15;
+            if(!(d->event&0x80000000u) || d->event&0x3fffff00u || l>=nt || r>=nt ||
+               !(d->parents&bit(l)) || !(d->parents&bit(r)) || defs[l].flow!=d->flow || defs[r].flow!=d->flow)fail(22);
+        }
         const segment *s=parts(i);
         for(uint32_t j=0;j<d->nsegments;j++) {
             if(s[j].kind==LITERAL) { (void)span(s[j].source,s[j].count); }
@@ -91,8 +100,12 @@ static void validate(void) {
     for(uint32_t pass=0;pass<nt;pass++) for(uint32_t i=0;i<nt;i++)
         if(!(defs[i].parents&~reachable))reachable|=bit(i);
     if(reachable+1!=bit(nt))fail(9);
-    for(uint32_t k=0;k<nk;k++)if(!kernels[k].mask || kernels[k].mask>=16 || !kernels[k].span ||
-        !kernels[k].insns || (kernels[k].addr&127))fail(10);
+    for(uint32_t i=0;i<nk;i++){
+        const kernel *k=&kernels[i];uint32_t n=feed_rows(k);
+        if(!owners(k) || k->mask&0xf0 || n>4 || (n && popcount(owners(k))!=1) || !k->span ||
+           !k->insns || (k->addr&127))fail(10);
+        if(n)has_feed=1;
+    }
 }
 static void done(uint32_t id,uint32_t state) {
     tasks[id].state=state;finished|=bit(id);
@@ -104,11 +117,19 @@ static uint32_t release_tasks(void) {
         const task_desc *d=&defs[i];task *t=&tasks[i];
         if(t->state!=WAIT || (d->parents&~finished))continue;
         if((d->parents&dropped) || (cancelled&bit(i))) { done(i,DROPPED);changed=1;continue; }
+        if(d->kind!=TOOL && d->event){
+            const task *l=&tasks[d->event&15],*r=&tasks[(d->event>>4)&15];
+            uint32_t same=l->out_len==r->out_len;
+            for(uint32_t j=0;same && j<l->out_len;j++)if(l->msg[j]!=r->msg[j])same=0;
+            if(same!=((d->event>>30)&1u)){done(i,DROPPED);changed=1;continue;}
+        }
         if(d->kind==TOOL) {
             if(!(tools&bit(d->event)))continue;
             host[EVENT_SELECT]=d->event;t->out_len=host[EVENT_LENGTH];
             if(t->out_len>MAX_MSG)fail(11);
-            for(uint32_t j=0;j<t->out_len;j++){host[EVENT_INDEX]=j;t->msg[j]=host[EVENT_TOKEN];}
+            for(uint32_t j=0;j<t->out_len;j++){
+                host[EVENT_INDEX]=j;t->msg[j]=host[EVENT_TOKEN];if(t->msg[j]>=151936)fail(21);
+            }
             done(i,DONE);changed=1;continue;
         }
         const segment *s=parts(i);uint32_t len=0;
@@ -132,17 +153,22 @@ static uint32_t release_tasks(void) {
 static void submit(uint32_t mask,const kernel *k,uint32_t step) {
     if(last_tag==NONE)fail(15);
     issued.tag=++last_tag;issued.mask=mask;issued.scrub=(k==0);issued.cancel_sent=0;
+    issued.feed=k ? feed_rows(k) : 0;issued.rows=issued.feed ? issued.feed : 1;
     port[TAG]=issued.tag;port[MASK]=mask;
     uint32_t n=0;
     for(uint32_t s=0;s<SLOTS;s++) if(mask&bit(s)) {
         context *ctx=&contexts[s];task *t=&tasks[ctx->owner];
         issued.owner[s]=ctx->owner;issued.gen[s]=ctx->generation;port[GENERATION+s]=ctx->generation;
         if(k) {
-            uint32_t v=t->pos<t->input_len ? input_at(ctx->owner,t->pos) : t->msg[t->out_len-1];
-            port[INPUT+n++]=fbits(v);t->state=RUNNING;
+            for(uint32_t j=0;j<issued.rows;j++){
+                uint32_t v=t->pos+j<t->input_len ? input_at(ctx->owner,t->pos+j) : t->msg[t->out_len-1];
+                port[INPUT+n++]=fbits(v);
+            }
+            t->state=RUNNING;
         }
     }
-    if(k) { port[CODE]=k->addr;port[INSNS]=k->insns;port[STEP]=fbits(step);port[SUBMIT]=issued.tag; }
+    if(k) { port[CODE]=k->addr;port[INSNS]=k->insns;port[STEP]=fbits(step);
+        port[BINDING]=issued.feed ? 8+issued.feed : 0;port[SUBMIT]=issued.tag; }
     else port[SCRUB]=issued.tag;
 }
 static uint32_t choose(void) {
@@ -151,23 +177,26 @@ static uint32_t choose(void) {
     const kernel *best=0;uint32_t best_rank=0,best_step=0;
     for(uint32_t i=0;i<image->nkernels;i++) {
         const kernel *k=&kernels[i];
-        if(k->mask&~ready)continue;
-        uint32_t size=popcount(k->mask),step=NONE,first=SLOTS;
+        uint32_t mask=owners(k),feed=feed_rows(k);
+        if(mask&~ready)continue;
+        uint32_t size=popcount(mask),step=NONE,first=SLOTS;
         if(size>row_limit)continue;
         for(uint32_t j=0;j<SLOTS;j++) {
             uint32_t s=(turn+j)&3;
-            if(!(k->mask&bit(s)))continue;
-            uint32_t pos=tasks[contexts[s].owner].pos;
+            if(!(mask&bit(s)))continue;
+            task *t=&tasks[contexts[s].owner];uint32_t pos=t->pos;
+            if(feed && pos+feed>=t->input_len){step=NONE;break;}
+            if(!feed && has_feed && pos+1<t->input_len){step=NONE;break;}
             if(pos<k->base[s] || pos-k->base[s]>=k->span || (step!=NONE && step!=pos-k->base[s])){step=NONE;break;}
             if(first==SLOTS)first=j;
             step=pos-k->base[s];
         }
-        uint32_t rank=size*8+(SLOTS-first);
+        uint32_t rank=(feed ? feed : size)*16+(feed ? 8u : 0u)+(SLOTS-first);
         if(step!=NONE && rank>best_rank){best=k;best_rank=rank;best_step=step;}
     }
     if(best){
-        submit(best->mask,best,best_step);
-        for(uint32_t j=0;j<SLOTS;j++)if(best->mask&bit((turn+j)&3)){turn=(turn+j+1)&3;break;}
+        submit(owners(best),best,best_step);
+        for(uint32_t j=0;j<SLOTS;j++)if(owners(best)&bit((turn+j)&3)){turn=(turn+j+1)&3;break;}
         return 1;
     }
     if(ready)fail(16);
@@ -189,7 +218,7 @@ static void consume(void) {
     for(uint32_t s=0;s<SLOTS;s++)if(issued.mask&bit(s)) {
         if(contexts[s].owner!=issued.owner[s] || contexts[s].generation!=issued.gen[s] ||
            port[GENERATION+s]!=issued.gen[s])fail(18);
-        if(!status && !issued.scrub)values[s]=token_id(port[TOKEN+n++]);
+        if(!status && !issued.scrub && !issued.feed)values[s]=token_id(port[TOKEN+n++]);
     }
     port[ACK]=issued.tag;
     for(uint32_t s=0;s<SLOTS;s++)if(issued.mask&bit(s)) {
@@ -197,12 +226,13 @@ static void consume(void) {
         if(issued.scrub) {
             if(status)fail(19);
             ctx->owner=NONE;ctx->dirty=0;
-        } else if(status || (cancelled&bit(id))) {
+        } else if(status || ((cancelled|retries)&bit(id))) {
             ctx->dirty=1;t->out_len=t->emitted=0;
             if(cancelled&bit(id))done(id,DROPPED);else t->state=WAIT;
+            retries&=~bit(id);
         } else {
-            t->pos++;t->state=READY;
-            if(t->pos>=t->input_len) {
+            t->pos+=issued.rows;t->state=READY;
+            if(!issued.feed && t->pos>=t->input_len) {
                 uint32_t v=values[s];t->emitted++;
                 if(v!=image->eos_a && v!=image->eos_b)t->msg[t->out_len++]=v;
                 if(v==image->eos_a || v==image->eos_b || t->emitted==defs[id].limit)done(id,DONE);
@@ -218,15 +248,20 @@ int main(void) {
     row_limit=host[ROW_LIMIT];if(!row_limit || row_limit>SLOTS)fail(20);
     host[START]=image->ntasks;
     while(1) {
-        uint32_t events=host[TOOL_EVENTS],cancel=host[CANCEL_EVENTS],changed=0;
+        uint32_t events=host[TOOL_EVENTS],signal=host[CANCEL_EVENTS],changed=0;
         if(events){tools|=events;host[TOOL_ACK]=events;}
-        if(cancel){
-            cancelled|=cancel;host[CANCEL_ACK]=cancel;
-            for(uint32_t s=0;s<SLOTS;s++) if(contexts[s].owner!=NONE && (cancel&bit(contexts[s].owner))) {
+        if(signal){
+            uint32_t cancel=signal&0xffffu,retry=signal>>16;
+            if(cancel&retry)fail(23);
+            cancelled|=cancel;retries|=retry&~finished;host[CANCEL_ACK]=signal;
+            for(uint32_t s=0;s<SLOTS;s++) if(contexts[s].owner!=NONE && ((cancel|retry)&bit(contexts[s].owner))) {
                 if((issued.mask&bit(s)) && !issued.scrub && !issued.cancel_sent && (port[PORT_STATE]&15)!=9) {
                     port[CANCEL]=issued.tag;issued.cancel_sent=1;
                 } else if(!(issued.mask&bit(s)) && tasks[contexts[s].owner].state==READY) {
-                    contexts[s].dirty=1;done(contexts[s].owner,DROPPED);
+                    uint32_t id=contexts[s].owner;contexts[s].dirty=1;
+                    tasks[id].out_len=tasks[id].emitted=0;
+                    if(cancel&bit(id))done(id,DROPPED);else tasks[id].state=WAIT;
+                    retries&=~bit(id);
                 }
             }
         }

@@ -1,0 +1,28 @@
+{
+  "status": "passed",
+  "scope": "full cold RV32/ISA functional graph plus targeted actual native RTL input and late-write retry",
+  "raw_sha256": "9b1ed2ed7de53e3826b058980669dfaffa30a4debeda2836356e4898983db460",
+  "prior_sha256": [
+    "d3b5c1a1db6a5b849461597d9c090e55228ffc15e6c60ad248012f3cdd2b926a",
+    "f89d061bf2c9875597128de751d4dba3aab6daf166822f75be4387aced3d12de"
+  ],
+  "result": {
+    "functional_dispatches": 225,
+    "feed_dispatches": 214,
+    "model_tasks": 7,
+    "verified_outputs": 14,
+    "matched_scrubs": 3,
+    "answers": {
+      "10": "9",
+      "11": "4",
+      "15": "4"
+    },
+    "skipped": [
+      12,
+      14
+    ],
+    "cold_prefix_rtl_commands": 2,
+    "retry_rtl_commands": 4,
+    "final_write_notice_held_cycles": 127
+  }
+}
