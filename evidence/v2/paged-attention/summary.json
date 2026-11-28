@@ -1,0 +1,68 @@
+{
+  "status": "passed",
+  "scope": "ISA page allocation and attention reads from four real W1/W2 Workers",
+  "reference_sha256": "f89d061bf2c9875597128de751d4dba3aab6daf166822f75be4387aced3d12de",
+  "raw_sha256": "bb98bc0bc78ef188d1496632ad1c50d222b6f106eff80dd3d4e3a472d02d4a1d",
+  "cases": [
+    {
+      "case": "private16",
+      "page_tokens": 16,
+      "live_pages": 36,
+      "physical_bytes": 34062336,
+      "allocated_minus_unique_payload_bytes": 1537536,
+      "cow_bytes": 0,
+      "kv_read_bytes": 64813056,
+      "shared_read_bytes": 0,
+      "kv_write_bytes": 473088,
+      "distinct_pages_per_access_sum": 64512
+    },
+    {
+      "case": "share4",
+      "page_tokens": 4,
+      "live_pages": 109,
+      "physical_bytes": 25783296,
+      "allocated_minus_unique_payload_bytes": 827904,
+      "cow_bytes": 236544,
+      "kv_read_bytes": 64813056,
+      "shared_read_bytes": 29331456,
+      "kv_write_bytes": 473088,
+      "distinct_pages_per_access_sum": 249088
+    },
+    {
+      "case": "share16",
+      "page_tokens": 16,
+      "live_pages": 29,
+      "physical_bytes": 27439104,
+      "allocated_minus_unique_payload_bytes": 2483712,
+      "cow_bytes": 946176,
+      "kv_read_bytes": 64813056,
+      "shared_read_bytes": 26492928,
+      "kv_write_bytes": 473088,
+      "distinct_pages_per_access_sum": 64512
+    },
+    {
+      "case": "share64",
+      "page_tokens": 64,
+      "live_pages": 9,
+      "physical_bytes": 34062336,
+      "allocated_minus_unique_payload_bytes": 9106944,
+      "cow_bytes": 3784704,
+      "kv_read_bytes": 64813056,
+      "shared_read_bytes": 15138816,
+      "kv_write_bytes": 473088,
+      "distinct_pages_per_access_sum": 17920
+    },
+    {
+      "case": "share256",
+      "page_tokens": 256,
+      "live_pages": 4,
+      "physical_bytes": 60555264,
+      "allocated_minus_unique_payload_bytes": 35599872,
+      "cow_bytes": 7569408,
+      "kv_read_bytes": 64813056,
+      "shared_read_bytes": 0,
+      "kv_write_bytes": 473088,
+      "distinct_pages_per_access_sum": 7168
+    }
+  ]
+}
