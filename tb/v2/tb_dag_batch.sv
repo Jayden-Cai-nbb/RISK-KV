@@ -48,6 +48,16 @@ module tb_dag_batch;
         $fclose(f);
     endtask
     logic prev_cq;
+    int submitted_op;
+    longint unsigned npu_run_cycles,mxu_advances,chunk_wait,scale_wait,row_wait,any_native_stall;
+    longint unsigned reads_before,writes_before;
+    wire npu_running=!dut.engine.npu.compute.srst && !dut.engine.halted;
+`define DAG_MXU dut.engine.npu.compute.u_mxu
+    wire has_chunk=`DAG_MXU.f_av && (`DAG_MXU.ck!=0 || `DAG_MXU.cg!=0 || 32'(`DAG_MXU.f_count)>=32'(`DAG_MXU.c_rch));
+    wire has_scale=`DAG_MXU.c_unit || (`DAG_MXU.s_av && (`DAG_MXU.ck!=0 || `DAG_MXU.cg!=0 ||
+                                                            32'(`DAG_MXU.s_count)>=32'(`DAG_MXU.c_rch)));
+    wire mxu_demand=`DAG_MXU.more;
+`undef DAG_MXU
     initial begin
         wait(scenario==3 && !cold_reset);
         wait(dut.phase==dut.SCRUB_WRITE && dut.layer==27 && dut.offset==1081344-128);
@@ -64,7 +74,7 @@ module tb_dag_batch;
     always @(posedge clk) begin
         tick<=tick+1;
         if(!cold_reset) begin
-            if(trap || bus_fault || dut.isolated || tick>1200000000)
+            if(trap || bus_fault || dut.isolated || (scenario==4 ? tick-accepted_at>200000000 : tick>1200000000))
                 $fatal(1,"DAG fault addr=%h state=%0d tag=%0d",fault_addr,dut.phase,dut.last_tag);
             for(int i=0;i<4;i++) if(started && !announced[i] && tick-start_tick>=tool_at[i]) begin
                 available[i]<=1;announced[i]<=1;$display("DAG_TOOL %0d %0d",i,tick);
@@ -75,10 +85,31 @@ module tb_dag_batch;
             end
             if(dut.submitting) begin
                 accepted_at<=tick;if(dispatches==0)first_accept<=tick;dispatches++;
+                if(scenario==4)begin
+                    submitted_op<=dut.word_id;
+                    reads_before<=backing.n_rd[0]+backing.n_rd[1];writes_before<=backing.n_wr[0]+backing.n_wr[1];
+                    npu_run_cycles<=0;mxu_advances<=0;chunk_wait<=0;scale_wait<=0;row_wait<=0;any_native_stall<=0;
+                    $display("DAG_BIND %0d %0d %0d %0h %0d %0h %0d %0h %0h %0h %0h %0d %0d %0d %0d",
+                        dut.stage[0],dut.word_id,dut.stage[3],dut.stage[1],dut.stage[2],dut.stage[4],dut.binding,
+                        dut.stage[5],dut.stage[6],dut.stage[7],dut.stage[8],dut.gen[0],dut.gen[1],dut.gen[2],dut.gen[3]);
+                end
                 $display("DAG_ACCEPT %0d %0d %0d %0d %0d",dut.stage[0],dut.stage[3],dut.word_id,tick,cpu.cpu.count_instr);
                 if(scenario==3)$display("DAG_RETRY_OWNER %0d %0d %0d",dut.stage[0],dut.gen[0],dut.binding);
                 $fflush();
             end
+            if(scenario==4 && !dut.submitting)begin
+                if(npu_running)begin
+                    npu_run_cycles<=npu_run_cycles+1;
+                    if(dut.engine.npu.compute.mxu_pop)mxu_advances<=mxu_advances+1;
+                    else if(mxu_demand)begin
+                        if(!has_chunk)chunk_wait<=chunk_wait+1;
+                        else if(!has_scale)scale_wait<=scale_wait+1;
+                        else row_wait<=row_wait+1;
+                    end
+                end
+                if(|(n_cvalid & ~n_cready))any_native_stall<=any_native_stall+1;
+            end
+            if(scenario==4 && dut.consuming)$display("DAG_CONSUME %0d %0d %0d",dut.last_tag,tick,cpu.cpu.count_instr);
             prev_cq<=dut.phase==dut.CQ;
             if(dut.phase==dut.CQ && !prev_cq) begin
                 if(!dut.drained || dut.engine.memory.write_retired[0]!=backing.n_wr[0] ||
@@ -86,6 +117,18 @@ module tb_dag_batch;
                    dut.engine.memory.read_retired[1]!=backing.n_rd[1])$fatal(1,"DAG unretired result");
                 last_cq<=tick;completions++;
                 $display("DAG_CQ %0d %0d %0d %0d",dut.last_tag,dut.stage[3],dut.status,tick-accepted_at);
+                if(scenario==4)begin
+                    $display("DAG_SERVICE %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d",dut.last_tag,tick,
+                        backing.n_rd[0]+backing.n_rd[1]-reads_before,backing.n_wr[0]+backing.n_wr[1]-writes_before,
+                        npu_run_cycles,mxu_advances,chunk_wait,scale_wait,row_wait,any_native_stall);
+                    if(submitted_op==24 || !dut.binding[3])begin
+                        for(int s=0;s<4;s++)if(dut.stage[3][s])snapshot(s);
+                        $display("DAG_GRAPH_CHECK %0d %0d %0d %0h %0h %0h %0h",dut.last_tag,submitted_op,
+                            dut.stage[3],dut.tokens[0],dut.tokens[1],dut.tokens[2],dut.tokens[3]);$fflush();
+                        if(n0_host_verdict()!=1)$fatal(1,"complete cold graph numerical mismatch");
+                    end
+                    $fflush();
+                end
                 if(scenario==0)begin
                     for(int s=0;s<4;s++) if(dut.stage[3][s])snapshot(s);
                     $display("DAG_CHECK %0d %0d",dut.last_tag,dut.stage[3]);$fflush();
@@ -106,10 +149,14 @@ module tb_dag_batch;
                 end
             end
             if(host_wr)case(addr[5:2])
-                0:begin started<=1;start_tick<=tick;start_instr<=cpu.cpu.count_instr;end
+                0:begin started<=1;start_tick<=tick;start_instr<=cpu.cpu.count_instr;
+                    if(scenario==4)$display("DAG_START %0d %0d",tick,cpu.cpu.count_instr);
+                end
                 4:begin sink_id=wdata;sink_count=0;end
                 5:begin $display("DAG_MESSAGE %0d %0d %0d",sink_id,sink_count,wdata);sink_count++;end
-                6:begin if(wdata!=sink_count)$fatal(1,"short variable message");$display("DAG_JOIN %0d %0d",sink_id,sink_count);end
+                6:begin if(wdata!=sink_count)$fatal(1,"short variable message");$display("DAG_JOIN %0d %0d",sink_id,sink_count);
+                    if(scenario==4)$display("DAG_PUBLISHED %0d %0d",sink_id,tick);
+                end
                 7:for(int i=0;i<4;i++)if(wdata[i])available[i]<=0;
                 9:cancel_pending<=0;
                 11:event_id=wdata;

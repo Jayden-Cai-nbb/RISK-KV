@@ -6,9 +6,16 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
 from dag_report import verify
 from cold_dag_report import verify as verify_cold
+from dag_native_report import verify_forecast
 
 
 class DagRuntimeTests(unittest.TestCase):
+    def test_cold_dag_forecast_replays_the_same_cpu_and_all_four_policy_widths(self):
+        result=verify_forecast(ROOT/"evidence/v2/cold-native")
+        self.assertEqual(set(result),{"1","2","3","4"})
+        self.assertEqual((result["1"]["dispatches"],result["4"]["dispatches"]),(231,225))
+        self.assertTrue(all(r["workflow_cycles"]["W1"]<r["workflow_cycles"]["W2"] for r in result.values()))
+
     def test_empty_slots_and_live_disagreement_select_the_source_review(self):
         r=verify_cold(ROOT/"evidence/v2/cold-dag")
         self.assertEqual((r["functional_dispatches"],r["model_tasks"],r["verified_outputs"]),(225,7,14))

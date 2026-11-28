@@ -179,7 +179,11 @@ def run(a,out,report):
     for name in ("dram_0.bin","firmware.hex","events.txt"):
         try:os.link(a.input/name,out/name)
         except OSError:shutil.copyfile(a.input/name,out/name)
-    oracle=read(a.input/"oracle.json");gold={(r["slot"],r["step"]):r for r in oracle["outputs"]}
+    oracle=read(a.input/"oracle.json")
+    if oracle.get("complete") and not a.cancel:
+        from dag_native import run_full
+        return run_full(a,out,report,exe,oracle)
+    gold={(r["slot"],r["step"]):r for r in oracle["outputs"]}
     positions=[0]*4;messages={};joins=[];checks=0;receipt=None;accepts=[];cqs=[]
     args=[str(exe),"+dir="+str(out),"+firmware="+str(out/"firmware.hex"),"+boot","+row_limit="+str(a.rows),
           "+dag_case="+str(int(a.cancel)),"+axi_seed=7440","+axi_stall=10","+axi_lat=8","+nat_wdl=12","+nat_cq=16","+nat_wq=16"]

@@ -9,7 +9,9 @@ module tb_dag_isa;
         .dev_error(error),.dev_addr(addr),.dev_rdata(read_data),.dev_wdata(data),.dev_strb(strb),.trap,.bus_fault,.fault_addr);
     import "DPI-C" function int unsigned dag_isa_word();
     logic [31:0] stage[26],last_tag=0,results[4];logic busy=0,cq=0,started=0;
-    int cycle=0,start_at,complete_at,calls=0,acks=0,tools[4][128],n[4],delay_at[4],selected,index,limit;
+    longint unsigned cycle=0,start_at,complete_at;
+    int calls=0,acks=0,tools[4][128],n[4],delay_at[4],selected,index,limit;
+    bit forecast_mode,skip_idle;
     logic [3:0] available=0,shown=0;
     int sink,words;
     wire dev=(addr&32'hffffff80)==32'h41000000;
@@ -35,13 +37,23 @@ module tb_dag_isa;
         endcase
     end
     always @(posedge clk)begin
-        cycle++;
+        longint unsigned next_event;
+        next_event='1;
+        if(skip_idle && valid && app && id==10 && !ready)begin
+            if(busy)next_event=complete_at;
+            for(int t=0;t<4;t++)if(started && !shown[t] && start_at+delay_at[t]<next_event)
+                next_event=start_at+delay_at[t];
+        end
+        if(next_event!='1 && next_event>cycle+1)cycle=next_event;else cycle++;
         if(resetn)begin
-            if(trap || bus_fault || cycle>100000000)$fatal(1,"functional CPU fault %h tag=%0d",fault_addr,last_tag);
+            if(trap || bus_fault || cycle>(forecast_mode ? 64'd10000000000 : 64'd100000000))$fatal(1,"functional CPU fault %h tag=%0d",fault_addr,last_tag);
             for(int t=0;t<4;t++)if(started && !shown[t] && cycle-start_at>=delay_at[t])begin
                 available[t]<=1;shown[t]<=1;$display("ISA_TOOL %0d %0d",t,n[t]);
+                if(forecast_mode)$display("PRED_TOOL %0d %0d",t,cycle);
             end
-            if(busy && cycle>=complete_at)begin busy<=0;cq<=1;end
+            if(busy && cycle>=complete_at)begin
+                busy<=0;cq<=1;if(forecast_mode)$display("PRED_CQ %0d %0d",last_tag,cycle+1);
+            end
             if(valid && ready && wr && !error && dev)begin
                 if(id<9 || (id>=20 && id<=23) || id==25)stage[id]<=data;
                 if(id==9 || id==24)begin
@@ -49,19 +61,28 @@ module tb_dag_isa;
                         stage[0],id,stage[3],stage[1],stage[2],stage[4],stage[25],stage[5],stage[6],stage[7],stage[8],
                         stage[20],stage[21],stage[22],stage[23]);$fflush();
                     for(int j=0;j<4;j++)results[j]<=dag_isa_word();
-                    last_tag<=stage[0];busy<=1;complete_at<=cycle+8192;calls++;
+                    last_tag<=stage[0];busy<=1;calls++;
+                    if(forecast_mode)begin
+                        int unsigned service;
+                        service=dag_isa_word();if(service<2)$fatal(1,"invalid timing forecast");
+                        complete_at<=cycle+service-1;
+                        $display("PRED_ACCEPT %0d %0d %0d",stage[0],cycle,processor.cpu.count_instr);
+                    end else complete_at<=cycle+8192;
                 end
-                if(id==17)begin cq<=0;acks++;end
+                if(id==17)begin cq<=0;acks++;if(forecast_mode)$display("PRED_CONSUME %0d %0d",last_tag,cycle);end
             end
             if(valid && ready && wr && app)case(id)
-                0:begin started<=1;start_at<=cycle;end
+                0:begin started<=1;start_at<=cycle;if(forecast_mode)$display("PRED_START %0d %0d",cycle,processor.cpu.count_instr);end
                 4:begin sink=data;words=0;end
                 5:begin $display("ISA_SINK_TOKEN %0d %0d %0d",sink,words,data);words++;end
-                6:begin if(words!=data)$fatal(1,"wrong sink length");$display("ISA_SINK %0d %0d",sink,words);end
+                6:begin if(words!=data)$fatal(1,"wrong sink length");$display("ISA_SINK %0d %0d",sink,words);
+                    if(forecast_mode)$display("PRED_SINK %0d %0d",sink,cycle);
+                end
                 7:for(int i=0;i<4;i++)if(data[i])available[i]<=0;
                 11:selected=data;14:index=data;
                 2:begin
                     if(data!=32'h600d0002 || calls!=acks || busy || cq)$fatal(1,"ISA graph failure %h",data);
+                    if(forecast_mode)$display("PRED_FINISH %0d %0d",cycle,processor.cpu.count_instr);
                     $display("ISA_GRAPH_PASS %0d %0d",calls,acks);$finish;
                 end
                 default:;
@@ -70,6 +91,8 @@ module tb_dag_isa;
     end
     initial begin
         string dir;int fd,junk;
+        forecast_mode=$test$plusargs("forecast");skip_idle=$test$plusargs("skip_idle");
+        if(skip_idle && !forecast_mode)$fatal(1,"idle skipping belongs to the timing transactor");
         if(!$value$plusargs("dir=%s",dir) || !$value$plusargs("row_limit=%d",limit))$fatal(1,"graph input");
         fd=$fopen({dir,"/events.txt"},"r");
         for(int j=0;j<7;j++)if($fscanf(fd,"%h",junk)!=1)$fatal(1,"geometry");

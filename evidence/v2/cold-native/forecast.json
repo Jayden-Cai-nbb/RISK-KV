@@ -1,0 +1,55 @@
+{
+  "scope": "prospective full cold graphs; warm worker kernels and two previous cold FEED probes used for training",
+  "status": "frozen",
+  "raw_sha256": "a023d011b5f21d5bed05c4881cc0d439ea3c757516e6dc647ed0de7e9d8852d9",
+  "predictions": {
+    "1": {
+      "dispatches": 231,
+      "firmware_cycles": 1195412971,
+      "instructions": 719982,
+      "first_accept_to_final_cq": 1195266644,
+      "first_tool_to_last_sink": 1195282791,
+      "workflow_cycles": {
+        "W1": 884212029,
+        "W2": 1195280016
+      },
+      "issued_sha256": "0dc47cd2de807ebc27d13c7859b9cf974c57d8cef7c7fb2e37ed810f2c80676e"
+    },
+    "2": {
+      "dispatches": 227,
+      "firmware_cycles": 1174147002,
+      "instructions": 748593,
+      "first_accept_to_final_cq": 1174000675,
+      "first_tool_to_last_sink": 1174016822,
+      "workflow_cycles": {
+        "W1": 862946060,
+        "W2": 1174014047
+      },
+      "issued_sha256": "a7cfa7b7336fcc9e1898f5e9d24fbf772cc56becae1670d23389d490cfecf0fd"
+    },
+    "3": {
+      "dispatches": 227,
+      "firmware_cycles": 1174256996,
+      "instructions": 769918,
+      "first_accept_to_final_cq": 1174110669,
+      "first_tool_to_last_sink": 1174126816,
+      "workflow_cycles": {
+        "W1": 863056054,
+        "W2": 1174124041
+      },
+      "issued_sha256": "3cbdfdc506968e1ae5aa075f43465b00b547e0cee3e7dcef5ecf8856a8e0cd03"
+    },
+    "4": {
+      "dispatches": 225,
+      "firmware_cycles": 1163577292,
+      "instructions": 772280,
+      "first_accept_to_final_cq": 1163430965,
+      "first_tool_to_last_sink": 1163447112,
+      "workflow_cycles": {
+        "W1": 852376350,
+        "W2": 1163444337
+      },
+      "issued_sha256": "9697f80f7ff4ab8d645ebbd63ded1af39f924f74a9ff1116a0c3ff2c4011b411"
+    }
+  }
+}
