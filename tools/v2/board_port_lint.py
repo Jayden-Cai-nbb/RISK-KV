@@ -33,6 +33,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for s in ("router","fabric","cdc","output"):p.add_argument("--"+s,type=Path,required=True)
     p.add_argument("--board-ip",type=Path,help="Example project's generated sources_1/ip with reviewed MIG clock exports")
+    p.add_argument("--max-prefill-rows",choices=(4,8),type=int,default=4)
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     files=[ROOT/n for f in ("platform/m1/platform.f","platform/v2/board.f") for n in (ROOT/f).read_text().splitlines() if n]
     modules=dict(zip(MODULES,(a.router,a.fabric,a.cdc),strict=True))
@@ -48,7 +49,8 @@ def main():
         scope="production V2 digital RTL through real generated IP port declarations",interfaces={})
     save(out/"summary.json",info)
     try:
-        bound=out/"rkv_m1_platform.v";stage_platform(bound)
+        bound=out/"rkv_m1_platform.v";stage_platform(bound,a.max_prefill_rows)
+        info["max_prefill_rows"]=a.max_prefill_rows
         info["bound_platform_sha256"]=sha(bound)
         files[files.index(ROOT/PLATFORM)]=bound
         endpoints=out/"vendor-interfaces.v";interfaces=[]

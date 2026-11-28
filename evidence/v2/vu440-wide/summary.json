@@ -1,0 +1,74 @@
+{
+  "status": "passed",
+  "scope": "joint board image and native service, first eight W1 tokens",
+  "raw_sha256": "7357de2eae722d185d31c3085a08b0424e9011361b87d638628218144ea2678f",
+  "result": {
+    "runs": {
+      "tile4": {
+        "commands": 3,
+        "device_cycles": 9438690,
+        "read_bytes": 945525760,
+        "write_beat_bytes": 15138816,
+        "retired_writes": 236544
+      },
+      "tile8": {
+        "commands": 2,
+        "device_cycles": 8551094,
+        "read_bytes": 497404160,
+        "write_beat_bytes": 15138816,
+        "retired_writes": 236544
+      }
+    },
+    "whole_slot_sha256": [
+      "439e748c619a1c2db7ffce8c30a60c0c4567dc65e162d6caf47c15a55ae7bdc9",
+      "4682dac7240a01f48164b5eccfc75cb462b7c79bdc71bdd11ce35ae56760f4a8"
+    ],
+    "programs": 148,
+    "deployed_hex_sha256": "9ed1050c5f61482eea330a215d744a09f3bf7568d3c26637f811c658d723011f",
+    "native_image_sha256": "ac488d1947bb6d3fce934c430eef4feaa136b9a931d4675a21d8779fcd09c3ec",
+    "firmware_bytes": 2084,
+    "ddr_bytes": 1298645120,
+    "work_sha256": {
+      "normal": "97953f7e3c9fe6b50849dd27c8515e7c78119b59d5f357ccb8b6efd8486887b4",
+      "cancel": "db0fb0eb69c295b8536f9b004faed6eee378b14970ba110fd6f7dfd3ed712463"
+    },
+    "vendor_ports": 484,
+    "context_ooc": {
+      "tile4": {
+        "bram_tiles": 0,
+        "dsps": 0,
+        "hold_ns": "-0.165",
+        "luts": 460,
+        "part": "xcvu440-flga2892-1-c",
+        "period_ns": "20.000",
+        "reg_hold_ns": "0.059",
+        "reg_setup_ns": "14.516",
+        "registers": 434,
+        "setup_ns": "14.516",
+        "tool": "2019.1",
+        "variant": "context4"
+      },
+      "tile8": {
+        "bram_tiles": 0,
+        "dsps": 0,
+        "hold_ns": "-0.165",
+        "luts": 470,
+        "part": "xcvu440-flga2892-1-c",
+        "period_ns": "20.000",
+        "reg_hold_ns": "0.059",
+        "reg_setup_ns": "13.995",
+        "registers": 434,
+        "setup_ns": "13.995",
+        "tool": "2019.1",
+        "variant": "context8"
+      },
+      "delta": {
+        "luts": 10,
+        "registers": 0,
+        "bram_tiles": 0,
+        "dsps": 0
+      }
+    }
+  },
+  "physical_measurement": "pending station"
+}

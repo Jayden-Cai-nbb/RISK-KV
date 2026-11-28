@@ -15,6 +15,21 @@ ABI=0x52563231
 SCHEMA="rkv-v2-board-kit-1"
 
 
+def work_signature(commands):
+    """Hash logical tokens, emissions and ownership events independently of tile grouping."""
+    events=[]
+    for c in commands:
+        ctx=(c["call"],c["slot"],c["gen"])
+        if c["op"]=="compute":
+            phase="decode" if c.get("decode") else "prefill"
+            events.extend((*ctx,phase,c["position"]+i) for i in range(c["count"]))
+            if c.get("emit"):
+                events.append((*ctx,"emit",c["position"]+c["count"],c["output_id"],c["logits_sha256"],c["valid_kv_sha256"]))
+        else:
+            events.append((*ctx,c["op"],c["position"],c["count"],c.get("peer_gen",0),c.get("status",0)))
+    return hashlib.sha256(json.dumps(events,separators=(",",":")).encode("ascii")).hexdigest()
+
+
 def reference():
     evidence=ROOT/"evidence/v2"
     inputs=evidence/"w1-runtime";ablation=evidence/"w1-restore-ablation"
@@ -66,7 +81,11 @@ def emit(a):
 
 
 def verify(out):
-    m=read(out/"manifest.json");rom,trace,spec,prior=reference()
+    m=read(out/"manifest.json")
+    if m["schema"]=="rkv-v2-wide-board-kit-1":
+        from board_wide_kit import verify_expanded
+        return verify_expanded(out)
+    rom,trace,spec,prior=reference()
     names={"firmware.hex","workload.jsonl","expected.json","ddr-le.bin","MODEL-LICENSE"}
     check(m["schema"]==SCHEMA and m["abi"]==ABI and set(m["files"])==names and
           all(sha(out/n)==h for n,h in m["files"].items()),"Changed board payload")
@@ -92,7 +111,11 @@ def verify(out):
 
 def restore(a):
     """Restore the simulator byte order, original native programs and board ROM entirely offline."""
-    kit=a.kit.resolve();verify(kit);out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    kit=a.kit.resolve();out=a.output.resolve()
+    if read(kit/"manifest.json")["schema"]=="rkv-v2-wide-board-kit-1":
+        from board_wide_kit import restore_runtime
+        return restore_runtime(kit,out)
+    verify(kit);out.mkdir(parents=True,exist_ok=False)
     fixture=out/"fixture";fw=out/"firmware";runtime=out/"runtime"
     for d in (fixture,fw,runtime,fixture/"programs"):d.mkdir()
     with ZipFile(ROOT/"evidence/v2/w1-runtime/raw.zip") as z:

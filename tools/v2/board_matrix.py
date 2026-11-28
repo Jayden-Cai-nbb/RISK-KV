@@ -9,17 +9,18 @@ from board_kit import verify
 from common import ROOT,read,save,sha
 from w1_rtl import check
 
-CASES=(("numeric","auto"),("cancel","auto"),("perf","flat"),("perf","auto"))
+RESTORE=(("numeric","auto",4),("cancel","auto",4),("perf","flat",4),("perf","auto",4))
+PREFILL=(("numeric","auto",4),("numeric","auto",8),("cancel","auto",8),("perf","auto",4),("perf","auto",8))
 
 
-def plan(base,out):
+def plan(base,out,study="restore"):
     rows=[]
-    for i,(case,policy) in enumerate(CASES):
-        name=case+"-"+policy;work=out/name;profile=dict(base)
+    for i,(case,policy,width) in enumerate({"restore":RESTORE,"prefill":PREFILL}[study]):
+        name=case+"-"+(policy if study=="restore" else str(width));work=out/name;profile=dict(base)
         profile["session_output"]=str(work/"session")
         if i:
             profile.update(state_path=str(work/"state.json"),cold_start_receipt=str(work/"incarnation.json"))
-        rows.append(dict(name=name,case=case,policy=policy,work=work,profile=profile))
+        rows.append(dict(name=name,case=case,policy=policy,tile_rows=width,work=work,profile=profile))
     return rows
 
 
@@ -44,8 +45,8 @@ def execute(a,out,base,info):
 
 
 def sequence(a,out,base,info,invoke):
-    previous=None
-    for row in plan(base,out):
+    previous=None;perf=[]
+    for row in plan(base,out,getattr(a,"study","restore")):
         work=row["work"];work.mkdir();cfg=row["profile"];file=work/"station.json";save(file,cfg)
         if previous is not None:
             journal=Path(previous["state_path"])
@@ -53,11 +54,12 @@ def sequence(a,out,base,info,invoke):
                 "--previous-state",journal,"--previous-state-sha256",sha(journal),"--previous-ltx",previous["ltx"],
                 "--reason","Independent W1 "+row["name"],"--output",work/"cold")
         invoke(work,"accept","tools/v2/board_accept.py","run","--platform",file,"--kit",a.kit.resolve(),"--case",row["case"],
-                   "--policy",row["policy"],"--clock-window",a.clock_window,"--timeout",a.timeout,"--output",work/"result")
+                   "--policy",row["policy"],"--tile-rows",row["tile_rows"],"--clock-window",a.clock_window,"--timeout",a.timeout,"--output",work/"result")
         observed=read(work/"result/summary.json")
         check(observed["status"]=="passed" and observed["incarnation"] not in info["incarnations"],"Reused physical incarnation")
         info["incarnations"].append(observed["incarnation"]);previous=cfg
-    pair=compare(out/"perf-flat/result",out/"perf-auto/result");save(out/"paired.json",pair)
+        if row["case"]=="perf":perf.append(work/"result")
+    pair=compare(*perf);save(out/"paired.json",pair)
     info.update(status="passed",pair=pair)
 
 
@@ -65,6 +67,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("action",choices=("plan","run"))
     for n in ("kit","platform","output"):p.add_argument("--"+n,type=Path,required=True)
     p.add_argument("--qualification",type=Path,help="Final-bit DDR qualification summary, required when running")
+    p.add_argument("--study",choices=("restore","prefill"),default="restore")
     p.add_argument("--clock-window",type=float,default=2.0);p.add_argument("--timeout",type=float,default=7200)
     a=p.parse_args()
     if a.action=="run" and not a.qualification:p.error("Run requires the actual station DDR qualification")
@@ -72,8 +75,11 @@ def main():
     sys.path.insert(0,str(ROOT/"tools/m1"))
     from board_binding import load_profile
     base=load_profile(a.platform);check(base.get("design")=="rkv-v2-board","Wrong station profile")
-    verify(a.kit);out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
-    info=dict(status="planned",kit_sha256=sha(a.kit/"manifest.json"),cases=[dict(case=c,policy=k) for c,k in CASES],
+    verify(a.kit);out=a.output.resolve()
+    check(a.study=="restore" or read(a.kit/"manifest.json").get("max_prefill_rows")==8,"Prefill study requires the joint 4/8 payload")
+    out.mkdir(parents=True,exist_ok=False)
+    info=dict(status="planned",study=a.study,kit_sha256=sha(a.kit/"manifest.json"),
+              cases=[{k:r[k] for k in ("name","case","policy","tile_rows")} for r in plan(base,out,a.study)],
               stages=[],incarnations=[],hardware_actions=[])
     save(out/"summary.json",info)
     if a.action=="plan":print(info["cases"]);return

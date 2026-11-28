@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_v2_board_service;
+module tb_v2_board_service #(parameter int unsigned MAX_ROWS=4);
     import rkv_m1_layout_pkg::*;
     bit clk,clk_f;
     initial forever begin #5 clk_f=0;#5 begin clk=~clk;clk_f=1;end end
@@ -13,7 +13,7 @@ module tb_v2_board_service;
     logic [1:0][15:0] n_wdone,actual_done,frozen_done;
     bit freeze=0;
     assign n_wdone=freeze ? frozen_done : actual_done;
-    rkv_v2_board_service #(.FIRMWARE("")) dut(.*);
+    rkv_v2_board_service #(.FIRMWARE(""),.MAX_ROWS(MAX_ROWS)) dut(.*);
     otpu_native_mem #(.WORDS(CFG_DRAM_BYTES/4),.CHASH(1),.PHYS(0)) backing(
         .clk,.rst(cold_reset),.run_rst(dut.engine.core.npu_reset),.n_cvalid,.n_cready,.n_cwe,.n_caddr,
         .n_wvalid,.n_wready,.n_wdata,.n_wmask,.n_rvalid,.n_rdata,.n_wdone(actual_done),.dump(1'b0));
@@ -47,10 +47,12 @@ module tb_v2_board_service;
         end
     end
     initial begin
-        int fd,geo[9],d0,d1,scratch,v,mode,restore_tag;
-        string directory;
+        int fd,geo[9],d0,d1,scratch,v,mode,restore_tag,width;
+        string directory,snapdir;
         if(!$value$plusargs("dir=%s",directory) || !$value$plusargs("board_case=%d",mode) ||
            !$value$plusargs("cancel_tag=%d",restore_tag)) $fatal(1,"board inputs");
+        width=4;void'($value$plusargs("tile_rows=%d",width));
+        if(!(width==4 || (width==8 && MAX_ROWS>=8)))$fatal(1,"invalid board tile");
         fd=$fopen({directory,"/geometry.txt"},"r");
         for(int i=0;i<9;i++) if($fscanf(fd,"%h",geo[i])!=1) $fatal(1,"geometry");
         if($fscanf(fd,"%d %d",d0,d1)!=2) $fatal(1,"tool release");$fclose(fd);
@@ -58,12 +60,29 @@ module tb_v2_board_service;
         mb(0,0,0,0,v);if(v!=32'h52563231 || !boot_waiting || !host_write_grant) $fatal(1,"wrong board ABI");
         mb(2,1,1,1,v);
         for(int i=0;i<6;i++) put(12+i,geo[i]);
-        put(10,d0);put(11,d1);put(1,mode==2 ? 12 : 8);
+        put(10,d0);put(11,d1);put(1,(mode==2 ? 12 : 8)|(width==8 ? 16 : 0));
         if(mode==2) begin put(4,restore_tag);put(5,1);put(6,1);put(7,1);put(8,1);end
         host_idle=0;put(2,1);boot_hold=0;host_accept_now=1;host_idle=1;
+        if(mode==3) mb(1,1,(width==8 ? 8 : 24),1,scratch);
         repeat(15) begin @(negedge clk);if(dut.executing || host_write_grant) $fatal(1,"unretired host accepted");end
         host_accept_now=0;
-        if(mode==1) begin
+        if(mode==3)begin
+            if(!$value$plusargs("snapshot_dir=%s",snapdir))$fatal(1,"missing prefix check directory");
+            for(int completed=0;completed<8;completed+=width)begin
+                do @(posedge clk);while(!(dut.ack_take && dut.owner_op==1));
+                if(dut.mm_count!=width)$fatal(1,"wrong descriptor width");
+            end
+            @(negedge clk);
+            if(seen!=1+8/width || seen!=acks || dut.cq_slot!=0 || dut.generations[0]!=1 || dut.committed[0]!=8 ||
+               dut.writes!=dut.retired || epoch!=1)$fatal(1,"wrong board firmware row binding");
+            for(int s=0;s<2;s++)begin
+                fd=$fopen($sformatf("%s/slot-%0d.bin",snapdir,s),"wb");if(!fd)$fatal(1,"tile KV snapshot");
+                for(int l=0;l<28;l++)for(int w=0;w<geo[8]/4;w++)
+                    $fwrite(fd,"%u",backing.rdw((geo[4]+l*geo[5]+s*geo[8])/4+w));
+                $fclose(fd);
+            end
+            $display("BOARD_TILE_PREFIX_PASS %0d %0d %0d %0d %0d %0d",width,seen,last_cq-first_tick,dut.reads,dut.writes,dut.retired);$finish;
+        end else if(mode==1) begin
             wait(dut.owned && dut.owner_op==1 && dut.writes>dut.retired);@(negedge clk);
             frozen_done=actual_done;freeze=1;host_reset_request=1;@(negedge clk);host_reset_request=0;
             wait(dut.cancel_pending);
@@ -93,7 +112,7 @@ module tb_v2_board_service;
                 end
             end
             wait(dut.pmu_valid);@(negedge clk);
-            if(test_code!=32'h600d0001 || seen!=acks || seen!=(mode==2 ? 76 : 72) || dut.token_count!=6 ||
+            if(test_code!=32'h600d0001 || seen!=acks || seen!=(width==8 ? 42 : 72)+(mode==2 ? 4 : 0) || dut.token_count!=6 ||
                dut.pmu_device_cycles!=last_cq-first_tick || dut.pmu_to_consume_cycles!=last_ack-first_tick ||
                (mode==2 && (dut.cancel_count!=1 || dut.cancel_debt==0))) $fatal(1,"incomplete board W1");
             for(int i=0;i<6;i++) begin mb(24+i,0,0,0,v);if(v!=(i[0] ? 151645 : 24)) $fatal(1,"wrong EOS");end

@@ -27,6 +27,38 @@ python3 -B tools/v2/board_sim.py run --case reset --build build/board-sim --runt
 
 数字顶层的上游、下游端口另由 `tools/v2/board_port_lint.py` 检查。输入是 Vivado 生成的 router、fabric、CDC 综合 Verilog，`--board-ip` 指向已导出参考时钟的 MIG 示例 `sources_1/ip`。该入口将厂商 IP 的真实端口声明与板顶层、板级服务、双通道 native、主机准入和 CDC 连接一起展开。本机 Vivado 2019.1 的诊断覆盖 9 个 IP、484 个端口；对应 IP 内部行为和最终布线由 2022.2 站点流程检查。构建时从冻结 M1 平台按源文件摘要生成私有副本，只在原 native 服务和 VIO 观测边界绑定 V2。[平台绑定](../../tools/v2/board_sources.py)
 
+### 四行与八行 prefill 的同位流候选
+
+将稳定包解压为 `base/`，增量包解压为同级的 `wide/`。按增量包的 `START.md` 从稳定源码离线克隆并快进到候选提交。联合镜像沿用原有模型及 118 个程序，在末端增加 30 个八行程序。64 KiB ROM 在 `0x8000` 和 `0x9000` 分别包含 72 项与 42 项部署表。ARM 前写邮箱字 1 的 bit 4 选择八行，固件启动时读取该选项。每次配对都使用同一份 ROM、DDR 镜像和候选位流。
+
+```bash
+python3 -S -B tools/v2/board_wide_kit.py apply --base ../base/payload --delta ../wide/overlay --output build/joint
+python3 -S -B tools/v2/board_matrix.py plan --study prefill --kit build/joint --platform configs/v2/vu440-station.json --output build/prefill-plan
+python3 -S -B tools/v2/board_station.py build --check-cdc --kit build/joint --vivado /opt/Xilinx/Vivado/2022.2/bin/vivado --output build/vu440-wide
+```
+
+站点完成下文的物理审核及候选位流 DDR 资格后，使用其绑定文件执行 `board_matrix.py run --study prefill`。五组依次为四行数值、八行数值、八行取消、四行性能、八行性能。每组独立装载初始镜像。两组性能均使用硬件自动恢复，分别执行 72 和 42 项。配对程序核对相同的逻辑 token 位置、输出、生命周期事件、49/14-token 命中和冷启动身份。普通、取消组各有 9 和 11 个数值检查点。位流和运行均使用联合包，并在对应的输出目录保留报告。
+
+```bash
+python3 -B tools/v2/board_matrix.py run --study prefill --platform "$STATION" --kit build/joint \
+  --qualification "$DDR_QUAL/summary.json" --output results/prefill-4-8
+```
+
+实验板桥在每个成功的 AXI B 响应后读回同一 64 B，匹配后才退休。驱动在 ARM 前和完成后采样独立桥计数，核对全部 native 写均获验证。`bridge.verification_read_bytes` 记录读回开销，设备主口读 beat 字节可由 native 读量加上这部分开销推得。该数覆盖设备主口，JTAG 主机装载、检查点读取和 DDR 芯片内部活动分别核算。[桥的写退休逻辑](../../platform/m1/rkv_m1_native_axi.sv) · [跨时钟实测](../../evidence/v2/vu440-preflight/cdc.json)
+
+离线复核同一份板级服务可运行下列命令。两条计划都从空槽处理前八个真实 token，比较两槽完整的 28 层 KV、设备事件和每笔写退休。恢复工具生成 `runtime/` 中的联合原生镜像、几何和 ROM。[联合镜像检查](../../tools/v2/board_wide_kit.py) · [板级配对验收](../../tools/v2/board_wide_report.py)
+
+上述八个 token 从首次 OPEN 到最后一个计算 CQ 实测为四行 9,438,690 拍、八行 8,551,094 拍。native 读量分别为 945,525,760 B 和 497,404,160 B，两组均写出 15,138,816 B，全部 236,544 笔写均已退休，两槽逐字节摘要相同。准入控制器在同一 VU440、20 ns 独立约束下分别使用 460/470 LUT、434/434 FF，各用 0 BRAM、0 DSP。寄存器间 setup 余量为 +14.516/+13.995 ns，hold 均为 +0.059 ns。零 I/O 延迟下的全局 hold 均为 −0.165 ns；板级时序按站点的完整约束审查。[配对事件与布线报告](../../evidence/v2/vu440-wide/summary.json)
+
+```bash
+python3 -S -B tools/v2/board_kit.py restore --kit build/joint --output build/wide-native
+python3 -B tools/v2/board_sim.py build --max-prefill-rows 8 --output build/wide-rtl
+for w in 4 8; do
+  python3 -B tools/v2/board_sim.py run --case prefix --tile-rows "$w" --kit build/joint \
+    --runtime build/wide-native/runtime --build build/wide-rtl --output "build/board-eight-$w"
+done
+```
+
 ## 站点构建
 
 在 Linux 实验站使用 Python 3.11 及以上和 Vivado 2022.2。固定基础设施为 Prodigy VU440、J11、64 位 DDR4 SODIMM、512 位 MIG AXI、2 GiB 逻辑窗口、48 MHz 输入和 50/100 MHz 核心/倍频时钟。原工程以 `xcvu440-flga2892-1-c` 实现，48 MHz MIG PFD、物理速度等级及模组次级时序沿用该实验平台的限定条件。站点绑定记录应填写实际器件、DIMM、参考时钟、JTAG 序列号及频率。[冻结平台实测记录](../../evidence/board-20261108/physical-review.md)

@@ -1,6 +1,6 @@
 // Cold reset covers the entire storage chain. A host reset takes over the
 // outstanding descriptor, drains it and scrubs both slots before a new boot.
-module rkv_v2_board_service #(parameter FIRMWARE="firmware.hex") (
+module rkv_v2_board_service #(parameter FIRMWARE="firmware.hex",parameter int unsigned MAX_ROWS=4) (
     input logic clk,clk_f,cold_reset,platform_error,boot_hold,host_reset_request,
     input logic host_idle,host_accept_now,host_valid,
     input logic [15:0] host_addr,
@@ -22,7 +22,7 @@ module rkv_v2_board_service #(parameter FIRMWARE="firmware.hex") (
 );
     typedef enum logic [2:0] {LOAD,ARMED,RUN,FINISHED,RECOVER,REBOOT} phase_t;
     phase_t phase;
-    logic [3:0] policy;
+    logic [4:0] policy;
     logic [5:0] configured;
     logic [31:0] geometry[6],tool_delay[2],tokens[6];
     logic [1:0] tool_ready;
@@ -69,7 +69,7 @@ module rkv_v2_board_service #(parameter FIRMWARE="firmware.hex") (
     wire workflow_end=fw_write && cpu_addr[3:2]==2;
     wire emit_token=fw_write && cpu_addr[3:2]==3;
     assign cpu_error=is_device ? mm_error : !(fw_read || fw_write);
-    assign cpu_read=is_device ? mm_read : {30'd0,tool_ready};
+    assign cpu_read=is_device ? mm_read : {23'd0,policy[4],6'd0,tool_ready};
     rkv_context_mmio registers(.clk,.cold_reset,.bus_valid(mm_valid),.bus_word(cpu_addr[6:2]),
         .bus_strb(cpu_strb),.bus_wdata(cpu_data),.bus_ready(mm_ready),.bus_error(mm_error),.bus_rdata(mm_read),
         .restore_mode,.layer_stride,.segment_valid,.segment_offset,.segment_shape,.segment_ready,
@@ -113,7 +113,7 @@ module rkv_v2_board_service #(parameter FIRMWARE="firmware.hex") (
     assign cancel_tag=(targeted || takeover_cancel) ? cq_tag : tag_base+mm_cancel_tag;
     assign cancel_gen=(targeted || takeover_cancel) ? cq_gen : gen_base[mm_cancel_slot]+mm_cancel_gen;
     assign cancel_slot=(targeted || takeover_cancel) ? cq_slot : mm_cancel_slot;
-    rkv_workflow_backend engine(.program_base(geometry[0]),.program_limit(geometry[1]),.logits_base(geometry[2]),
+    rkv_workflow_backend #(.MAX_ROWS(MAX_ROWS)) engine(.program_base(geometry[0]),.program_limit(geometry[1]),.logits_base(geometry[2]),
         .feedback_base(geometry[3]),.first_kv(geometry[4]),.generation(generations),.isolated(backend_fault),.*);
 
     assign isolated=backend_fault || platform_error || internal_fault;
@@ -136,7 +136,7 @@ module rkv_v2_board_service #(parameter FIRMWARE="firmware.hex") (
         host_error=host_addr[15:8]!=8'he0 || host_addr[1:0]!=0 || !(rd || wr);
         case(word_id)
             0: begin host_rdata=32'h52563231;host_error|=!rd;end
-            1: begin host_rdata={28'd0,policy};host_error|=wr && (!cfg_open || host_wdata>15 || host_wdata[1:0]==3);end
+            1: begin host_rdata={27'd0,policy};host_error|=wr && (!cfg_open || host_wdata>(MAX_ROWS>=8 ? 31 : 15) || host_wdata[1:0]==3);end
             2: begin host_rdata=epoch;host_error|=wr && (!cfg_open || !geometry_ok || host_wdata!=epoch);end
             3: begin host_rdata={30'd0,tool_ready};host_error|=wr && (!executing || policy[3] || host_wdata[31:2]!=epoch[29:0]);end
             4,5,6,7,8: begin
@@ -189,7 +189,7 @@ module rkv_v2_board_service #(parameter FIRMWARE="firmware.hex") (
             writes<=writes+64'($countones(n_cvalid & n_cready & n_cwe));
             retired<=retired+64'(done0)+64'(done1);
             if(host_store) case(word_id)
-                1: policy<=host_wdata[3:0];
+                1: policy<=host_wdata[4:0];
                 2: begin phase<=ARMED;tool_ready<=0;token_count<=0;test_done<=0;test_code<=0;end
                 3: tool_ready<=tool_ready | host_wdata[1:0];
                 4: target_tag<=host_wdata;5: target_gen<=host_wdata;6: target_slot<=host_wdata[0];

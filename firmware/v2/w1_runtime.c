@@ -16,7 +16,11 @@ typedef struct {
     uint32_t count, eos_a, eos_b, vocab;
     command commands[];
 } deployment;
+#ifdef RKV_DUAL_W1_PLAN
+static const deployment *plan;
+#else
 static const deployment *const plan=(const deployment *)0x8000u;
+#endif
 static const command open_slot[2]={{.identity=OPEN},{.identity=OPEN|4}};
 static const command scrub_slot[2]={{.identity=SCRUB},{.identity=SCRUB|4}};
 enum { AUTO_2D, FW_FLAT, FW_2D };
@@ -90,6 +94,9 @@ static uint32_t submit(const command *c, uint32_t tag, uint32_t gen, uint32_t pe
 int main(void) {
     uint32_t role=0, eos_mask=0, output_count=0;
     uint32_t tag=0, extra_gen[2]={0,0};
+#ifdef RKV_DUAL_W1_PLAN
+    plan=(const deployment *)((workflow[TOOLS]&256u) ? 0x9000u : 0x8000u);
+#endif
     restore_mode=device[RESTORE_MODE];
     layer_stride=device[LAYER_STRIDE];
     if(restore_mode>FW_2D) fail(14);

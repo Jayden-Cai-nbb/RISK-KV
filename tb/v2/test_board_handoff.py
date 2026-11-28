@@ -9,18 +9,61 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
-from board_accept import check_point, checkpoints, run,clock_estimate
-from board_kit import reference
+from board_accept import bridge_traffic,check_point,checkpoints,run,clock_estimate,compare,select_schedule
+from board_kit import reference,work_signature
 from board_preflight_report import verify
 from board_readback import verify_archived
 from board_service_report import verify as verify_service
+from board_wide_report import verify as verify_wide
 from board_matrix import plan,sequence
+from board_sources import stage_platform
 from common import read,save,sha
 sys.path.append(str(ROOT/"tools/m1"))
 from board_binding import load_profile,managed_predecessor,station_arguments
 
 
 class BoardHandoffTests(unittest.TestCase):
+    def test_same_board_rom_consumes_eight_real_tokens_in_both_modes(self):
+        result=verify_wide(ROOT/"evidence/v2/vu440-wide")
+        a,b=result["runs"].values()
+        self.assertEqual((a["commands"],b["commands"]),(3,2))
+        self.assertEqual(a["retired_writes"],b["retired_writes"])
+        self.assertLess(b["device_cycles"],a["device_cycles"])
+
+    def test_real_bridge_accounts_for_the_readback_before_each_write_retirement(self):
+        start=dict(epoch=1,snapshot_sequence=4,native_verified_writes=13)
+        end=dict(epoch=1,snapshot_sequence=7,native_verified_writes=16,atomic_snapshot=True,platform_error=False)
+        pmu=dict(write_beats=3,retired_writes=3,read_beats=2)
+        r=bridge_traffic(start,end,pmu)
+        self.assertEqual((r["verification_read_bytes"],r["derived_device_axi_read_beat_bytes"]),(192,320))
+        for change in ({"epoch":2},{"native_verified_writes":15},{"platform_error":True}):
+            with self.assertRaisesRegex(ValueError,"retirement"):bridge_traffic(start,end|change,pmu)
+
+    def test_wide_matrix_holds_policy_and_pairs_only_equal_logical_work(self):
+        _,_,spec,_=reference()
+        with self.assertRaisesRegex(ValueError,"tile"):select_schedule(spec,8)
+        original=spec["schedules"]["normal"];a,b=original[1:3]
+        merged=[original[0],a|{"count":a["count"]+b["count"]},*original[3:]]
+        self.assertEqual(work_signature(original),work_signature(merged))
+        self.assertNotEqual(work_signature(original),work_signature([*merged[:-1],merged[-1]|{"gen":100}]))
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);left=root/"a";right=root/"b";left.mkdir();right.mkdir()
+            rows=plan({},root,"prefill")
+            self.assertEqual([(r["case"],r["tile_rows"]) for r in rows],[("numeric",4),("numeric",8),("cancel",8),("perf",4),("perf",8)])
+            self.assertTrue(all(r["policy"]=="auto" for r in rows))
+            stage_platform(root/"base.v");stage_platform(root/"wide.v",8)
+            self.assertNotIn(".MAX_ROWS(8)",(root/"base.v").read_text())
+            self.assertEqual((root/"wide.v").read_text().count(".MAX_ROWS(8)"),1)
+            same=dict(status="passed",case="perf",policy="auto",work_sha256=work_signature(original),tokens=spec["tokens"],
+                      messages=[24,24],read_bytes=64,write_beat_bytes=64,target_serial="rack",core_hz=50000000,
+                      **{k:"paired" for k in ("bit_sha256","ltx_sha256","firmware_sha256","kit_sha256","experiment_id")})
+            save(left/"summary.json",same|dict(tile_rows=4,commands=72,incarnation="first",pmu=dict(device_cycles=110)))
+            candidate=same|dict(tile_rows=8,commands=42,incarnation="second",pmu=dict(device_cycles=100))
+            save(right/"summary.json",candidate);self.assertEqual(compare(left,right)["saved_cycles"],10)
+            for change in ({"policy":"flat"},{"work_sha256":"b"*64},{"commands":72},{"incarnation":"first"},{"firmware_sha256":"other"}):
+                save(right/"summary.json",candidate|change)
+                with self.assertRaises(ValueError):compare(left,right)
+
     def test_complete_board_firmware_and_cancelled_w1_retire_every_native_write(self):
         r=verify_service(ROOT/"evidence/v2/vu440-preflight")
         self.assertEqual((r["workflow"]["commands"],r["cancel"]["commands"]),(72,76))

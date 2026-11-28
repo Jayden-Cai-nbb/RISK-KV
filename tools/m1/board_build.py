@@ -22,7 +22,7 @@ def main():
     names.append('platform/m1/platform.f')
     if a.design=='v2':
         m=json.loads((a.firmware/'manifest.json').read_text(encoding='utf-8'))
-        if m.get('schema')!='rkv-v2-board-kit-1' or recorded.sha(a.firmware/'firmware.hex')!=m['files']['firmware.hex']:
+        if m.get('schema') not in ('rkv-v2-board-kit-1','rkv-v2-wide-board-kit-1') or recorded.sha(a.firmware/'firmware.hex')!=m['files']['firmware.hex']:
             raise ValueError('Supply the qualified V2 board kit with its deployed ROM')
         names+=['platform/v2/board.f',*(ROOT/'platform/v2/board.f').read_text().splitlines()]
     for n in names:
@@ -30,7 +30,7 @@ def main():
     if a.design=='v2':
         sys.path.insert(0,str(ROOT/'tools/v2'))
         from board_sources import PLATFORM,PORT,stage_platform
-        stage_platform(work/'sources'/PLATFORM)
+        stage_platform(work/'sources'/PLATFORM,m.get('max_prefill_rows',4))
         for src in (ROOT/PLATFORM,ROOT/PORT,ROOT/'tools/v2/board_sources.py'):
             dst=frozen/'v2-binding'/src.relative_to(ROOT);dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,dst)
     for n in ('rkv_m1_board_top.v','rkv_m1_board_memory.sv','rkv_m1_boot_mux.v','rkv_m1_jtag_mask.v','rkv_ddr_qualifier.v','rkv_ddr_first_guard.v','prepare_board.tcl','implement_board.tcl','board_constraints.tcl'):

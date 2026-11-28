@@ -35,7 +35,7 @@ def main():
         check(all((ROOT/f).is_file() and not f.startswith("tb/") for f in files),"Invalid production source list")
         report["rtl_sources"]={f:sha(ROOT/f) for f in files}
         report["rtl_sources"][PORT]=sha(ROOT/PORT)
-        stage_platform(out/"rkv_m1_platform.v")
+        stage_platform(out/"rkv_m1_platform.v",read(kit/"manifest.json").get("max_prefill_rows",4))
         report["bound_platform_sha256"]=sha(out/"rkv_m1_platform.v")
         stage(report,out,"pins","tools/m1/prodigy_pin_plan.py","--pins",ROOT/"platform/m1/prodigy/j11-pins.json",
               "--output",out/"pins")

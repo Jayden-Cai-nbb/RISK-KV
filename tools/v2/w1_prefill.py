@@ -153,7 +153,7 @@ def check_matrix_stream(commands,mapping,config_hash):
     total=mapping["allocated_bytes"]["matrix"]
     for c in commands:
         if c["op"] in ("prefill","decode"):
-            # At most four input rows, one MCOLS pass over the projections.
+            # Each admitted tile streams the projection matrices once.
             # The LM head executes only when the command emits a token.
             useful=total if c["token"] is not None else total-head
             check(128*c["mxu_matrix_chunks"]==useful and 64*c["matrix_read_beats"]>=useful,
@@ -196,14 +196,14 @@ def queue_receipt(directory,build,depth,z,label):
     add(z,"build/"+label+"/queues.txt",("\n".join(lines)+"\n").encode())
 
 
-def routed_pair(archive):
+def routed_pair(archive,variants=(("qd16","native16"),("qd32","native32"))):
     pair={}
     receipts=[]
-    for depth in (16,32):
-        path=f"ooc/qd{depth}/"
+    for label,variant in variants:
+        path=f"ooc/{label}/"
         info=json.loads(archive.read(path+"summary.json"))
         metrics=info["metrics"]
-        check(info["status"]=="routed" and info["variant"]==metrics["variant"]==f"native{depth}","Invalid routed variant")
+        check(info["status"]=="routed" and info["variant"]==metrics["variant"]==variant,"Invalid routed variant")
         for name,h in info["reports"].items():
             check(hashlib.sha256(archive.read(path+name)).hexdigest()==h,"Changed routed report")
         route=archive.read(path+"route.rpt").decode()
@@ -213,9 +213,10 @@ def routed_pair(archive):
             return int(match[1])
         check(nets("routable nets")==nets("fully routed nets")>0 and nets("nets with routing errors")==0,"Incomplete route")
         receipts.append((info["sources"],info.get("ram_frontend_sha256"),metrics["part"],metrics["tool"],metrics["period_ns"]))
-        pair[f"qd{depth}"]=metrics
+        pair[label]=metrics
     check(receipts[0]==receipts[1],"Different OOC sources, timing constraint or tool")
-    pair["delta"]={field:pair["qd32"][field]-pair["qd16"][field] for field in ("luts","registers","bram_tiles","dsps")}
+    a,b=(pair[label] for label,_ in variants)
+    pair["delta"]={field:b[field]-a[field] for field in ("luts","registers","bram_tiles","dsps")}
     return pair
 
 
