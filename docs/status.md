@@ -18,6 +18,8 @@ M3/B2 软件参考已用真正的物理页运行相同的 28 层 Attention，覆
 
 ## VU440 上板前交付
 
+板级服务的完整 W1 正常组已经完成 72 项命令，设备 JCT 为 332,415,723 core 周期。取消、清理与重试组完成 76 项，JCT 为 338,359,041 拍，两组均返回 `9`，全部 native 写均已退休。取消回归含检查点暂停。[两组设备事件和 PMU](../evidence/v2/vu440-preflight/service.json) · [跨站点包的固定身份](../evidence/v2/vu440-preflight/delivery.json)
+
 V2 服务已接入冻结平台的主机准入、native→AXI 和 CDC 边界。生成的板顶层通过 9 个厂商 IP、484 个端口的结构展开与 119 个封装引脚的静态核验。真实 PicoRV32 固件通过 16 个恢复端口场景。一次在途写热复位测试冻结通知 127 拍，完整旧槽清零后以运行代 2、槽代 2 成功重开。离线新克隆可以验证和还原 ROM、1,297,093,760 B DDR 镜像和 118 个原生程序。工具按站点绑定的完整 JTAG 序列号选择器件，支持已确认的空白器件、已有受管理整机和历史 DDR 诊断链。站点随后生成最终 STA、bit/ltx、DDR 资格与实物 W1 数据。[站点步骤](v2/vu440-handoff.md) · [上板前验收](../evidence/v2/vu440-preflight/summary.json) · [三相位 Xsim](../evidence/v2/vu440-preflight/cdc.json)
 
 ## W1 prefill 计算与权重通路

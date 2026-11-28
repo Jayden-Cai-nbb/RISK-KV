@@ -13,6 +13,7 @@ from board_accept import check_point, checkpoints, run,clock_estimate
 from board_kit import reference
 from board_preflight_report import verify
 from board_readback import verify_archived
+from board_service_report import verify as verify_service
 from board_matrix import plan,sequence
 from common import read,save,sha
 sys.path.append(str(ROOT/"tools/m1"))
@@ -20,6 +21,12 @@ from board_binding import load_profile,managed_predecessor,station_arguments
 
 
 class BoardHandoffTests(unittest.TestCase):
+    def test_complete_board_firmware_and_cancelled_w1_retire_every_native_write(self):
+        r=verify_service(ROOT/"evidence/v2/vu440-preflight")
+        self.assertEqual((r["workflow"]["commands"],r["cancel"]["commands"]),(72,76))
+        self.assertEqual(r["workflow"]["native_write_beat_bytes"],64*r["workflow"]["retired_writes"])
+        self.assertEqual(r["cancel"]["native_write_beat_bytes"],64*r["cancel"]["retired_writes"])
+
     def test_offsite_sequence_uses_the_completed_previous_journal_for_each_cold_start(self):
         with TemporaryDirectory() as folder:
             root=Path(folder);out=root/"matrix";out.mkdir()

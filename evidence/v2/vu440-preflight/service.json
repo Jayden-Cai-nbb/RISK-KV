@@ -1,0 +1,44 @@
+{
+  "status": "passed",
+  "scope": "production board service on native simulator; cancel uses readback pauses",
+  "runs": {
+    "workflow": {
+      "commands": 72,
+      "device_cycles": 332415723,
+      "with_tools_cycles": 332540788,
+      "native_read_bytes": 32625827328,
+      "native_write_beat_bytes": 518309376,
+      "retired_writes": 8098584,
+      "firmware_checked_tokens": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ]
+    },
+    "cancel": {
+      "commands": 76,
+      "device_cycles": 338359041,
+      "with_tools_cycles": 338484106,
+      "native_read_bytes": 32625833600,
+      "native_write_beat_bytes": 548593280,
+      "retired_writes": 8571770,
+      "firmware_checked_tokens": [
+        24,
+        151645,
+        24,
+        151645,
+        24,
+        151645
+      ]
+    },
+    "reset": {
+      "reopened_epoch": 2,
+      "reopened_generation": 2,
+      "cancelled_outstanding_writes": 1
+    }
+  },
+  "raw_sha256": "6488f62cbeb03455303af616c0c23b025ee4194d32635109df4dd9ae7b3db87b"
+}

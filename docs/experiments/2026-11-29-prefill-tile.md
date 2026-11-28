@@ -21,3 +21,25 @@ for arm in tile4 tile8; do
 done
 python3 -S -B tools/v2/tile_report.py verify --evidence evidence/v2/prefill-tile
 ```
+
+### 完整 W1 配对的复现
+
+保留同一 49/14-token 命中、两槽、四列 MXU 和 QD16。将 30 对相邻且均不输出 logits 的四行命令合并，保留原解码、消息写入和末段 logits 命令。30 个宽程序与既有程序共同安装到一份不可变镜像，四行、八行两种调度都在同一份可接受八行的 RTL 上测量。两者共享代码段，部署表分别含 72 和 42 项。所有模型任务合计执行 115,101,671,424 次 INT8 MAC。
+
+```bash
+OPENBLAS_NUM_THREADS=1 python3 -B tools/v2/w1_tile.py --fixture build/w1-input --output build/w1-wide-input
+python3 -B tools/v2/w1_tile.py --fixture build/w1-input --check-existing build/w1-wide-input --output build/w1-wide-compiler
+python3 -B tools/v2/w1_rtl.py build --max-prefill-rows 8 --native-queue-depth 16 --output build/w1-wide-rtl
+for arm in tile4 tile8; do
+  python3 -B tools/v2/w1_rtl.py run --build build/w1-wide-rtl --fixture "build/w1-wide-input/$arm" \
+    --firmware build/w1-fw --mode restore --restore-path auto --weight-map build/prefill-regions/weights.txt \
+    --seed 7440 --stall 10 --output "build/w1-full-$arm"
+done
+python3 -S -B tools/v2/w1_tile_report.py collect --build build/w1-wide-rtl --fixture build/w1-wide-input \
+  --firmware build/w1-fw --regions build/prefill-regions --compiler build/w1-wide-compiler \
+  --tokenizer "$MODEL/tokenizer.json" --tile4 build/w1-full-tile4 --tile8 build/w1-full-tile8 --output build/w1-wide-evidence
+```
+
+扩大硬件上限后，旧形式监视器仍将合法的 `count=8` 当成错误。用同一实验上限分别参数化 DUT 和监视器后，通过 native、仲裁和退休安全的时间归纳、20 步生命周期检查及生命周期归纳。另存合法八行进入计算的可达见证、旧写退休后的跨代恢复见证和原始失败现场。[形式证据](../../evidence/v2/prefill-tile/wide-formal.zip)
+
+完整实测收尾前，按首个八-token 窗口冻结了两种外推：每次合并节省相同服务周期，以及每次合并达到相同相对收益。两种计算均扣除被合并命令间实际存在的 15,207 拍间隔，预测设备 JCT 分别为 305,863,131 和 305,496,064.77 拍。[冻结预测](../../evidence/v2/prefill-tile/full-w1-forecast.json)
