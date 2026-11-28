@@ -202,6 +202,7 @@ def main():
     report = commands.add_parser("collect", help="Audit full numerical/traffic receipts and compare matched W1 cases")
     for name in ("fixture","firmware","build","tokenizer","probe","matrix","output"):
         report.add_argument("--"+name,type=Path,required=True)
+    report.add_argument("--formal",type=Path,help="Include the maintenance service/flush induction receipt")
     report.add_argument("--plot",action="store_true")
     args = parser.parse_args()
     if args.action=="collect":

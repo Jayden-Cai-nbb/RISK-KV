@@ -11,11 +11,14 @@ def main():
     p.add_argument("--sv2v",required=True,type=Path)
     p.add_argument("--yosys",required=True,type=Path)
     p.add_argument("--output",required=True,type=Path)
+    p.add_argument("--maintenance",action="store_true",help="Prove the shared segment, response and flush barrier")
     a=p.parse_args()
     out=a.output.resolve()
     out.mkdir(parents=True,exist_ok=False)
     sources=[ROOT/"rtl/v2/rkv_context_control.sv",ROOT/"rtl/m1/rkv_m1_native_retirement.sv",ROOT/"rtl/m1/rkv_m1_memory_arbiter.sv",
              ROOT/"tb/v2/formal_w1_context.sv"]
+    if a.maintenance:
+        sources=[ROOT/"rtl/v2/rkv_kv_copy.sv",ROOT/"rtl/v2/rkv_context_maintenance.sv",ROOT/"tb/v2/formal_w1_restore.sv"]
     report=manifest([Path(__file__).resolve(),*sources])
     report.update(status="running",checks=[],sv2v_sha256=sha(a.sv2v),yosys_sha256=sha(a.yosys))
     try:
@@ -32,10 +35,16 @@ def main():
                ("formal_w1_context","retirement_safe","-seq 2 -tempinduct -maxsteps 8"),
                ("formal_w1_context","lifecycle_safe","-seq 20 -set-at 1 cold_reset 1"),
                ("formal_w1_context","inductive_lifecycle","-seq 2 -tempinduct -maxsteps 8")]
+        if a.maintenance:
+            specs=[("formal_w1_restore","service_retirement_safe","-seq 2 -tempinduct -maxsteps 8")]
         for top,property_name,options in specs:
             script=out/(property_name+".ys")
             taps=read_taps if top=="formal_w1_context" else ""
-            script.write_text(f"read_verilog model.v\nproc\n{taps}prep -top {top} -flatten\n"
+            prepare=f"proc\n{taps}prep -top {top} -flatten\n"
+            if a.maintenance:
+                prepare=(f"hierarchy -top {top}\nproc\nflatten\n"
+                         "connect -set monitor_parent dut.state\nconnect -set monitor_copy dut.copy.state\nopt\n")
+            script.write_text(f"read_verilog model.v\n{prepare}"
                               f"opt_clean\nsat -verify -set-init-zero {options} -prove {property_name} 1 "
                               f"-dump_vcd {property_name}-counterexample.vcd\n",encoding="ascii")
             log=out/(property_name+".log")
@@ -49,6 +58,9 @@ def main():
             report["checks"].append(dict(property=property_name,method="temporal induction" if induct else "bounded 20",
                                          script_sha256=sha(script),log_sha256=sha(log)))
             save(out/"summary.json",report)
+        if a.maintenance:
+            report.update(status="passed",model_sha256=sha(out/"model.v"))
+            return
         cover=out/"recovery.ys"
         cover.write_text("read_verilog model.v\nproc\n"+read_taps+"prep -top formal_w1_context -flatten\n"
                          "sat -set-init-zero -seq 24 -set-at 1 cold_reset 1 -set-at 24 recovery_reachable 1 "

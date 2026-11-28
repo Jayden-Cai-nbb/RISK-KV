@@ -26,10 +26,14 @@ python3 -B tools/v2/w1_fixture.py --model "$MODEL" --output build/w1-input
 python3 -B tools/v2/w1_rtl.py firmware --toolchain "$RV32_TOOLCHAIN" --output build/w1-fw
 python3 -B tools/v2/w1_rtl.py build --jobs 8 --threads 1 --output build/w1-sim
 python3 -B tools/v2/w1_ablation.py probe --fixture build/w1-input --firmware build/w1-fw --output build/w1-port
+python3 -B tools/v2/w1_formal.py --maintenance --sv2v "$SV2V" --yosys "$YOSYS" --output build/w1-fence
 python3 -B tools/v2/w1_ablation.py run --build build/w1-sim --fixture build/w1-input --firmware build/w1-fw \
   --seeds 7440 7441 7442 --stall 10 --jobs 3 --output build/w1-matrix
 python3 -B tools/v2/w1_ablation.py collect --build build/w1-sim --fixture build/w1-input --firmware build/w1-fw \
-  --tokenizer "$MODEL/tokenizer.json" --probe build/w1-port --matrix build/w1-matrix --plot --output build/w1-collected
+  --tokenizer "$MODEL/tokenizer.json" --probe build/w1-port --formal build/w1-fence \
+  --matrix build/w1-matrix --plot --output build/w1-collected
 ```
 
 16 个端口用例运行同一 CPU 和固件，只在局部测试中替代 NPU 完成与存储响应。它们覆盖 1、14、49、256、257、512 个有效 token，错误偏移和长度在接触内存前返回失败。取消测试将已接受的写响应扣住 64 拍，验证等待、清理、重新申领和成功重试。完整 W1 的性能数据单独从执行 28 层原生模型的连续运行采集。
+
+对实际维护器及复制器所做的时间归纳也已通过。独立观察器在接受服务请求时记录一笔在途责任，直到响应握手才清除。三种模式下，有在途责任时都不能开始下一操作、发出失效请求或发布完成。成功维护完成必须经过本次操作的失效应答。该证明允许任意背压与返回延迟，底层 native 写退休由复用的 M1 仲裁及退休模块保证。

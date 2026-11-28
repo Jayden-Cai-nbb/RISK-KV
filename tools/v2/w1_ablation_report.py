@@ -36,7 +36,7 @@ def costs(info, raw, commands, layout, path):
         check(all(row[k]==counts[k] for k in ("native_read_beats","native_write_beats")),
               "Native counters differ from the CQ retirement scoreboard")
         cycles = row["available"]-row["accepted"]
-        row.update(cpu_cost(cycles,counts), traffic_digest=v[-1])
+        row.update(cpu_cost(cycles,counts), traffic_digest=f"0x{v[-1]:016x}")
         if row["op"]=="restore":
             gold = expected_traffic(layout,row["slot"],row["count"],path)
             for key, value in gold.items():
@@ -139,6 +139,7 @@ def collect(args, paths):
     signature=None
     common_prefix={}
     rom=None
+    fence_proof=None
     with ZipFile(out/"raw.zip","x",compression=ZIP_DEFLATED) as z:
         built=receipt(z,"rtl",args.build)
         fixture=receipt(z,"fixture",args.fixture)
@@ -154,6 +155,21 @@ def collect(args, paths):
             check(digest==previous_rtl[source] and (source not in proven or digest==proven[source]),
                   "Changed retirement, data or timing contract: "+source)
             shared_contract[source]=digest
+        if args.formal:
+            proof=receipt(z,"formal",args.formal)
+            check(all(proof["sources"][name]==built["rtl_sources"][name] for name in
+                      ("rtl/v2/rkv_kv_copy.sv","rtl/v2/rkv_context_maintenance.sv")),
+                  "Maintenance proof differs from measured RTL")
+            check(len(proof["checks"])==1 and proof["checks"][0]["property"]=="service_retirement_safe" and
+                  proof["checks"][0]["method"]=="temporal induction","Wrong maintenance barrier proof")
+            property_=proof["checks"][0]
+            for name,digest in (("model.v",proof["model_sha256"]),
+                                ("service_retirement_safe.ys",property_["script_sha256"]),
+                                ("service_retirement_safe.log",property_["log_sha256"])):
+                file=args.formal/name
+                check(sha(file)==digest,"Changed maintenance proof "+name)
+                add(z,"formal/"+name,file.read_bytes())
+            fence_proof=sha(args.formal/"summary.json")
         for group,hashes in (("simulator",built["rtl_sources"]),("firmware",fw["firmware_sources"])):
             check(all(sha(ROOT/p)==h for p,h in hashes.items()),f"Current {group} sources differ from the measured files")
         add(z,"firmware/firmware.bin",(args.firmware/"firmware.bin").read_bytes())
@@ -164,6 +180,8 @@ def collect(args, paths):
         check(assets==normalize(original["inputs"]),"Changed model input, hit policy or program table")
         for name,h in assets.items():
             check(sha(args.fixture/name)==h,f"Changed deployment file {name}")
+        for digest in read(args.fixture/"arena.json")["addresses"]:
+            check(sha(args.fixture/"programs"/(digest+".bin"))==digest,"Changed W1 NPU program")
         layout=read(args.fixture/"layout.json")
         qualify_free_slots(args.fixture/"dram_0.bin",layout)
         check(sha(args.tokenizer)==fixture["model"]["files"]["tokenizer.json"],"Wrong tokenizer")
@@ -226,7 +244,7 @@ def collect(args, paths):
                 inputs=config["inputs"],firmware_sha256=fw["firmware_sha256"],deployed_hex_sha256=rom,
                 executable_sha256=built["executable_sha256"],trace_sha256=fixture["trace_sha256"],
                 packed_image_sha256=assets["dram_0.bin"],model=fixture["model"],
-                shared_contract_sources=shared_contract,
+                shared_contract_sources=shared_contract,maintenance_proof_sha256=fence_proof,
                 reference_w1_archive_sha256=sha(archive),probe_sha256=sha(args.probe/"summary.json"),
                 collector_sha256=sha(Path(__file__)),traffic_oracle_sha256=sha(ROOT/"tools/v2/w1_traffic.py"),
                 artifacts={n:sha(out/n) for n in ("commands.csv","paired.csv","raw.zip")})
