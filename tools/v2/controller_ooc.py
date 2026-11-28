@@ -10,8 +10,9 @@ from common import ROOT, manifest, save, sha
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("variant",choices=["dispatch","flat","strided","native16","native32"])
+    p.add_argument("variant",choices=["dispatch","flat","strided","native16","native32","page16","extent16"])
     p.add_argument("--vivado",default="vivado")
+    p.add_argument("--reader-source",type=Path,help="Exact saved reader revision for a matched OOC experiment")
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     exe=shutil.which(a.vivado)
@@ -19,11 +20,18 @@ def main():
         p.error("Vivado is not on PATH and --vivado did not resolve")
     script=ROOT/"platform/v2/controller_ooc.tcl"
     top="rkv_n0_dispatch" if a.variant=="dispatch" else "rkv_kv_copy"
+    if a.variant in ("page16","extent16"):
+        top="rkv_paged_reader"
     out=a.output.resolve()
     out.mkdir(parents=True,exist_ok=False)
     inputs=([ROOT/"vendor/openTPU/rtl/tech/generic/otpu_tech_ram.sv",ROOT/"vendor/openTPU/rtl/mem/otpu_native_dram.sv"]
             if a.variant.startswith("native") else [ROOT/f"rtl/v2/{top}.sv"])
     report=manifest([Path(__file__).resolve(),ROOT/"tools/v2/common.py",*inputs,script,ROOT/"platform/v2/core50.xdc"])
+    if a.reader_source:
+        if a.variant not in ("page16","extent16"):p.error("--reader-source applies to a page reader")
+        shutil.copyfile(a.reader_source,out/"reader-source.sv")
+        report["sources"]["rtl/v2/rkv_paged_reader.sv"]=sha(out/"reader-source.sv")
+        report["staged_reader_sha256"]=sha(out/"reader-source.sv")
     cmd=[exe,"-mode","batch","-nojournal","-nolog","-source",str(script),"-tclargs",a.variant]
     report.update(status="running",variant=a.variant,vivado_command=cmd,scope="standalone out-of-context routing; zero external I/O delays")
     save(out/"summary.json",report)

@@ -1,5 +1,5 @@
 # Standalone controller placement and routing. Run in a new output directory.
-if {$argc != 1} {error "expected dispatch, flat, strided, native16 or native32"}
+if {$argc != 1} {error "expected a V2 controller or reader variant"}
 set variant [lindex $argv 0]
 set root [file normalize [file join [file dirname [info script]] ../..]]
 set part xcvu440-flga2892-1-c
@@ -9,6 +9,8 @@ switch -- $variant {
     dispatch {set top rkv_n0_dispatch}
     flat     {set top rkv_kv_copy; lappend args -generic ENABLE_2D=0}
     strided  {set top rkv_kv_copy; lappend args -generic ENABLE_2D=1}
+    page16   {set top rkv_paged_reader; lappend args -generic EXTENTS=0}
+    extent16 {set top rkv_paged_reader; lappend args -generic EXTENTS=1}
     native16 - native32 {
         set top otpu_native_dram
         set depth [string range $variant 6 end]
@@ -28,6 +30,8 @@ if {$top eq "otpu_native_dram"} {
     }
     read_verilog -sv $ram
     read_verilog -sv [file join $root vendor openTPU rtl mem otpu_native_dram.sv]
+} elseif {$top eq "rkv_paged_reader" && [file exists reader-source.sv]} {
+    read_verilog -sv [file normalize reader-source.sv]
 } else {
     read_verilog -sv [file join $root rtl v2 ${top}.sv]
 }
