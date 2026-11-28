@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_w1_runtime;
+module tb_w1_runtime #(parameter int unsigned MAX_ROWS=4);
     import rkv_m1_layout_pkg::*;
     bit clk,clk_f;
     initial forever begin #5 clk_f=0; #5 begin clk=~clk;clk_f=1;end end
@@ -21,7 +21,7 @@ module tb_w1_runtime;
     assign n_wdone=hold_retirement ? frozen_wdone : actual_wdone;
     logic workflow_start,workflow_finish,pmu_valid;
     logic [63:0] pmu_device_cycles,pmu_with_tools_cycles,pmu_to_consume_cycles,pmu_firmware_cycles;
-    rkv_workflow_backend dut(.workflow_begin(workflow_start),.workflow_end(workflow_finish),.*);
+    rkv_workflow_backend #(.MAX_ROWS(MAX_ROWS)) dut(.workflow_begin(workflow_start),.workflow_end(workflow_finish),.*);
     otpu_native_mem #(.WORDS(CFG_DRAM_BYTES/4),.CHASH(1),.PHYS(0)) backing(
         .clk,.rst(cold_reset),.run_rst(dut.core.npu_reset),.n_cvalid,.n_cready,.n_cwe,.n_caddr,
         .n_wvalid,.n_wready,.n_wdata,.n_wmask,.n_rvalid,.n_rdata,.n_wdone(actual_wdone),.dump(1'b0));

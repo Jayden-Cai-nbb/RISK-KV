@@ -1,6 +1,6 @@
 // A single shared executor pins its source and destination until the operation is consumed.
 // Ordinary CPU reset does not reset this owner or the native retirement counters.
-module rkv_context_control #(parameter int unsigned CAP=512) (
+module rkv_context_control #(parameter int unsigned CAP=512,MAX_ROWS=4) (
     input logic clk,cold_reset,drained,fabric_fault,
     input logic cmd_valid,cmd_slot,cmd_emit,
     input logic [1:0] cmd_op,
@@ -42,7 +42,7 @@ module rkv_context_control #(parameter int unsigned CAP=512) (
             OPEN: legal &= slot_state[cmd_slot]==FREE && generation[cmd_slot]!=32'hffffffff &&
                            cmd_gen==generation[cmd_slot]+1 && cmd_pos==0 && cmd_count==0;
             EXEC: legal &= slot_state[cmd_slot]==LIVE && cmd_gen==generation[cmd_slot] &&
-                           cmd_pos==committed[cmd_slot] && cmd_count>0 && cmd_count<=4 &&
+                           cmd_pos==committed[cmd_slot] && cmd_count>0 && cmd_count<=MAX_ROWS &&
                            {1'b0,cmd_pos}+{1'b0,cmd_count}<=CAP;
             RESTORE: legal &= slot_state[cmd_slot]==LIVE && cmd_gen==generation[cmd_slot] &&
                               cmd_pos==0 && committed[cmd_slot]==0 && cmd_count>0 &&
