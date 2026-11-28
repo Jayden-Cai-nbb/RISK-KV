@@ -8,6 +8,8 @@
 
 ## 0. 执行摘要与研究边界
 
+M8 的八行 prefill 已在完整 W1 取得 L2 配对。种子 7440、QD16、相同前缀命中及写退休下，设备 JCT 减少 7.99%，实际 native 读量减少 41.21%。两组的 115,101,671,424 次 INT8 MAC、六份 logits 和九个 KV 检查点一致。M9 的站点候选用同一 ROM 选择行宽，实际 AXI 桥已验证取消写和最后清理写的读回退休。远端还需记录实物资源、最终时序、实测时钟和同位流 JCT。[完整 W1](docs/experiments/2026-11-29-prefill-tile.md) · [站点交付](docs/v2/vu440-handoff.md)
+
 B3 现以同一解释器执行两个冷启动应用、变量长度的工具和下游消息、真实 EOS 与基于输出分歧的追加审查。M5 的逐扇区实测把分页容量收益和转置 V 的带宽代价分别量化。M7/M8 比较相同工作量的请求调度、行合批和宽 prefill。独立留出包含两个 GSM8K 工作流的核级 RTL 与既有 N0 组合，完整冷图的资源扫描仍属预测。[冷图验收](docs/experiments/2026-11-29-cold-dag.md) · [页读端](docs/experiments/2026-11-29-paged-reader.md) · [独立留出](docs/experiments/2026-11-29-resource-model.md)
 
 M8 已有四个真实 Worker 在同一 NPU 上跨工作流合批的 RTL 阶段对照。M3/B2 的分页参考能够直接从共享物理帧执行原生 Attention，包含部分页 COW 和迟到写退休。后续通用 B3 应以相同的任务释放时刻、实际消息、算术、数值和安全条件分别比较逐槽与合批，并给出从首个工具事件到下游应用完成的计时。[计算候选](docs/experiments/2026-11-29-four-worker-batch.md) · [分页参考](docs/experiments/2026-11-29-paged-attention.md)

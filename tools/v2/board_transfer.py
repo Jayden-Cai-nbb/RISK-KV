@@ -1,6 +1,7 @@
 """Package a pinned Git branch and its verified VU440 payload for an offline station."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import shlex
@@ -35,13 +36,22 @@ def main():
         if base:
             from board_wide_kit import verify_delta
             from board_wide_report import verify as verify_board_pair
+            from w1_tile_report import verify as verify_full_w1
             delta=a.wide_delta.resolve();overlay=verify_delta(kit,delta)
             evidence=ROOT/"evidence/v2/vu440-wide"
             paired=verify_board_pair(evidence)
             with ZipFile(evidence/"raw.zip") as proof:
-                check(proof.read("wide-plan.json")== (delta/"wide-plan.json").read_bytes() and
+                check(proof.read("wide-plan.json")==(delta/"wide-plan.json").read_bytes() and
                       paired["deployed_hex_sha256"]==overlay["files"]["firmware.hex"] and
                       paired["native_image_sha256"]==overlay["native_image_sha256"],"Overlay differs from the tested board service")
+            full=ROOT/"evidence/v2/w1-prefill-wide"
+            verify_full_w1(full)
+            with ZipFile(full/"raw.zip") as proof:
+                plan=read(delta/"wide-plan.json")
+                check(json.loads(proof.read("fixture/tile8/commands.json"))==plan["capture"] and
+                      json.loads(proof.read("union/arena.json"))==plan["arena"] and
+                      read(full/"summary.json")["shared_image_sha256"]==overlay["native_image_sha256"],
+                      "The station supplement does not deploy the complete measured W1")
             subprocess.run([*git,"merge-base","--is-ancestor",base["source_commit"],revision],check=True)
             check(revision!=base["source_commit"] and a.branch==base["branch"],"Expected newer code on the release branch")
             exclusions=["^"+base["source_commit"]]
@@ -79,6 +89,8 @@ git -C RISK-Agent-wide bundle verify ../wide/source.bundle
 git -C RISK-Agent-wide fetch ../wide/source.bundle refs/heads/{a.branch}
 git -C RISK-Agent-wide merge --ff-only FETCH_HEAD
 cd RISK-Agent-wide
+python3 -S -B tools/v2/board_wide_report.py verify-bridge --evidence evidence/v2/vu440-wide
+python3 -S -B tools/v2/w1_tile_report.py verify --evidence evidence/v2/w1-prefill-wide
 python3 -S -B tools/v2/board_wide_kit.py apply --base ../base/payload --delta ../wide/overlay --output build/joint
 python3 -S -B tools/v2/board_station.py preflight --kit build/joint --vivado /opt/Xilinx/Vivado/2022.2/bin/vivado --output build/preflight
 python3 -S -B tools/v2/board_matrix.py plan --study prefill --kit build/joint --platform configs/v2/vu440-station.json --output build/prefill-plan
@@ -105,7 +117,8 @@ python3 -S -B tools/v2/board_matrix.py plan --study prefill --kit build/joint --
     result=dict(status="verified",archive=bundle.name,bytes=bundle.stat().st_size,sha256=sha(bundle),source_commit=revision,
                 branch=a.branch,kit_sha256=sha(kit/"manifest.json"),payload=payload)
     if base:result.update(base_source_commit=base["source_commit"],base_archive_sha256=base["sha256"],
-        overlay_sha256=sha(delta/"manifest.json"),expanded_native_sha256=overlay["native_image_sha256"])
+        overlay_sha256=sha(delta/"manifest.json"),expanded_native_sha256=overlay["native_image_sha256"],
+        full_w1_summary_sha256=sha(full/"summary.json"),board_pair_sha256=sha(evidence/"summary.json"))
     save(out/"receipt.json",result);print(result)
 
 

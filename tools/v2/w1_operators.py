@@ -102,11 +102,13 @@ def profile(folder,detail=None):
                         detail.writerow([c["run"],c["tag"],stage,layer,op,one["mm_instructions"],one["int8_macs"],
                                          one["mxu_advances"],one["streamed_operand_bytes"]])
             check(observed["int8_macs"]==int(c["issued_int8_macs"]) and observed["mxu_advances"]==int(c["mxu_advances"]) and
-                  observed["weight_payload"]==128*int(c["mxu_matrix_chunks"]),"Operator accounting differs from the executed tile")
+                  observed["weight_payload"]==128*int(c["mxu_matrix_chunks"]) and
+                  observed["streamed_operand_bytes"]-observed["weight_payload"]==128*int(c["mxu_other_chunks"]),
+                  "Operator accounting differs from the executed tile")
     def arithmetic(run):
         return {(stage,op):(v["int8_macs"],v["mxu_advances"]) for (arm,stage,op),v in total.items() if arm==run}
     check(arithmetic("tile4")==arithmetic("tile8") and bool(arithmetic("tile4")),"Paired per-operator arithmetic changed")
-    return dict(scope="issued INT8 MM operands; per-tile sums checked against RTL MXU advances and weight chunks",
+    return dict(scope="issued INT8 MM operands; per-tile sums checked against RTL MXU advances, weight and KV chunks",
                 w1_summary_sha256=sha(folder/"summary.json"),rows=[dict(run=r,stage=s,operator=op,**counts)
                 for (r,s,op),counts in sorted(total.items())])
 

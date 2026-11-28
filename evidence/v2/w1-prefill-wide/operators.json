@@ -1,0 +1,366 @@
+{
+  "scope": "issued INT8 MM operands; per-tile sums checked against RTL MXU advances, weight and KV chunks",
+  "w1_summary_sha256": "08a52272c31645a22f7c15f3525a60dd4775668cc9247b82b230eef13c359382",
+  "rows": [
+    {
+      "run": "tile4",
+      "stage": "decode",
+      "operator": "down",
+      "mm_instructions": 672,
+      "int8_macs": 264241152,
+      "mxu_advances": 2064384,
+      "streamed_operand_bytes": 264241152
+    },
+    {
+      "run": "tile4",
+      "stage": "decode",
+      "operator": "gate",
+      "mm_instructions": 672,
+      "int8_macs": 264241152,
+      "mxu_advances": 2064384,
+      "streamed_operand_bytes": 264241152
+    },
+    {
+      "run": "tile4",
+      "stage": "decode",
+      "operator": "k",
+      "mm_instructions": 84,
+      "int8_macs": 88080384,
+      "mxu_advances": 688128,
+      "streamed_operand_bytes": 88080384
+    },
+    {
+      "run": "tile4",
+      "stage": "decode",
+      "operator": "lm_head",
+      "mm_instructions": 57,
+      "int8_macs": 466747392,
+      "mxu_advances": 3646464,
+      "streamed_operand_bytes": 466747392
+    },
+    {
+      "run": "tile4",
+      "stage": "decode",
+      "operator": "o",
+      "mm_instructions": 84,
+      "int8_macs": 176160768,
+      "mxu_advances": 1376256,
+      "streamed_operand_bytes": 176160768
+    },
+    {
+      "run": "tile4",
+      "stage": "decode",
+      "operator": "pv",
+      "mm_instructions": 672,
+      "int8_macs": 22020096,
+      "mxu_advances": 86016,
+      "streamed_operand_bytes": 11010048
+    },
+    {
+      "run": "tile4",
+      "stage": "decode",
+      "operator": "q",
+      "mm_instructions": 84,
+      "int8_macs": 176160768,
+      "mxu_advances": 1376256,
+      "streamed_operand_bytes": 176160768
+    },
+    {
+      "run": "tile4",
+      "stage": "decode",
+      "operator": "qk",
+      "mm_instructions": 672,
+      "int8_macs": 18120704,
+      "mxu_advances": 70784,
+      "streamed_operand_bytes": 9060352
+    },
+    {
+      "run": "tile4",
+      "stage": "decode",
+      "operator": "up",
+      "mm_instructions": 672,
+      "int8_macs": 264241152,
+      "mxu_advances": 2064384,
+      "streamed_operand_bytes": 264241152
+    },
+    {
+      "run": "tile4",
+      "stage": "decode",
+      "operator": "v",
+      "mm_instructions": 84,
+      "int8_macs": 88080384,
+      "mxu_advances": 688128,
+      "streamed_operand_bytes": 88080384
+    },
+    {
+      "run": "tile4",
+      "stage": "prefill",
+      "operator": "down",
+      "mm_instructions": 14112,
+      "int8_macs": 22020096000,
+      "mxu_advances": 43352064,
+      "streamed_operand_bytes": 5549064192
+    },
+    {
+      "run": "tile4",
+      "stage": "prefill",
+      "operator": "gate",
+      "mm_instructions": 14112,
+      "int8_macs": 22020096000,
+      "mxu_advances": 43352064,
+      "streamed_operand_bytes": 5549064192
+    },
+    {
+      "run": "tile4",
+      "stage": "prefill",
+      "operator": "k",
+      "mm_instructions": 1764,
+      "int8_macs": 7340032000,
+      "mxu_advances": 14450688,
+      "streamed_operand_bytes": 1849688064
+    },
+    {
+      "run": "tile4",
+      "stage": "prefill",
+      "operator": "lm_head",
+      "mm_instructions": 57,
+      "int8_macs": 466747392,
+      "mxu_advances": 3646464,
+      "streamed_operand_bytes": 466747392
+    },
+    {
+      "run": "tile4",
+      "stage": "prefill",
+      "operator": "o",
+      "mm_instructions": 1764,
+      "int8_macs": 14680064000,
+      "mxu_advances": 28901376,
+      "streamed_operand_bytes": 3699376128
+    },
+    {
+      "run": "tile4",
+      "stage": "prefill",
+      "operator": "pv",
+      "mm_instructions": 56000,
+      "int8_macs": 1835008000,
+      "mxu_advances": 7168000,
+      "streamed_operand_bytes": 917504000
+    },
+    {
+      "run": "tile4",
+      "stage": "prefill",
+      "operator": "q",
+      "mm_instructions": 1764,
+      "int8_macs": 14680064000,
+      "mxu_advances": 28901376,
+      "streamed_operand_bytes": 3699376128
+    },
+    {
+      "run": "tile4",
+      "stage": "prefill",
+      "operator": "qk",
+      "mm_instructions": 56000,
+      "int8_macs": 871342080,
+      "mxu_advances": 3403680,
+      "streamed_operand_bytes": 435671040
+    },
+    {
+      "run": "tile4",
+      "stage": "prefill",
+      "operator": "up",
+      "mm_instructions": 14112,
+      "int8_macs": 22020096000,
+      "mxu_advances": 43352064,
+      "streamed_operand_bytes": 5549064192
+    },
+    {
+      "run": "tile4",
+      "stage": "prefill",
+      "operator": "v",
+      "mm_instructions": 1764,
+      "int8_macs": 7340032000,
+      "mxu_advances": 14450688,
+      "streamed_operand_bytes": 1849688064
+    },
+    {
+      "run": "tile8",
+      "stage": "decode",
+      "operator": "down",
+      "mm_instructions": 672,
+      "int8_macs": 264241152,
+      "mxu_advances": 2064384,
+      "streamed_operand_bytes": 264241152
+    },
+    {
+      "run": "tile8",
+      "stage": "decode",
+      "operator": "gate",
+      "mm_instructions": 672,
+      "int8_macs": 264241152,
+      "mxu_advances": 2064384,
+      "streamed_operand_bytes": 264241152
+    },
+    {
+      "run": "tile8",
+      "stage": "decode",
+      "operator": "k",
+      "mm_instructions": 84,
+      "int8_macs": 88080384,
+      "mxu_advances": 688128,
+      "streamed_operand_bytes": 88080384
+    },
+    {
+      "run": "tile8",
+      "stage": "decode",
+      "operator": "lm_head",
+      "mm_instructions": 57,
+      "int8_macs": 466747392,
+      "mxu_advances": 3646464,
+      "streamed_operand_bytes": 466747392
+    },
+    {
+      "run": "tile8",
+      "stage": "decode",
+      "operator": "o",
+      "mm_instructions": 84,
+      "int8_macs": 176160768,
+      "mxu_advances": 1376256,
+      "streamed_operand_bytes": 176160768
+    },
+    {
+      "run": "tile8",
+      "stage": "decode",
+      "operator": "pv",
+      "mm_instructions": 672,
+      "int8_macs": 22020096,
+      "mxu_advances": 86016,
+      "streamed_operand_bytes": 11010048
+    },
+    {
+      "run": "tile8",
+      "stage": "decode",
+      "operator": "q",
+      "mm_instructions": 84,
+      "int8_macs": 176160768,
+      "mxu_advances": 1376256,
+      "streamed_operand_bytes": 176160768
+    },
+    {
+      "run": "tile8",
+      "stage": "decode",
+      "operator": "qk",
+      "mm_instructions": 672,
+      "int8_macs": 18120704,
+      "mxu_advances": 70784,
+      "streamed_operand_bytes": 9060352
+    },
+    {
+      "run": "tile8",
+      "stage": "decode",
+      "operator": "up",
+      "mm_instructions": 672,
+      "int8_macs": 264241152,
+      "mxu_advances": 2064384,
+      "streamed_operand_bytes": 264241152
+    },
+    {
+      "run": "tile8",
+      "stage": "decode",
+      "operator": "v",
+      "mm_instructions": 84,
+      "int8_macs": 88080384,
+      "mxu_advances": 688128,
+      "streamed_operand_bytes": 88080384
+    },
+    {
+      "run": "tile8",
+      "stage": "prefill",
+      "operator": "down",
+      "mm_instructions": 7392,
+      "int8_macs": 22020096000,
+      "mxu_advances": 43352064,
+      "streamed_operand_bytes": 2906652672
+    },
+    {
+      "run": "tile8",
+      "stage": "prefill",
+      "operator": "gate",
+      "mm_instructions": 7392,
+      "int8_macs": 22020096000,
+      "mxu_advances": 43352064,
+      "streamed_operand_bytes": 2906652672
+    },
+    {
+      "run": "tile8",
+      "stage": "prefill",
+      "operator": "k",
+      "mm_instructions": 924,
+      "int8_macs": 7340032000,
+      "mxu_advances": 14450688,
+      "streamed_operand_bytes": 968884224
+    },
+    {
+      "run": "tile8",
+      "stage": "prefill",
+      "operator": "lm_head",
+      "mm_instructions": 57,
+      "int8_macs": 466747392,
+      "mxu_advances": 3646464,
+      "streamed_operand_bytes": 466747392
+    },
+    {
+      "run": "tile8",
+      "stage": "prefill",
+      "operator": "o",
+      "mm_instructions": 924,
+      "int8_macs": 14680064000,
+      "mxu_advances": 28901376,
+      "streamed_operand_bytes": 1937768448
+    },
+    {
+      "run": "tile8",
+      "stage": "prefill",
+      "operator": "pv",
+      "mm_instructions": 56000,
+      "int8_macs": 1835008000,
+      "mxu_advances": 7168000,
+      "streamed_operand_bytes": 917504000
+    },
+    {
+      "run": "tile8",
+      "stage": "prefill",
+      "operator": "q",
+      "mm_instructions": 924,
+      "int8_macs": 14680064000,
+      "mxu_advances": 28901376,
+      "streamed_operand_bytes": 1937768448
+    },
+    {
+      "run": "tile8",
+      "stage": "prefill",
+      "operator": "qk",
+      "mm_instructions": 56000,
+      "int8_macs": 871342080,
+      "mxu_advances": 3403680,
+      "streamed_operand_bytes": 435671040
+    },
+    {
+      "run": "tile8",
+      "stage": "prefill",
+      "operator": "up",
+      "mm_instructions": 7392,
+      "int8_macs": 22020096000,
+      "mxu_advances": 43352064,
+      "streamed_operand_bytes": 2906652672
+    },
+    {
+      "run": "tile8",
+      "stage": "prefill",
+      "operator": "v",
+      "mm_instructions": 924,
+      "int8_macs": 7340032000,
+      "mxu_advances": 14450688,
+      "streamed_operand_bytes": 968884224
+    }
+  ]
+}

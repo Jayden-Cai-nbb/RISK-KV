@@ -7,9 +7,18 @@ sys.path.insert(0,str(ROOT/"tools/v2"))
 from agent_batch_evidence import verify
 from paged_report import verify as verify_pages,verify_factorial
 from tile_report import verify as verify_tiles,verify_width_proof
+from w1_tile_report import verify as verify_full_w1
+from w1_operators import profile as operator_profile
+from common import read
 
 
 class FourWorkerBatchTests(unittest.TestCase):
+    def test_complete_w1_tile_pair_matches_all_emissions_and_operator_work(self):
+        directory=ROOT/"evidence/v2/w1-prefill-wide"
+        result=verify_full_w1(directory)
+        self.assertGreater(result["jct_saved_cycles"],0)
+        self.assertEqual(operator_profile(directory),read(directory/"operators.json"))
+
     def test_wide_prefill_has_identical_real_work_and_downstream_logits(self):
         result=verify_tiles(ROOT/"evidence/v2/prefill-tile")
         self.assertEqual(result["tile4"]["prefill_int8_macs"],result["tile8"]["prefill_int8_macs"])
