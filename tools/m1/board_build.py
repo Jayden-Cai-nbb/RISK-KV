@@ -7,6 +7,7 @@ import recorded
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--design',choices=('m1','v2'),default='m1')
     for n in ('ddr-example','ddr-input','clocked-work','firmware','vivado','output'):p.add_argument('--'+n,type=Path,required=True)
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     work=out/'work';work.mkdir();frozen=out/'frozen';frozen.mkdir()
@@ -18,8 +19,20 @@ def main():
     for p in a.ddr_input.resolve().iterdir():
         if p.is_file():shutil.copy2(p,work/p.name)
     names=[x for x in (ROOT/'platform/m1/platform.f').read_text().splitlines() if x and not x.startswith('#')]
-    for n in names+['platform/m1/platform.f']:
+    names.append('platform/m1/platform.f')
+    if a.design=='v2':
+        m=json.loads((a.firmware/'manifest.json').read_text(encoding='utf-8'))
+        if m.get('schema')!='rkv-v2-board-kit-1' or recorded.sha(a.firmware/'firmware.hex')!=m['files']['firmware.hex']:
+            raise ValueError('Supply the qualified V2 board kit with its deployed ROM')
+        names+=['platform/v2/board.f',*(ROOT/'platform/v2/board.f').read_text().splitlines()]
+    for n in names:
         dst=work/'sources'/n;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(ROOT/n,dst)
+    if a.design=='v2':
+        sys.path.insert(0,str(ROOT/'tools/v2'))
+        from board_sources import PLATFORM,PORT,stage_platform
+        stage_platform(work/'sources'/PLATFORM)
+        for src in (ROOT/PLATFORM,ROOT/PORT,ROOT/'tools/v2/board_sources.py'):
+            dst=frozen/'v2-binding'/src.relative_to(ROOT);dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,dst)
     for n in ('rkv_m1_board_top.v','rkv_m1_board_memory.sv','rkv_m1_boot_mux.v','rkv_m1_jtag_mask.v','rkv_ddr_qualifier.v','rkv_ddr_first_guard.v','prepare_board.tcl','implement_board.tcl','board_constraints.tcl'):
         shutil.copy2(ROOT/'platform/m1/prodigy'/n,work/n)
     shutil.copy2(ROOT/'tools/m1/patch_board_clock_export.py',work/'patch_board_clock_export.py')
@@ -38,6 +51,9 @@ def main():
     summary=dict(status='running',validation_profile='experimental_m1',vendor_supported=False,
                  unsupported_reasons=['MIG_PFD_48MHZ','MODULE_TIMINGS_UNCONFIRMED','PHYSICAL_SPEED_GRADE_UNCONFIRMED'],
                  part='xcvu440-flga2892-1-c',actual_speed_grade='unconfirmed',hardware_actions=[],board_acceptance_passed=False,stages=[])
+    if a.design=='v2':
+        summary.update(design='rkv-v2-board',deployed_hex_sha256=m['files']['firmware.hex'],
+                       kit_manifest_sha256=recorded.sha(a.firmware/'manifest.json'))
     recorded.ROOT=work
     def run(name,cmd,limit):
         summary['current_stage']=name;recorded.save(out/'summary.json',summary)

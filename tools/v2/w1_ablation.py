@@ -40,7 +40,7 @@ def qualify(args):
     out.mkdir(parents=True, exist_ok=False)
     sources = [ROOT / name for name in ("vendor/picorv32/picorv32.v", "rtl/v2/rkv_kv_copy.sv",
                "rtl/v2/rkv_context_control.sv", "rtl/v2/rkv_context_maintenance.sv", "rtl/v2/rkv_context_mmio.sv",
-               "tb/v2/w1_rv32.sv", "tb/v2/w1_restore_monitor.sv", "tb/v2/tb_w1_restore_port.sv")]
+               "rtl/v2/rkv_v2_rv32.sv","tb/v2/w1_rv32.sv", "tb/v2/w1_restore_monitor.sv", "tb/v2/tb_w1_restore_port.sv")]
     fw = read(args.firmware / "summary.json")
     check(fw["status"]=="passed" and sha(args.firmware/"firmware.bin")==fw["firmware_sha256"] and
           sha(args.firmware/"firmware.hex")==fw["hex_sha256"], "Unverified firmware")

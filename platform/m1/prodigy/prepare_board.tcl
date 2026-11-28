@@ -109,6 +109,12 @@ foreach name [split [read $fh] "\n"] {
     add_files sources/$name
 }
 close $fh
+if {[file exists sources/platform/v2/board.f]} {
+    set fh [open sources/platform/v2/board.f r]
+    foreach name [split [string trim [read $fh]] "\n"] {add_files sources/$name}
+    close $fh
+    set_property verilog_define {RKV_V2_BOARD} [current_fileset]
+}
 add_files [list rkv_m1_boot_mux.v rkv_m1_jtag_mask.v]
 add_files firmware.hex
 set_property FILE_TYPE {Memory Initialization Files} [get_files firmware.hex]

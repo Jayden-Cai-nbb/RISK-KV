@@ -75,7 +75,7 @@ module tb_w1_runtime;
         .request_write(dut.req_write),.request_addr(dut.req_addr),.request_mask(dut.req_mask),
         .source_read(dut.req_addr>=dut.maintenance.source && dut.req_addr<dut.maintenance.source+layer_bytes),
         .flush_complete(dut.flush_req && dut.flush_ack),.data_take(n_wvalid & n_wready),.data_mask(n_wmask),
-        .instructions(processor.cpu.count_instr),.retired_reads(backing.n_rd[0]+backing.n_rd[1]),
+        .instructions(processor.instructions),.retired_reads(backing.n_rd[0]+backing.n_rd[1]),
         .retired_writes(backing.n_wr[0]+backing.n_wr[1]));
 
     function automatic bit writable(input int unsigned addr);
