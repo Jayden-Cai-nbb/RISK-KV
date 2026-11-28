@@ -1750,6 +1750,8 @@ def _attention_rows(x, lw, c, s_, rows, spec, block: int, gated: bool = False,
     k = ol.dot(xs, lw.wk)                       # [R, nkv_loc*d]
     v = ol.dot(xs, lw.wv)
     q = None if kv_only else ol.dot(xs, lw.wq)  # [R, nq_loc*d]
+    if not gated and R > ol.mxu_columns():
+        del xs  # All three projections have consumed the normalized activation.
     qn = None if kv_only else _load_opt(lw.qn)
     kn = _load_opt(lw.kn)
     c, s_ = _rope_gate(lw, c, s_)
@@ -1776,10 +1778,13 @@ def _attention_rows(x, lw, c, s_, rows, spec, block: int, gated: bool = False,
         return None
     # queries as [R * nq, dk]: (row r, KV head j) is the G contiguous rows r*nq + j*G ...
     dk = -(-d // ol.block_size()) * ol.block_size()
-    Q = ol.zeros([R * nq, dk]) if dk > d else ol.empty([R * nq, d])
+    if R > ol.mxu_columns():
+        q_rows = [(ol.zeros([nq, dk]) if dk > d else ol.empty([nq, d])) for _ in range(R)]
+    else:
+        Q = ol.zeros([R * nq, dk]) if dk > d else ol.empty([R * nq, d])
     for r in range(R):                          # a row's heads at once, as _attention's
         _rope_padded(_norm_heads(q[r:r + 1, :].reshape(nq, d), qn, eps), c[r], s_[r],
-                     out=Q[r * nq:(r + 1) * nq, :])
+                     out=q_rows[r] if R > ol.mxu_columns() else Q[r * nq:(r + 1) * nq, :])
     del q
     mc = min(G, ol.mxu_columns())
     ent = [(r, j, g0, min(G, g0 + mc)) for r in range(R) for j in range(nh)
@@ -1796,17 +1801,26 @@ def _attention_rows(x, lw, c, s_, rows, spec, block: int, gated: bool = False,
         p = rows[r][1]
         return p.bucket if isinstance(p, RunPos) else p + 1
 
-    _attend_heads([Q[r * nq + j * G + g0:r * nq + j * G + g1, :] for r, j, g0, g1 in ent],
+    queries = ([q_rows[r][j * G + g0:j * G + g1, :] for r, j, g0, g1 in ent] if R > ol.mxu_columns()
+               else [Q[r * nq + j * G + g0:r * nq + j * G + g1, :] for r, j, g0, g1 in ent])
+    _attend_heads(queries,
                   [lw.kvs[0 if run else rows[r][0]] for r, *_ in ent],
                   [heads[j] for _, j, _, _ in ent], [seq(r) for r, *_ in ent], block,
                   scale, depth=ATTN_DEPTH, emit=emit)
-    del Q
+    del queries
+    if R > ol.mxu_columns():
+        del q_rows
+    else:
+        del Q
     if gated:                                   # after the heads: o * sigmoid(gate), rounded
         for h0 in range(0, nq, mc):             # as _attention's (acc / l) * sg; mc heads at
             cols = slice(h0 * d, min(nq, h0 + mc) * d)      # a time (TMEM)
             o[:, cols].set(o[:, cols] * sigmoid(ol.dot(xs, lw.wgate[cols, :])))
     o_all = ol.all_gather(o)                    # [R, n_q*d]
     y = ol.all_gather(ol.dot(o_all, lw.wo))     # [R, H]
+    if R > ol.mxu_columns():
+        y.b.vop(I.V_ADD, y, x, y)
+        return y
     return x + y
 
 
