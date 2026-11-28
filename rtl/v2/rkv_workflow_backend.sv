@@ -1,5 +1,5 @@
 // Unified compute, resident restoration and reclaim on one physical adapter.
-module rkv_workflow_backend (
+module rkv_workflow_backend #(parameter int unsigned MAX_ROWS=4) (
     input logic clk,clk_f,cold_reset,platform_error,workflow_begin,workflow_end,
     output logic pmu_valid,
     output logic [63:0] pmu_device_cycles,pmu_with_tools_cycles,pmu_to_consume_cycles,pmu_firmware_cycles,
@@ -38,7 +38,7 @@ module rkv_workflow_backend (
     logic [127:0] req_mask;
     wire fabric_fault=core_fault || maint_fault || platform_error;
     rkv_workflow_pmu pmu(.command_accept(cmd_valid && cmd_ready),.*);
-    rkv_context_control control(.*);
+    rkv_context_control #(.MAX_ROWS(MAX_ROWS)) control(.*);
     rkv_context_maintenance maintenance(.start_valid(maint_valid),.start_ready(maint_ready),.start_slot(work_slot),
         .start_length(work_count),.start_scrub(work_scrub),.done_valid(maint_done),.done_ready(maint_ack),
         .failed(maint_failed),.isolated(maint_fault),.fabric_error(core_fault || platform_error),.*);

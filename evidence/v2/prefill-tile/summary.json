@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "scope": "L2 first eight W1 input tokens, common ninth-token numerical witness",
+  "runs": {
+    "tile4": {
+      "prefill_service_cycles": 9434807,
+      "prefill_first_to_last_cq": 9434811,
+      "cycles_with_witness": 14978602,
+      "prefill_read_bytes": 945525760,
+      "prefill_write_bytes": 15138816,
+      "prefill_weight_payload": 880803840,
+      "prefill_int8_macs": 3584000000,
+      "token": 902
+    },
+    "tile8": {
+      "prefill_service_cycles": 8550217,
+      "prefill_first_to_last_cq": 8550217,
+      "cycles_with_witness": 14094941,
+      "prefill_read_bytes": 497404160,
+      "prefill_write_bytes": 15138816,
+      "prefill_weight_payload": 440401920,
+      "prefill_int8_macs": 3584000000,
+      "token": 902
+    }
+  },
+  "raw_sha256": "dcb3ec6ef2a1f76f329600ffb79af90d3b5378e1f976770da34a6761c3dbbd17"
+}

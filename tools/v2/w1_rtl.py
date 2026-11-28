@@ -40,6 +40,9 @@ def sources():
 def build(args,out,report):
     flags=["-CFLAGS","-O3 -march=native"]
     report["native_queue_depth"]=args.native_queue_depth
+    report["max_prefill_rows"]=args.max_prefill_rows
+    if args.max_prefill_rows!=4:
+        flags.append("-GMAX_ROWS="+str(args.max_prefill_rows))
     if args.native_queue_depth==32:
         flags.append("+define+RKV_W1_NATIVE_Q32")
     compile_sim(args,out,report,TOP,sources(),flags)
@@ -414,6 +417,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="action",required=True)
     b=sub.add_parser("build")
+    b.add_argument("--max-prefill-rows",type=int,choices=(4,8),default=4)
     b.add_argument("--native-queue-depth",type=int,choices=(16,32),default=16,
                    help="Physical entries per channel for the existing A/B native request queues")
     local=sub.add_parser("protocol")

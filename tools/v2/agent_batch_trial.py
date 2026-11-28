@@ -20,7 +20,8 @@ from common import MODEL, PROFILE, ROOT, manifest, read, save, sha
 from n0_rtl import merged_planes
 from w1_rtl import check, extent_bytes
 
-sys.path[:0]=[str(ROOT/"vendor/openTPU"),str(ROOT/"tools")]
+sys.path.insert(0,str(ROOT/"vendor/openTPU"))
+sys.path.append(str(ROOT/"tools"))
 os.environ.setdefault("OPENBLAS_NUM_THREADS","1")
 from opentpu import isa, quant
 from opentpu.isasim import Config

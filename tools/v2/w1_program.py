@@ -6,6 +6,7 @@ from npu_generating_pool import MirrorGreedy
 
 @ol.jit
 def w1_rows(model, rows, input_tokens, emit, slot, message_index):
+    model.compact_queries = len(rows) > ol.mxu_columns()
     if emit:
         last = len(rows) - 1
         sink = MirrorGreedy(model, last, qwen3.head_rows_chunk(1))
