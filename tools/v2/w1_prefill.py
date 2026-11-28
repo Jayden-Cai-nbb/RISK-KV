@@ -91,6 +91,16 @@ def events(data):
     return [(w[0],list(map(int,w[1:]))) for line in data.decode().splitlines() if (w:=line.split())]
 
 
+def reference_logits(archive,job):
+    # The compact archive can reference these bytes after the live collector
+    # has independently hashed every newly observed vector and checked argmax.
+    hashes={c["logits_sha256"] for c in job["commands"] if "token" in c}
+    for h in hashes:
+        data=archive.read(f"numeric/logits/{h}.f32le")
+        check(len(data)==151936*4 and hashlib.sha256(data).hexdigest()==h,"Invalid reference logits")
+    return hashes
+
+
 def unchanged_baseline(raw,original):
     for label in TIMELINE:
         check([v for k,v in raw if k==label]==[v for k,v in original if k==label],
@@ -180,6 +190,7 @@ def collect(args):
         original=events(ref.read("runs/7440-auto/events.log"))
         old_sources=json.loads(ref.read("rtl/summary.json"))["rtl_sources"]
         original_job=json.loads(ref.read("runs/7440-auto/summary.json"))
+        known_logits=reference_logits(ref,original_job)
     results={};rows=[];signatures=[];sources=[];conditions=[]
     gold={r["id"]:r for r in read(ROOT/"evidence/v2/first-round/measurements.json")["prefix_trial"]["cold"]}
     with ZipFile(out/"raw.zip","x",compression=ZIP_DEFLATED) as z:
@@ -204,7 +215,8 @@ def collect(args):
             options=[x for x in options if x!="+define+RKV_W1_NATIVE_Q32" and not x.endswith((".v",".sv",".cpp"))]
             timings=[x for x in info["simulation_command"][1:] if not x.startswith(("+dir=","+firmware=","+weight_map="))]
             conditions.append((built["verilator"],built["cxx"],options,timings))
-            data,commands=collect_run(SimpleNamespace(build=build_dir,fixture=args.fixture),z,run,fixture,fw,built,gold,tokens,run_id=label)
+            data,commands=collect_run(SimpleNamespace(build=build_dir,fixture=args.fixture),z,run,fixture,fw,built,gold,tokens,
+                                      run_id=label,reference_logits=known_logits)
             raw=log_events(run/"simulation.log")
             if label=="qd16":
                 unchanged_baseline(raw,original)
@@ -247,6 +259,7 @@ def verify(directory):
     with ZipFile(REFERENCE/"raw.zip") as old:
         original=events(old.read("runs/7440-auto/events.log"))
         old_job=json.loads(old.read("runs/7440-auto/summary.json"))
+        known_logits=reference_logits(old,old_job)
     with ZipFile(ROOT/"evidence/v2/w1-runtime/raw.zip") as old:
         calls=json.loads(old.read("fixture/restore/calls.json"))
         plan=json.loads(old.read("fixture/restore/commands.json"))
@@ -291,8 +304,7 @@ def verify(directory):
                       "consumed","native_read_beats","native_write_beats","token","program","logits_sha256","valid_kv_sha256"))
                       and c["generation"]==cmd["gen"],"CSV differs from archived command")
                 if c["token"] is not None:
-                    h=c["logits_sha256"]
-                    check(hashlib.sha256(z.read(f"numeric/logits/{h}.f32le")).hexdigest()==h,"Changed logits")
+                    check(c["logits_sha256"] in known_logits,"Changed logits")
                 commands.append(c)
             stages=summarize(raw,info,commands,z.read(f"runs/{label}/tmem.log").decode())
             check(stages==r["stages"] and len(commands)==72 and stages["prefill"]["commands"]==63 and

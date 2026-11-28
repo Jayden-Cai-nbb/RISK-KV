@@ -49,7 +49,7 @@ def workflow_timeline(raw, calls, issued, info):
     return roles
 
 
-def collect_run(a,z,run,fixture,fw,built,id_to_gold,token_text,*,run_id=None):
+def collect_run(a,z,run,fixture,fw,built,id_to_gold,token_text,*,run_id=None,reference_logits=()):
     info=read(run/"summary.json")
     name=run_id or ("cancel" if info["inject_cancel"] else info["mode"])
     info=receipt(z,"runs/"+name,run)
@@ -115,7 +115,7 @@ def collect_run(a,z,run,fixture,fw,built,id_to_gold,token_text,*,run_id=None):
                   reference["logits_sha256"][local] and m["valid_kv_sha256"]==reference["valid_kv_sha256"][local],
                   "Device greedy, full logits or effective KV differs from the independent cold reference")
             entry=f"numeric/logits/{m['logits_sha256']}.f32le"
-            if entry not in z.namelist():
+            if m["logits_sha256"] not in reference_logits and entry not in z.namelist():
                 add(z,entry,(run/"runtime"/f"logits-{tag}.bin").read_bytes())
         if c["status"]==0:
             if op=="open":
