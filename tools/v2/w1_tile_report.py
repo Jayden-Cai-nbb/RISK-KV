@@ -57,20 +57,25 @@ def forecast_error(measurement):
             measurement["stages"]["prefill"]["mxu_matrix_operand_bytes"])
 
 
-def matrix_work(code):
+def matrix_issues(code):
     words=list(struct.iter_unpack("<8I",code));loops=[i for i,w in enumerate(words) if w[0]&255==4]
     check(len(loops)==1 and words[-1][0]&255==1 and words[-1][0]>>24==0,"Unrecognized control flow")
     start=loops[0];inst=words[start];repeat=inst[2];end=start+inst[1]
     check(((inst[0]>>8)&15)==0 and repeat==28 and start<end<len(words)-1,"Register-dependent or malformed layer loop")
-    macs=adv=0
     for i,w in enumerate(words):
         op=w[0]&255
         check(op in (1,2,3,4,5,6,16,17,32,33,34,48,64),"Unsupported event-dependent kernel")
         if op!=32:continue
         n=w[4]&65535;k=(w[4]>>16)&255;m=(w[6]>>16)&255
         check(n and k and m and (w[0]>>28)&3==0,"Non-INT8 MM")
-        count=repeat if start<i<=end else 1
-        macs+=count*n*k*128*m;adv+=count*n*k*((m+3)//4)
+        yield w,repeat if start<i<=end else 1,n,k,m
+
+
+def matrix_work(code):
+    macs=adv=0
+    for _,count,n,k,m in matrix_issues(code):
+        macs+=count*n*k*128*m
+        adv+=count*n*k*((m+3)//4)
     return macs,adv
 
 
