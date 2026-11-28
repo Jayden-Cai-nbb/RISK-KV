@@ -21,7 +21,8 @@ TOP = "tb_n0_rtl"
 
 def rtl_sources():
     filelist = ROOT / "rtl/m1/files.f"
-    reused = {"rkv_m1_layout_pkg.sv", "rkv_m1_compute.sv", "rkv_m1_native_memory.sv", "rkv_m1_native_retirement.sv"}
+    reused = {"rkv_m1_layout_pkg.sv", "rkv_m1_compute.sv", "rkv_m1_native_memory.sv",
+              "rkv_m1_native_retirement.sv", "rkv_m1_memory_arbiter.sv"}
     files = [ROOT / line for line in filelist.read_text().splitlines()
              if line.startswith("vendor/openTPU/rtl/") or Path(line).name in reused]
     return files + [ROOT / name for name in ("rtl/v2/rkv_n0_dispatch.sv", "rtl/v2/rkv_n0_backend.sv",

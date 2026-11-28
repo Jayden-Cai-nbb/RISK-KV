@@ -13,7 +13,10 @@ module tb_n0_rtl;
     logic [1:0][511:0] n_wdata, n_rdata;
     logic [1:0][63:0] n_wmask;
     logic [1:0][15:0] n_wdone;
-    rkv_n0_backend dut (.*);
+    rkv_n0_backend dut (.service_valid(1'b0),.service_write(1'b0),.service_rsp_ready(1'b0),.flush_req(1'b0),
+                        .service_addr('0),.service_data('0),.service_mask('0),.service_ready(),.service_rsp_valid(),
+                        .service_rsp_error(),.service_rsp_data(),.flush_ack(),.drained(),.feedback_addr('0),
+                        .feedback_word(),.feedback_store(),.*);
     otpu_native_mem #(.WORDS(CFG_DRAM_BYTES/4), .CHASH(1), .PHYS(0)) backing (
         .clk, .rst(cold_reset), .run_rst(dut.npu_reset), .n_cvalid, .n_cready, .n_cwe, .n_caddr,
         .n_wvalid, .n_wready, .n_wdata, .n_wmask, .n_rvalid, .n_rdata, .n_wdone, .dump(1'b0)

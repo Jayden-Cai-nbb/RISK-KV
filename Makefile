@@ -12,6 +12,7 @@ v2-check:
 v2-rtl-quick:
 	@$(V2_PYTHON) -B tools/v2/n0_rtl.py protocol --output "$(V2_RTL_OUT)/dispatch"
 	@$(V2_PYTHON) -B tools/v2/kv_copy_rtl.py faults --output "$(V2_RTL_OUT)/copy"
+	@$(V2_PYTHON) -B tools/v2/w1_rtl.py protocol --output "$(V2_RTL_OUT)/context"
 verify:
 	@python3 tools/release/verify_snapshot.py
 quick:

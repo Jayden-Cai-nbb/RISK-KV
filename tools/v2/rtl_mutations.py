@@ -20,6 +20,13 @@ def main():
          "loaded && loader_addr == cmd_addr && loader_count == cmd_insns","loaded && loader_count == cmd_insns","wrong load"),
         ("one_extra_byte","rkv_kv_copy","tb_kv_copy_faults",
          "32'(lane)>=bytes_left","32'(lane)>bytes_left","trailing byte overwritten"),
+        ("premature_retirement","rkv_context_control","tb_context_control",
+         "wire barrier=quiet && quiet_q;","wire barrier=!fabric_fault && !isolated && !orphan;",
+         "reuse before write retirement"),
+        ("free_on_cancel","rkv_context_control","tb_context_control",
+         "else if(cq_status==2 || cq_status==3) slot_state[cq_slot]<=DIRTY;",
+         "else if(cq_status==2 || cq_status==3) slot_state[cq_slot]<=cq_status==3 ? FREE : DIRTY;",
+         "cancel failed to retain dirty owner"),
     ]
     report=manifest([Path(__file__).resolve(),ROOT/"tools/v2/n0_rtl.py",ROOT/"tools/v2/common.py"])
     report.update(status="running",cases=[])
