@@ -50,6 +50,24 @@ module tb_w1_runtime;
     logic started=0,previous_cq=0,inject_armed=0,freeze_seen=0;
     int unsigned saved_slot,saved_op,saved_pos,saved_count,saved_code,saved_insns,saved_logits;
     int accepted_count=0,ack_count=0,token_count=0,check_count=0;
+`define W1_SLICE dut.core.npu.compute
+`define W1_MXU dut.core.npu.compute.u_mxu
+    w1_prefill_monitor npu_profile(.clk,.resetn(!cold_reset),.accept(cmd_valid && cmd_ready),.cq_valid,.tag(cq_tag),
+        .npu_run(!`W1_SLICE.srst && !dut.core.halted),.mxu_more(`W1_MXU.more),.mxu_pop(`W1_SLICE.mxu_pop),
+        .chunk_ready(`W1_MXU.f_av && (`W1_MXU.ck!=0 || `W1_MXU.cg!=0 || 32'(`W1_MXU.f_count)>=32'(`W1_MXU.c_rch))),
+        .scale_ready(`W1_MXU.c_unit || (`W1_MXU.s_av && (`W1_MXU.ck!=0 || `W1_MXU.cg!=0 ||
+                     32'(`W1_MXU.s_count)>=32'(`W1_MXU.c_rch)))),
+        .row_credit(`W1_MXU.ck!=0 || 32'(`W1_MXU.rows_live)+32'(`W1_MXU.rows_p)<`W1_MXU.RF),
+        .issue_wait_b(`W1_MXU.want_iss && `W1_MXU.need_b && !`W1_SLICE.mxu_bgnt),
+        .issue_wait_a(`W1_MXU.want_iss && `W1_MXU.need_a && !`W1_SLICE.mxu_agnt),
+        .bq_full0(dut.core.memory.adapter.qb_n[0]>=dut.core.memory.adapter.QD),
+        .bq_full1(dut.core.memory.adapter.qb_n[1]>=dut.core.memory.adapter.QD),
+        .tmem_mxu_deny(`W1_SLICE.lose_mxu),.native_read(n_cvalid & n_cready & ~n_cwe),
+        .native_stall(n_cvalid & ~n_cready),
+        .beat0(26'(backing.lbeat(32'(n_caddr[0]),0))),.beat1(26'(backing.lbeat(32'(n_caddr[1]),1))),
+        .mxu_b_take(`W1_SLICE.mxu_breq && `W1_SLICE.mxu_bgnt),.mxu_b_beat(26'(`W1_SLICE.mxu_baddr>>4)));
+`undef W1_MXU
+`undef W1_SLICE
     w1_restore_monitor profile(.clk,.resetn(!cold_reset),.workflow_start,.workflow_finish,
         .accept(cmd_valid && cmd_ready),.op(cmd_op),.cq_valid,.cq_tag,.bus_valid,.bus_ready,.bus_word,
         .segment_valid,.segment_ready,.copy_accept(dut.maintenance.copy.cmd_valid && dut.maintenance.copy_ready),

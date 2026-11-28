@@ -96,7 +96,11 @@
 // order per port (the B tag with its data).
 module otpu_native_dram #(
   parameter int D = 128,
+`ifdef RKV_W1_NATIVE_Q32
+  parameter int QD = 32,                             // W1: one full scale-prefetch run of enqueue room
+`else
   parameter int QD = 16,                             // request queue depth per channel and port
+`endif
   parameter int WQD = 32,                            // SW (gathered beat) queue depth per channel
   parameter bit CHASH = 1'b1,                        // address map: see the top
   parameter int WGATHER = 4,                         // idle cycles before a gathered SW beat goes out

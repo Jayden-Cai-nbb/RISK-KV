@@ -22,6 +22,10 @@ PROFILE_FIELDS=("instructions","status_wait_cycles","segment_wait_cycles","other
                 "mmio_transfers","shape_writes","segment_submissions","copy_descriptors","vertical_descriptors",
                 "source_reads","destination_rmw_reads","copy_writes","strobed_write_bytes","fences",
                 "native_read_beats","native_write_beats","descriptor_idle_cycles")
+NPU_FIELDS=("run_cycles","mxu_demand","mxu_advances","mxu_chunk_wait","mxu_scale_wait","mxu_drain_wait",
+            "issue_b_wait","issue_a_wait","bq_full_wait","bq_asymmetric_wait","tmem_mxu_deny",
+            "native_stall_cycles","native_stall_channel_cycles","matrix_read_beats","scale_read_beats",
+            "static_read_beats","other_read_beats","mxu_matrix_chunks","mxu_other_chunks")
 
 
 def sources():
@@ -29,12 +33,16 @@ def sources():
     files.extend(ROOT/p for p in ("vendor/picorv32/picorv32.v","rtl/m1/rkv_m1_memory_arbiter.sv",
                  "rtl/v2/rkv_kv_copy.sv","rtl/v2/rkv_context_control.sv","rtl/v2/rkv_context_mmio.sv",
                  "rtl/v2/rkv_context_maintenance.sv","rtl/v2/rkv_workflow_pmu.sv","rtl/v2/rkv_workflow_backend.sv",
-                 "tb/v2/w1_rv32.sv","tb/v2/w1_restore_monitor.sv","tb/v2/tb_w1_runtime.sv"))
+                 "tb/v2/w1_rv32.sv","tb/v2/w1_restore_monitor.sv","tb/v2/w1_prefill_monitor.sv","tb/v2/tb_w1_runtime.sv"))
     return list(dict.fromkeys(files))
 
 
 def build(args,out,report):
-    compile_sim(args,out,report,TOP,sources(),["-CFLAGS","-O3 -march=native"])
+    flags=["-CFLAGS","-O3 -march=native"]
+    report["native_queue_depth"]=args.native_queue_depth
+    if args.native_queue_depth==32:
+        flags.append("+define+RKV_W1_NATIVE_Q32")
+    compile_sim(args,out,report,TOP,sources(),flags)
 
 
 def firmware(args,out,report):
@@ -256,6 +264,9 @@ def run(args,out,report):
     cmd=[str(exe),f"+dir={runtime}","+boot",f"+firmware={runtime/'firmware.hex'}",f"+inject_cancel={int(args.inject_cancel)}",
          f"+restore_mode={choice}",
          f"+axi_seed={args.seed}",f"+axi_stall={args.stall}","+axi_lat=8","+nat_wdl=12","+nat_cq=16","+nat_wq=16"]
+    if args.weight_map:
+        report.update(weight_map_sha256=sha(args.weight_map),npu_profiles={})
+        cmd.append(f"+weight_map={args.weight_map.resolve()}")
     report["simulation_command"]=cmd
     save(out/"summary.json",report)
     zero=hashlib.sha256(bytes(geo["layer_bytes"]*geo["layers"])).hexdigest()
@@ -274,6 +285,9 @@ def run(args,out,report):
                 if name=="W1_RESTORE_MODE":
                     check(v==[choice],"RTL restore path differs from deployment")
                     report["rtl_restore_mode"]=v[0]
+                elif name=="W1_NPU":
+                    check(args.weight_map and str(v[0]) not in report["npu_profiles"],"Unexpected or repeated NPU counters")
+                    report["npu_profiles"][str(v[0])]=dict(zip(NPU_FIELDS,v[1:],strict=True))
                 elif name=="W1_PROFILE":
                     tag=v[0]
                     check(str(tag) not in report["profiles"],"Duplicate command cost")
@@ -374,6 +388,13 @@ def run(args,out,report):
         profile=report["profiles"][str(measured["tag"])]
         check(all(measured[k]==profile[k] for k in ("native_read_beats","native_write_beats")),
               "Cost and retirement scoreboards disagree")
+        if args.weight_map:
+            npu=report["npu_profiles"][str(measured["tag"])]
+            check(sum(npu[k] for k in ("matrix_read_beats","scale_read_beats","static_read_beats","other_read_beats"))
+                  ==measured["native_read_beats"],"Physical address classification differs from retired reads")
+            check(npu["mxu_demand"]==sum(npu[k] for k in ("mxu_advances","mxu_chunk_wait","mxu_scale_wait","mxu_drain_wait"))
+                  and npu["mxu_demand"]<=npu["run_cycles"]<=measured["available"]-measured["accepted"],
+                  "Invalid NPU cycle decomposition")
     report["jct"]=dict(first_accept=first["accepted"],final_cq=last["available"],final_ack=last["consumed"],
                        device_cycles=last["available"]-first["accepted"],
                        with_tool_release_cycles=last["available"]-report["workflow_start"],
@@ -393,6 +414,8 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="action",required=True)
     b=sub.add_parser("build")
+    b.add_argument("--native-queue-depth",type=int,choices=(16,32),default=16,
+                   help="Physical entries per channel for the existing A/B native request queues")
     local=sub.add_parser("protocol")
     for parser in (b,local):
         parser.add_argument("--jobs",type=int,default=6)
@@ -404,6 +427,7 @@ def main():
         r.add_argument("--"+option,type=Path,required=True)
     r.add_argument("--mode",choices=("cold","restore"),required=True)
     r.add_argument("--restore-path",choices=RESTORE_PATHS,default="auto")
+    r.add_argument("--weight-map",type=Path,help="Collect per-command NPU and native physical-weight counters")
     r.add_argument("--inject-cancel",action="store_true")
     r.add_argument("--seed",type=int,default=7440)
     r.add_argument("--stall",type=int,default=10,choices=range(100),metavar="0..99")
