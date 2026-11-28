@@ -36,10 +36,10 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def corpus():
+def corpus(members=INPUTS):
     result=[]
     with ZipFile(ARCHIVE) as z:
-        for workflow,member in enumerate(INPUTS):
+        for workflow,member in enumerate(members):
             data=z.read(member)
             ops=[json.loads(line) for line in data.splitlines()]
             workers=[x for x in ops[1:] if x["kind"]=="llm" and x["role"]=="Worker"]
@@ -218,13 +218,16 @@ def execute_arm(name,cfg,im,area,work,out,steps,spans):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--fixture",type=Path,required=True)
+    p.add_argument("--members",nargs=2,default=INPUTS,help="Two frozen AgentTrace JSONL members from the corpus archive")
     p.add_argument("--output",type=Path,required=True);p.add_argument("--steps",type=int,default=2)
     args=p.parse_args();out=args.output.resolve();out.mkdir(parents=True,exist_ok=False);(out/"programs").mkdir();(out/"numeric").mkdir()
     report=manifest([Path(__file__).resolve(),PROFILE,ARCHIVE,ROOT/"vendor/openTPU/opentpu/llm/batch.py"])
-    report.update(status="running",scope="native ISA: two W1/W2 Worker pairs, last prompt token and live greedy decode",arms={})
+    report.update(status="running",scope="native ISA: two recorded Worker pairs, last prompt token and live greedy decode",
+                  members=list(args.members),arms={})
     save(out/"summary.json",report)
     try:
-        work=corpus();cfg=Config(**read(PROFILE)["architecture"]);spec=qwen3.Spec.from_hf(MODEL)
+        check(args.members[0]!=args.members[1],"Held workflows must have independent identities")
+        work=corpus(args.members);cfg=Config(**read(PROFILE)["architecture"]);spec=qwen3.Spec.from_hf(MODEL)
         check(1<=args.steps<=min(256-(len(w["tokens"])-1)%256 for w in work),"Steps outside one attention/VT tile")
         machine=relocate(args.fixture,cfg,spec);im=machine.image
         spans=[merged_planes(machine,s) for s in range(4)]

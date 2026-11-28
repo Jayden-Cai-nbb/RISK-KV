@@ -1,0 +1,10 @@
+{
+  "arm": "batch",
+  "observed": 13053750,
+  "predicted": 13053066.857142856,
+  "error_percent": -0.005233307341902943,
+  "rtl_sha256": "c7222ed84ff729c6c0589cec8ea3f4fe56dea497395ee30075d30fba029ca4dd",
+  "prediction_sha256": "c286c4614846edef9f2354aa5cb35165ef34a5e8204d53fb25fcb43f3e108e1f",
+  "status": "passed",
+  "model_sha256": "a98982519ae7d73649369330f1b6392812aada76dff5c4e37444566becc2fc01"
+}

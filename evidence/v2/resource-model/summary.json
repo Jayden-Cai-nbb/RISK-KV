@@ -1,0 +1,34 @@
+{
+  "status": "passed",
+  "scope": "independent old N0 and two new GSM Worker tails; complete cold DAG sweep is projected",
+  "files": {
+    "calibration.json": "bd44e164aa4b247192d285d76417f9fcebc945a2601006ed904e5ba5f123bf8e",
+    "prediction.json": "c286c4614846edef9f2354aa5cb35165ef34a5e8204d53fb25fcb43f3e108e1f",
+    "system.json": "3abc5ae900e77cba84140ed2db877924c1934d2fe0e869e3d28c4dbd842cca26",
+    "configurations.csv": "2063ff63162c8fccd221fa4dce6d50d0e92fc9d2afd097e7fbfe01c3623a8cfd",
+    "error-serial.json": "cc7fbc9eaeee3ef901a98190b6eaa3fd561372140f96773ab9cafe4d89e8a6c5",
+    "error-batch.json": "a9a234e449e3070ceb4ad5d9bbd4d6c6926446394a1acb9c9217e3fca091ec12",
+    "heldout/summary.json": "7848b92c99c34d854424be912a0b376bee43193e36f459d616620f1c8fa8c810",
+    "heldout/raw.zip": "6e04fb9e49e70761a65fc431233015cc671bb82b11f1680bd7a95263395ce08b"
+  },
+  "result": {
+    "heldout": {
+      "serial": {
+        "predicted": 45171436.0,
+        "observed": 45171452,
+        "error_percent": -3.542060148963111e-05,
+        "unchanged_training_baseline_error_percent": 0.0
+      },
+      "batch": {
+        "predicted": 13053066.857142856,
+        "observed": 13053750,
+        "error_percent": -0.005233307341902943,
+        "unchanged_training_baseline_error_percent": -0.005837403045101983
+      }
+    },
+    "n0_error_percent": 1.4634563469002058,
+    "grid_points": 32,
+    "feasible": 31,
+    "n0_commands": 5
+  }
+}

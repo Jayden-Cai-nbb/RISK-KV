@@ -1,0 +1,53 @@
+{
+  "status": "passed",
+  "scope": "L2 four recorded Worker tails, two live greedy steps at a warm checkpoint",
+  "results": {
+    "serial": {
+      "device_service_cycles": 45171452,
+      "mxu_advances": 38166528,
+      "npu_cycles": 45170069,
+      "read_beats": 77937168,
+      "write_beats": 312520,
+      "read_bytes": 4987978752,
+      "write_beat_bytes": 20001280,
+      "launches": 8,
+      "matrix_operand_bytes": 4767875072,
+      "issued_int8_macs": 5002756096
+    },
+    "batch": {
+      "device_service_cycles": 13053750,
+      "mxu_advances": 10229760,
+      "npu_cycles": 13053229,
+      "read_beats": 21167788,
+      "write_beats": 312520,
+      "read_bytes": 1354738432,
+      "write_beat_bytes": 20001280,
+      "launches": 2,
+      "matrix_operand_bytes": 1191968768,
+      "issued_int8_macs": 5002756096
+    },
+    "saved_cycles": 32117702,
+    "speedup": 3.460419572919659,
+    "output_ids": [
+      [
+        785,
+        62619
+      ],
+      [
+        10061,
+        594
+      ],
+      [
+        50744,
+        594
+      ],
+      [
+        50744,
+        594
+      ]
+    ]
+  },
+  "checkpoint_sha256": "1ed1f14339621119bea4640171c180fdab1168521478b28d04bb1e44db65b50f",
+  "prior_logits_archive_sha256": "d3b5c1a1db6a5b849461597d9c090e55228ffc15e6c60ad248012f3cdd2b926a",
+  "archive_sha256": "6e04fb9e49e70761a65fc431233015cc671bb82b11f1680bd7a95263395ce08b"
+}

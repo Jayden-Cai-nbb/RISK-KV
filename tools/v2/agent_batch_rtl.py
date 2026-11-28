@@ -113,7 +113,7 @@ def main():
     r.add_argument("--arm",choices=("serial","batch"),required=True)
     for s in (b,f,r):s.add_argument("--output",type=Path,required=True)
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);rep=manifest([Path(__file__)])
-    rep.update(action=a.action,status="running",scope="four-context W1/W2 Worker tail, single physical NPU on native RTL")
+    rep.update(action=a.action,status="running",scope="four-context Worker tail, single physical NPU on native RTL")
     save(out/"summary.json",rep)
     try:
         if a.action=="build":compile_sim(a,out,rep,TOP,sources(),["-CFLAGS","-O3 -march=native"])
