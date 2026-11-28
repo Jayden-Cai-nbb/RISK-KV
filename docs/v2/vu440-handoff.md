@@ -46,6 +46,8 @@ python3 -B tools/v2/board_matrix.py run --study prefill --platform "$STATION" --
 
 实验板桥在每个成功的 AXI B 响应后读回同一 64 B，匹配后才退休。驱动在 ARM 前和完成后采样独立桥计数，核对全部 native 写均获验证。`bridge.verification_read_bytes` 记录读回开销，设备主口读 beat 字节可由 native 读量加上这部分开销推得。该数覆盖设备主口，JTAG 主机装载、检查点读取和 DDR 芯片内部活动分别核算。[桥的写退休逻辑](../../platform/m1/rkv_m1_native_axi.sv) · [跨时钟实测](../../evidence/v2/vu440-preflight/cdc.json)
 
+另将联合 ROM、真实 NPU、原生退休逻辑和板级 AXI 桥接到功能存储器。在首个真实计算写落入存储器后请求受控复位，先扣留 B 响应 127 拍，再扣留该写的验证读 R 响应 127 拍。完整清理共写 473,088 个 beat；最后一笔已落地时，再扣留其验证 R 响应 127 拍。三个窗口内均禁止 CQ、主机访问和代际重用。最终核对全部 30,277,632 B 清零，运行代与槽代均在释放应答后升至 2。实测 AXI 共读 7,974,696、写 591,360 个 beat，读量等于 7,383,336 笔原生读加 591,360 笔写验证。[真实桥事务、固件及回归原件](../../evidence/v2/vu440-wide/bridge.json)
+
 离线复核同一份板级服务可运行下列命令。两条计划都从空槽处理前八个真实 token，比较两槽完整的 28 层 KV、设备事件和每笔写退休。恢复工具生成 `runtime/` 中的联合原生镜像、几何和 ROM。[联合镜像检查](../../tools/v2/board_wide_kit.py) · [板级配对验收](../../tools/v2/board_wide_report.py)
 
 上述八个 token 从首次 OPEN 到最后一个计算 CQ 实测为四行 9,438,690 拍、八行 8,551,094 拍。native 读量分别为 945,525,760 B 和 497,404,160 B，两组均写出 15,138,816 B，全部 236,544 笔写均已退休，两槽逐字节摘要相同。准入控制器在同一 VU440、20 ns 独立约束下分别使用 460/470 LUT、434/434 FF，各用 0 BRAM、0 DSP。寄存器间 setup 余量为 +14.516/+13.995 ns，hold 均为 +0.059 ns。零 I/O 延迟下的全局 hold 均为 −0.165 ns；板级时序按站点的完整约束审查。[配对事件与布线报告](../../evidence/v2/vu440-wide/summary.json)
@@ -57,6 +59,9 @@ for w in 4 8; do
   python3 -B tools/v2/board_sim.py run --case prefix --tile-rows "$w" --kit build/joint \
     --runtime build/wide-native/runtime --build build/wide-rtl --output "build/board-eight-$w"
 done
+python3 -B tools/v2/board_sim.py build --max-prefill-rows 8 --axi-bridge --output build/bridge-rtl
+python3 -B tools/v2/board_sim.py run --case axi-reset --kit build/joint --runtime build/wide-native/runtime \
+  --build build/bridge-rtl --output build/bridge-recovery
 ```
 
 ## 站点构建

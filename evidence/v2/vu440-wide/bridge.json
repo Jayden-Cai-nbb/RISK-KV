@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "scope": "production service and AXI bridge with functional memory",
+  "result": {
+    "epoch": 2,
+    "reopened_generation": 2,
+    "first_verified_cycle": 180620,
+    "held_cycles_per_response": 127,
+    "held_responses": [
+      "cancelled write B",
+      "its verification R",
+      "last scrub verification R"
+    ],
+    "scrub_writes": 473088,
+    "native_reads": 7383336,
+    "axi_read_beats": 7974696,
+    "axi_write_beats": 591360,
+    "verified_writes": 591360,
+    "default_firmware_sha256": "68e43768b6707167e74c8b8ff64a426deae0d76773316fc9415f9ac690d62c04"
+  },
+  "raw_sha256": "6b40688d2a9b9903d82ca00e4b64798386c62e9865e4c0cac05cf5452d008704"
+}

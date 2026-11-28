@@ -16,7 +16,7 @@ from board_kit import reference,work_signature
 from board_preflight_report import verify
 from board_readback import verify_archived
 from board_service_report import verify as verify_service
-from board_wide_report import verify as verify_wide
+from board_wide_report import verify as verify_wide,verify_bridge
 from board_wide_kit import expanded_spec
 from board_matrix import plan,sequence
 from board_sources import stage_platform
@@ -34,6 +34,9 @@ class BoardHandoffTests(unittest.TestCase):
         self.assertLess(b["device_cycles"],a["device_cycles"])
 
     def test_real_bridge_accounts_for_the_readback_before_each_write_retirement(self):
+        evidence=verify_bridge(ROOT/"evidence/v2/vu440-wide")
+        self.assertEqual((evidence["scrub_writes"],evidence["reopened_generation"]),(473088,2))
+        self.assertEqual(evidence["axi_read_beats"],evidence["native_reads"]+evidence["verified_writes"])
         start=dict(epoch=1,snapshot_sequence=4,native_verified_writes=13)
         end=dict(epoch=1,snapshot_sequence=7,native_verified_writes=16,atomic_snapshot=True,platform_error=False)
         pmu=dict(write_beats=3,retired_writes=3,read_beats=2)
