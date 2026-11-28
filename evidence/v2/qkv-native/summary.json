@@ -1,0 +1,47 @@
+{
+  "status": "passed",
+  "scope": "W1 first four-token Q/K/V; native RTL diagnostic, one seed",
+  "comparisons": {
+    "nominal": {
+      "baseline": 42170,
+      "min_cycles": 42019,
+      "best": [
+        "d32",
+        "d64",
+        "a8_b32"
+      ],
+      "baseline_one_full": 4294,
+      "baseline_peer_no_native_command": 364
+    },
+    "zero_stall": {
+      "baseline": 38313,
+      "min_cycles": 38184,
+      "best": [
+        "d64",
+        "prefetch8"
+      ],
+      "baseline_one_full": 516,
+      "baseline_peer_no_native_command": 274
+    },
+    "long_read": {
+      "baseline": 42312,
+      "min_cycles": 42128,
+      "best": [
+        "d64"
+      ],
+      "baseline_one_full": 4287,
+      "baseline_peer_no_native_command": 312
+    },
+    "asymmetric": {
+      "baseline": 79781,
+      "min_cycles": 79716,
+      "best": [
+        "fork16"
+      ],
+      "baseline_one_full": 36067,
+      "baseline_peer_no_native_command": 19196
+    }
+  },
+  "archive_sha256": "69b1fff7b786c5551706c06ab97fe176f41dfaa39f9916f7be528c0d392a5b80",
+  "csv_sha256": "1f619f0ebd1332bd34dc3ad9f8bf1de8d86d61f56703dbfbdaed9654ab94701d"
+}

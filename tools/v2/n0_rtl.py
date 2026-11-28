@@ -32,7 +32,8 @@ def rtl_sources():
 def compile_sim(args, out, report, top, sources, parameters=()):
     if args.jobs<1 or args.threads<1:
         raise ValueError("Compiler jobs and simulator threads must be positive")
-    report["rtl_sources"] = {p.relative_to(ROOT).as_posix(): sha(p) for p in sources}
+    report["rtl_sources"] = {(p.relative_to(out) if p.is_relative_to(out) else p.relative_to(ROOT)).as_posix():
+                             sha(p) for p in sources}
     report["verilator"] = subprocess.check_output(["verilator","--version"],text=True).strip()
     report["cxx"] = subprocess.check_output(["c++","--version"],text=True).splitlines()[0]
     cmd = ["verilator","--binary","--timing","-O3","--x-assign","0","--x-initial","0",
