@@ -1,12 +1,12 @@
 // All inputs are symbolic, including cold reset, delayed returns and wrong receipts.
-module formal_w1_context (
+module formal_w1_context #(parameter int unsigned MONITOR_MAX_ROWS=4) (
     input logic clk,cold_reset,drained,fabric_fault,cmd_valid,cmd_slot,cmd_emit,
     input logic [1:0] cmd_op,compute_status,
     input logic [31:0] cmd_tag,cmd_gen,cmd_peer_gen,cmd_pos,cmd_count,cmd_addr,cmd_insns,cmd_logits_addr,
     input logic cancel_valid,cancel_slot,ack_valid,ack_slot,
     input logic [31:0] cancel_tag,cancel_gen,ack_tag,ack_gen,compute_tag,feedback_word,
     input logic compute_ready,compute_done,compute_slot,feedback_store,maint_ready,maint_done,maint_failed,
-    output logic retirement_safe,lifecycle_safe,inductive_lifecycle,recovery_reachable
+    output logic retirement_safe,lifecycle_safe,inductive_lifecycle,recovery_reachable,maximum_rows_reachable
 );
     logic cmd_ready,cancel_take,cancel_pending,cq_valid,cq_slot,cq_has_token,ack_take,isolated;
     logic [1:0] cq_status,slot_state[2];
@@ -46,6 +46,8 @@ module formal_w1_context (
         end
     end
     assign recovery_reachable=reset_seen && saw_reclaimed && generation[0]==2 && slot_state[0]==1;
+    assign maximum_rows_reachable=reset_seen && monitor_phase==2 && monitor_op==1 &&
+        slot_state[cq_slot]==1 && cq_status==0 && work_count==MONITOR_MAX_ROWS;
     always_comb begin
         retirement_safe=1;lifecycle_safe=1;
         if(!cold_reset) begin
@@ -94,7 +96,7 @@ module formal_w1_context (
             if(monitor_phase!=0 && cq_status==0) case(monitor_op)
                 0: if(monitor_phase!=3 || slot_state[cq_slot]!=0 || generation[cq_slot]==32'hffffffff ||
                       cq_gen!=generation[cq_slot]+1) inductive_lifecycle=0;
-                1: if(slot_state[cq_slot]!=1 || cq_gen!=generation[cq_slot] || work_count==0 || work_count>4)
+                1: if(slot_state[cq_slot]!=1 || cq_gen!=generation[cq_slot] || work_count==0 || work_count>MONITOR_MAX_ROWS)
                        inductive_lifecycle=0;
                 2: if(slot_state[cq_slot]!=1 || committed[cq_slot]!=0 || cq_gen!=generation[cq_slot] ||
                       slot_state[!cq_slot]!=1 || work_count==0 || work_count>committed[!cq_slot]) inductive_lifecycle=0;

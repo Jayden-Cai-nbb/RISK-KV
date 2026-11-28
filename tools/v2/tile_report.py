@@ -44,6 +44,22 @@ def verify(out):
     return r["runs"]
 
 
+def verify_width_proof(path):
+    with ZipFile(path) as z:
+        info=json.loads(z.read("summary.json"))
+        check(info["status"]=="passed" and info["max_prefill_rows"]==8 and
+              hashlib.sha256(z.read("model.v")).hexdigest()==info["model_sha256"],"Wrong formal geometry or netlist")
+        for proof in info["checks"]:
+            prop=proof["property"];script=z.read(prop+".ys");log=z.read(prop+".log")
+            marker=b"Induction step proven: SUCCESS!" if proof["method"]=="temporal induction" else b"SAT proof finished - no model found"
+            check(hashlib.sha256(script).hexdigest()==proof["script_sha256"] and hashlib.sha256(log).hexdigest()==proof["log_sha256"]
+                  and marker in log and b"chparam -set MAX_ROWS 8" in script,"Missing proof "+prop)
+        for name,key in (("recovery","recovery_witness_sha256"),("wide_accept","maximum_rows_witness_sha256")):
+            check(hashlib.sha256(z.read(name+".vcd")).hexdigest()==info[key] and b"SAT solving finished - model found" in z.read(name+".log"),
+                  "Missing reachable lifecycle or eight-row witness")
+        return [p["property"] for p in info["checks"]]
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="action",required=True)
     c=s.add_parser("collect");v=s.add_parser("verify")

@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
 from agent_batch_evidence import verify
 from paged_report import verify as verify_pages
-from tile_report import verify as verify_tiles
+from tile_report import verify as verify_tiles,verify_width_proof
 
 
 class FourWorkerBatchTests(unittest.TestCase):
@@ -14,6 +14,7 @@ class FourWorkerBatchTests(unittest.TestCase):
         result=verify_tiles(ROOT/"evidence/v2/prefill-tile")
         self.assertEqual(result["tile4"]["prefill_int8_macs"],result["tile8"]["prefill_int8_macs"])
         self.assertEqual(result["tile4"]["prefill_weight_payload"],2*result["tile8"]["prefill_weight_payload"])
+        self.assertIn("inductive_lifecycle",verify_width_proof(ROOT/"evidence/v2/prefill-tile/wide-formal.zip"))
 
     def test_paged_attention_keeps_logits_and_releases_after_the_late_write(self):
         rows=verify_pages(ROOT/"evidence/v2/paged-attention")
