@@ -1,11 +1,13 @@
 """Host-side failures at the production W1 board mailbox and image boundary."""
 import hashlib
+import json
 import struct
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from pathlib import Path
+from zipfile import ZipFile
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
@@ -15,6 +17,7 @@ from board_preflight_report import verify
 from board_readback import verify_archived
 from board_service_report import verify as verify_service
 from board_wide_report import verify as verify_wide
+from board_wide_kit import expanded_spec
 from board_matrix import plan,sequence
 from board_sources import stage_platform
 from common import read,save,sha
@@ -56,10 +59,15 @@ class BoardHandoffTests(unittest.TestCase):
             self.assertEqual((root/"wide.v").read_text().count(".MAX_ROWS(8)"),1)
             same=dict(status="passed",case="perf",policy="auto",work_sha256=work_signature(original),tokens=spec["tokens"],
                       messages=[24,24],read_bytes=64,write_beat_bytes=64,target_serial="rack",core_hz=50000000,
+                      clock_measurement=dict(lower_hz=49900000,upper_hz=50100000,estimate_hz=50000000),
                       **{k:"paired" for k in ("bit_sha256","ltx_sha256","firmware_sha256","kit_sha256","experiment_id")})
             save(left/"summary.json",same|dict(tile_rows=4,commands=72,incarnation="first",pmu=dict(device_cycles=110)))
             candidate=same|dict(tile_rows=8,commands=42,incarnation="second",pmu=dict(device_cycles=100))
-            save(right/"summary.json",candidate);self.assertEqual(compare(left,right)["saved_cycles"],10)
+            save(right/"summary.json",candidate);pair=compare(left,right)
+            self.assertEqual(pair["saved_cycles"],10)
+            self.assertTrue(pair["clock_intervals_overlap"])
+            self.assertLess(pair["saved_seconds_bounds"][0],pair["saved_seconds"])
+            self.assertLess(pair["saved_seconds"],pair["saved_seconds_bounds"][1])
             for change in ({"policy":"flat"},{"work_sha256":"b"*64},{"commands":72},{"incarnation":"first"},{"firmware_sha256":"other"}):
                 save(right/"summary.json",candidate|change)
                 with self.assertRaises(ValueError):compare(left,right)
@@ -162,15 +170,16 @@ class BoardHandoffTests(unittest.TestCase):
         _,_,spec,_=reference()
         class Transport:
             def __init__(self):
-                self.writes=[];self.released=False;self.retired=42
+                self.writes=[];self.released=False;self.retired=42;self.commands=72
             def mailbox_write(self,w,values):self.writes.append((w,tuple(values)))
             def release_cpu(self):self.released=True
             def memory_read(self,at,n):
                 assert at in spec["geometry"]["message_words"] and n==4
                 return struct.pack("<f",24)
             def mailbox_read(self,w,n):
+                if w==1:return list(next(values for word,values in reversed(self.writes) if word==1))
                 data={2:[1],18:[4099,0],50:[0x600d0001],23:[6,*spec["tokens"]],
-                      30:[7,1,9,1,11,1,13,1,10,2,42,0,self.retired,0],48:[0,0],52:[72]}
+                      30:[7,1,9,1,11,1,13,1,10,2,42,0,self.retired,0],48:[0,0],52:[self.commands]}
                 assert len(data[w])==n
                 return data[w]
         io=Transport()
@@ -179,5 +188,11 @@ class BoardHandoffTests(unittest.TestCase):
         self.assertIn((1,(9,)),io.writes)
         self.assertEqual(got["pmu"]["device_cycles"],(1<<32)+7)
         self.assertEqual(got["read_bytes"],((2<<32)+10)*64)
+        with ZipFile(ROOT/"evidence/v2/vu440-wide/raw.zip") as z:
+            wide=expanded_spec(json.loads(z.read("wide-plan.json")))
+        io.commands=42
+        alternate=run(io,wide,1,"perf",float("inf"),0,tile_rows=8)
+        self.assertIn((1,(25,)),io.writes)
+        self.assertEqual((alternate["commands"],alternate["work_sha256"]),(42,got["work_sha256"]))
         io.retired-=1
         with self.assertRaisesRegex(ValueError,"Incomplete board PMU"):run(io,spec,1,"perf",float("inf"),0)

@@ -120,6 +120,7 @@ def verify_expanded(out):
     files={"firmware.hex","wide-plan.json","MODEL-LICENSE","workload.jsonl","ddr-le.bin","expected.json"}
     check(m["schema"]==EXPANDED and m["abi"]==ABI and m["max_prefill_rows"]==8 and m["logical_bytes"]==1<<31 and
           set(m["files"])==files and all(sha(out/n)==h for n,h in m["files"].items()) and
+          m["files"]["MODEL-LICENSE"]==sha(ROOT/"models/Qwen3-0.6B-hf/LICENSE") and
           (out/"workload.jsonl").read_bytes()==trace and spec==read(out/"expected.json"),"Invalid expanded W1 kit")
     rom=b"".join(int(w,16).to_bytes(4,"little") for w in (out/"firmware.hex").read_text().splitlines())
     t4,t8=tables(spec,meta["program_bytes"]);n=meta["firmware_bytes"]

@@ -116,7 +116,9 @@ def run(io,spec,policy,case,deadline,poll,tile_rows=4):
     pending=checkpoints(spec,case=="cancel");seen=[]
     wr(12,arena["base"],arena["limit"],g["logits"],g["feedback"],g["first"],g["stride"])
     wr(10,*spec["tool_delays"])
-    wr(1,8 | (4 if case in ("numeric","cancel") else 0) | (16 if tile_rows==8 else 0) | policy)
+    policy_word=8 | (4 if case in ("numeric","cancel") else 0) | (16 if tile_rows==8 else 0) | policy
+    wr(1,policy_word)
+    check(rd(1)==[policy_word],"Live board did not retain the requested restore and prefill selection")
     if case=="cancel":
         target=next(p for p in pending.values() if p.get("cancelled_restore"))
         wr(4,target["tag"],target["gen"],target["slot"],epoch,1)
@@ -169,6 +171,13 @@ def compare(left,right):
                 write_beat_byte_delta=b["write_beat_bytes"]-a["write_beat_bytes"])
     if "bridge" in a and "bridge" in b:
         result["device_axi_read_beat_byte_delta"]=b["bridge"]["derived_device_axi_read_beat_bytes"]-a["bridge"]["derived_device_axi_read_beat_bytes"]
+    if "clock_measurement" in a and "clock_measurement" in b:
+        clocks=[r["clock_measurement"] for r in (a,b)]
+        duration=[cycles/c["estimate_hz"] for cycles,c in zip((x,y),clocks)]
+        bounds=[(cycles/c["upper_hz"],cycles/c["lower_hz"]) for cycles,c in zip((x,y),clocks)]
+        result.update(baseline_seconds=duration[0],candidate_seconds=duration[1],saved_seconds=duration[0]-duration[1],
+                      saved_seconds_bounds=[bounds[0][0]-bounds[1][1],bounds[0][1]-bounds[1][0]],
+                      clock_intervals_overlap=max(c["lower_hz"] for c in clocks)<=min(c["upper_hz"] for c in clocks))
     return result
 
 

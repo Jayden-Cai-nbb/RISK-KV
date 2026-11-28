@@ -90,6 +90,7 @@ def verify(out):
     check(m["schema"]==SCHEMA and m["abi"]==ABI and set(m["files"])==names and
           all(sha(out/n)==h for n,h in m["files"].items()),"Changed board payload")
     check((out/"firmware.hex").read_bytes()==rom and (out/"workload.jsonl").read_bytes()==trace and
+          m["files"]["MODEL-LICENSE"]==sha(ROOT/"models/Qwen3-0.6B-hf/LICENSE") and
           spec==read(out/"expected.json") and m["logical_bytes"]==1<<31 and
           (out/"ddr-le.bin").stat().st_size==m["ddr_image_bytes"]==spec["arena"]["limit"],"Unqualified deployment")
     be=hashlib.sha256()
