@@ -30,6 +30,8 @@ if {$top eq "otpu_native_dram"} {
     }
     read_verilog -sv $ram
     read_verilog -sv [file join $root vendor openTPU rtl mem otpu_native_dram.sv]
+} elseif {$top eq "rkv_paged_reader" && [file exists reader-source.sv]} {
+    read_verilog -sv [file normalize reader-source.sv]
 } else {
     read_verilog -sv [file join $root rtl v2 ${top}.sv]
 }

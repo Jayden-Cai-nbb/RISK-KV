@@ -1,0 +1,68 @@
+{
+  "status": "passed",
+  "scope": "standalone VU440 reader, 20 ns, zero external I/O delays",
+  "raw_sha256": "e36609b23e42a993a25a169d9433cd28a3db4c68b4d380aea0b7d018dc53e98d",
+  "result": {
+    "runs": {
+      "initial": {
+        "bram_tiles": 0,
+        "dsps": 5,
+        "hold_ns": "-0.193",
+        "luts": 21813,
+        "part": "xcvu440-flga2892-1-c",
+        "period_ns": "20.000",
+        "reg_hold_ns": "0.057",
+        "reg_setup_ns": "-1.147",
+        "registers": 2501,
+        "setup_ns": "-1.147",
+        "tool": "2019.1",
+        "variant": "page16"
+      },
+      "aligned": {
+        "bram_tiles": 0,
+        "dsps": 5,
+        "hold_ns": "-0.193",
+        "luts": 3832,
+        "part": "xcvu440-flga2892-1-c",
+        "period_ns": "20.000",
+        "reg_hold_ns": "0.055",
+        "reg_setup_ns": "0.821",
+        "registers": 2483,
+        "setup_ns": "0.821",
+        "tool": "2019.1",
+        "variant": "page16"
+      },
+      "page": {
+        "bram_tiles": 0,
+        "dsps": 5,
+        "hold_ns": "-0.193",
+        "luts": 3808,
+        "part": "xcvu440-flga2892-1-c",
+        "period_ns": "20.000",
+        "reg_hold_ns": "0.057",
+        "reg_setup_ns": "0.575",
+        "registers": 2484,
+        "setup_ns": "0.575",
+        "tool": "2019.1",
+        "variant": "page16"
+      },
+      "extent": {
+        "bram_tiles": 0,
+        "dsps": 3,
+        "hold_ns": "-0.193",
+        "luts": 4094,
+        "part": "xcvu440-flga2892-1-c",
+        "period_ns": "20.000",
+        "reg_hold_ns": "0.061",
+        "reg_setup_ns": "0.083",
+        "registers": 1934,
+        "setup_ns": "0.083",
+        "tool": "2019.1",
+        "variant": "extent16"
+      }
+    },
+    "alignment_luts_saved": 17981,
+    "alignment_registers_saved": 18,
+    "alignment_setup_gain_ns": 1.968
+  }
+}
