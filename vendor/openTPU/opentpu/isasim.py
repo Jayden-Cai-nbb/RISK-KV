@@ -498,8 +498,11 @@ class Slice:
         bpb = D if wf == I.W8 else D // 2                 # streamed bytes per K-block
         if sa % D or rs % D or sa + (N - 1) * rs + -(-KB * bpb // D) * D > cfg.DRAM_BYTES:
             raise SimError("MM: streamed rows must be D-byte aligned and in range")
-        wv = np.lib.stride_tricks.as_strided(self.dram[sa:], (N, KB, bpb),
-                                             (rs, bpb, 1))               # [N, KB, bpb], no copy
+        if hasattr(self.dram, "matrix_rows"):
+            wv = self.dram.matrix_rows(sa, N, KB, bpb, rs)
+        else:
+            wv = np.lib.stride_tricks.as_strided(self.dram[sa:], (N, KB, bpb),
+                                                 (rs, bpb, 1))           # [N, KB, bpb], no copy
         if wf == I.W8:
             wel = wv.view(np.int8)
         else:
