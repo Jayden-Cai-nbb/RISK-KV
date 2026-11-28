@@ -1,4 +1,21 @@
 # VIO helpers: reconstruct split probes by physical port bits, never by display order.
+proc rkv_target_by_serial {serial} {
+    if {![regexp {^[[:alnum:]_-]+$} $serial]} {error "Invalid bound JTAG serial"}
+    set found {}
+    foreach target [get_hw_targets -quiet] {
+        if {[lindex [split [string trimright $target /] /] end] eq $serial} {lappend found $target}
+    }
+    if {[llength $found]!=1} {error "Expected one exact bound JTAG serial"}
+    return [lindex $found 0]
+}
+proc rkv_unconfigured_device {device} {
+    refresh_hw_device -update_hw_probes false $device
+    set done [string toupper [string trim [get_property REGISTER.IR.BIT5_DONE $device]]]
+    if {$done ni {0 0X0 LOW FALSE}} {error "Unconfigured entry requires a readable low DONE"}
+    set inside [string toupper [string trim [get_property -quiet REGISTER.CONFIG_STATUS.BIT13_DONE_INTERNAL_SIGNAL_STATUS $device]]]
+    if {$inside ne "" && $inside ni {0 0X0 LOW FALSE}} {error "Internal DONE contradicts unconfigured entry"}
+    if {[llength [get_hw_vios -quiet -of_objects $device]]} {error "Unconfigured entry found a live VIO"}
+}
 proc vio_expect_ports {vio input_ports output_ports} {
     set observed_in {}
     set observed_out {}

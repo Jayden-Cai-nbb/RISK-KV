@@ -30,24 +30,45 @@ python3 -B tools/v2/board_sim.py run --case reset --build build/board-sim --runt
 在 Linux 实验站使用 Python 3.11 及以上和 Vivado 2022.2。固定基础设施为 Prodigy VU440、J11、64 位 DDR4 SODIMM、512 位 MIG AXI、2 GiB 逻辑窗口、48 MHz 输入和 50/100 MHz 核心/倍频时钟。原工程以 `xcvu440-flga2892-1-c` 实现，48 MHz MIG PFD、物理速度等级及模组次级时序沿用该实验平台的限定条件。站点绑定记录应填写实际器件、DIMM、参考时钟、JTAG 序列号及频率。[冻结平台实测记录](../../evidence/board-20261108/physical-review.md)
 
 ```bash
-python3 -B tools/v2/board_station.py build --kit ../payload \
+python3 -B tools/v2/board_station.py build --check-cdc --kit ../payload \
   --vivado /opt/Xilinx/Vivado/2022.2/bin/vivado --output build/vu440-w1
 ```
 
 该命令从版本化输入生成 MIG 示例、两套 SmartConnect 和 AXI CDC，复制工程、加入 V2 文件表、实例化 VIO/JTAG，综合并布线，再导出物理审查报告及同一 DCP 的 `release/rkv-v2-w1.bit` 和 `release/rkv-v2-w1.ltx`。各阶段保留命令、日志、返回值与源文件哈希。站点产出的 `release/station.json` 已绑定构建 ID、ROM、bit/ltx 哈希。补齐真实路径、器件序列号、可用物理 DDR 容量和锁文件。参照 `release/physical-review-template.json` 核实 setup/hold、外部路径、时钟相位、CDC、复位、DRC、异常约束和资源报告，并将签认记录放在 `physical_review` 指向的位置。站点通过核验后的位流及配对探针才具备实物验收条件。
 
+`--check-cdc` 在合成前使用该站点生成的真实 Xilinx AXI Clock Converter 做三个异步相位的 native 读写、失锁、延迟响应与停钟复位测试。本机 Vivado 2019.1 的三个 Xsim 种子分别通过 6,329、6,334、6,288 次检查，每次有 172 笔 AXI 写和 337 笔读。厂商行为 FIFO 对跨域同步延迟作了简化，真实器件约束和时序使用站点报告。[CDC 功能回执](../../evidence/v2/vu440-preflight/cdc.json)
+
 ## 同位流验收
 
-使用已有站点物理流程生成冷启动回执和受控主机日志。首次 DDR 资格检查使用上一连接的日志、SHA-256 和探针，检查十次冷配置、完整 2 GiB 和 30 分钟压力。每项独立 W1 的主机状态、回执和输出目录使用新路径，`owner_lock_path` 始终指向同一物理设备锁。后续冷启动使用同一位流的合格回执。以下变量均由站点上一次真实连接或本轮已核验构建提供。
+填写绑定文件的 `target_serial`、`jtag_hz` 和 `program_jtag_hz`。资格、后续冷启动与运行阶段使用完全匹配的设备序列号。首次 DDR 资格检查包含十次冷配置、完整 2 GiB 和 30 分钟压力。在已确认属于本次实验的空白器件上使用以下入口。
 
 ```bash
-python3 -B tools/m1/board_qualify.py --platform "$STATION" --previous-state "$OLD_STATE" \
+python3 -B tools/m1/board_qualify.py --entry unconfigured --platform "$STATION" --output "$DDR_QUAL"
+```
+
+脚本在初次选择目标和切换到编程频率之后两次读取 DONE，并检查现有 VIO。只有明确的低电平和空调试链才接受该入口。替换受管理的 M1/V2 实验镜像时，`--entry replace-managed` 核对原日志、设备、配对探针和实时板身份，记录配置级复位对原内容的失效。接续原已完成的 DDR 诊断链则使用 `--entry diagnostic`。后一种入口检验前序诊断已空闲。各情况均使用本次实际站点文件。[AMD UG908 的 DONE 检查](https://docs.amd.com/r/2022.2-English/ug908-vivado-programming-debugging/Programming-the-Hardware-Device) · [AMD UG912 的硬件设备属性](https://docs.amd.com/r/2022.2-English/ug912-vivado-properties/HW_DEVICE)
+
+```bash
+python3 -B tools/m1/board_qualify.py --entry replace-managed --platform "$STATION" --previous-state "$OLD_STATE" \
   --previous-state-sha256 "$OLD_SHA" --previous-ltx "$OLD_LTX" --output "$DDR_QUAL"
-python3 -B tools/v2/board_accept.py run --platform "$STATION" --kit ../payload \
-  --case numeric --policy auto --output results/numeric
-python3 -B tools/m1/board_cold_start.py --platform "$NEXT_STATION" --qualification "$DDR_QUAL" \
+```
+
+获得本次 DDR 资格回执后，可用一个入口完成四项实物测量。先查看 `plan`，再在实验站上执行 `run`。数值检查、在途取消、固件逐段计时、自动恢复计时分别占用一个独立冷实例；同一物理设备锁、位流及载荷贯穿全部运行。
+
+```bash
+python3 -B tools/v2/board_matrix.py plan --platform "$STATION" --kit ../payload --output build/matrix-plan
+python3 -B tools/v2/board_matrix.py run --platform "$STATION" --kit ../payload \
+  --qualification "$DDR_QUAL/summary.json" --output results/w1-matrix
+```
+
+矩阵输出目录含 `paired.json`、各组独立 `result/summary.json`、日志与冷实例身份。需要单独复测时也可调用以下入口。
+
+```bash
+python3 -B tools/m1/board_cold_start.py --platform "$NEXT_STATION" --qualification "$DDR_QUAL/summary.json" \
   --previous-state "$OLD_STATE" --previous-state-sha256 "$OLD_SHA" --previous-ltx "$OLD_LTX" \
   --reason "independent W1 measurement" --output "$COLD_RUN"
+python3 -B tools/v2/board_accept.py run --platform "$NEXT_STATION" --kit ../payload \
+  --case numeric --policy auto --output results/numeric
 ```
 
 对 `cancel/auto`、`perf/flat` 和 `perf/auto` 分别执行独立冷启动和 `board_accept.py run`，然后比较两个性能目录。
@@ -59,6 +80,8 @@ python3 -B tools/v2/board_accept.py compare --baseline results/perf-flat --candi
 每次先整镜像写入并逐字节读回，再依次配置六个地址边界、工具释放周期、策略与运行代，最后放开 CPU。数值用例在已退休的 CQ 上停住固件，检查六组 151,936 项 FP32 logits、两个完整物理槽、K/KS/转置 V/VS 的有效区、两次前缀恢复和清理。Worker 都实际写入 `24`，三次 EOS 均为 `151645`，Reducer 给出 `9`。性能用例连续运行，以第一条设备命令接受到最后一条可用 CQ 计 JCT，另存含工具时间、消费结束与固件 FINISH 时间、64 B native 读写 beat 及退休写数。两种模式均记录位流和镜像身份。
 
 站点的同一数值读回函数已经对两次真实 RTL 的 DDR 快照逐字节重放。正常组 9 个、取消组 11 个检查点全部通过，共读取 1,218,398,208 B 的 KV 与 logits。回放使用各自原始固件的设备记录，实物性能仍取自站点的独立连续运行。[读回回执](../../evidence/v2/vu440-preflight/readback.json)
+
+驱动在 ARM 之前采集两次原子 VIO 快照，用持续运行的 64 位核心周期计数器和主机单调时钟估计实测 core Hz。每次快照都保留主机请求起止时刻，由此计算频率上下界和设备 JCT 秒数范围。默认两次快照间隔 2 秒，可用 `--clock-window` 延长观测窗。配置中的计划频率和实际测量分别记录。
 
 取消用例预装第 31 项 RESTORE 的运行代、tag、槽与 generation。native 写命令接受数超过退休数后，监督器才申请取消。驱动核对取消时的写债务、取消目标、脏槽、清理结果、重开代际和最后六个 token。按相同数据核对 76 项命令。普通 CPU 复位时监督器接管已接受的命令，等待清退并清理所有占用槽，下一次启动使用新的运行代和物理 tag/generation 基址。FPGA 配置级冷复位由站点原有整链流程管理。
 

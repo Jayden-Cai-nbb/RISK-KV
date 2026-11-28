@@ -17,7 +17,9 @@ W1 形式验证使用 sv2v 0.0.13（BSD-3-Clause）和 Ubuntu 的 Yosys 0.52-2�
 
 W1 的 prefill 对照在 openTPU 原生适配器已有的 `QD` 参数处增加一项编译选择。定义 `RKV_W1_NATIVE_Q32` 时每通道 A/B 请求队列取 32 项，默认沿用上游 16 项。仲裁、返回、写退休和数值逻辑使用同一份源码。
 
-openTPU工作树的MXU有四处代码标识符`mk`改为`rkv_max_sort_key`，用于工具兼容；导出过程的兼容转换保存前后摘要与差异。具体工作树文件以发布清单为准。DPI适配许可见`tb/npu_dpi/LICENSE.openTPU`。
+V2 继续使用 openTPU 的量化、浮点语义、编译器、ISA 与 NPU RTL。工作树为批处理内核增加按槽保留完整 logits 的观测选项，为 Qwen3 宽 prefill 增加按行查询暂存和输出残差复用，并为 ISA 的矩阵行读取提供可选页映射入口。实际 native 源的实验性队列与调度变体在独立构建目录生成。核心 HDL 的 VU440 OOC 对照、板接口展开和 CDC 功能诊断使用本机 Vivado 2019.1，站点 MIG/实现流程使用 2022.2。[四槽数值实验](docs/experiments/2026-11-29-four-worker-batch.md) · [真实页映射](docs/experiments/2026-11-29-paged-attention.md)
+
+openTPU 工作树的 MXU 有四处代码标识符 `mk` 改为 `rkv_max_sort_key`，用于工具兼容。导出过程的兼容转换保存前后摘要与差异。具体工作树文件以发布清单为准。DPI 适配许可见 `tb/npu_dpi/LICENSE.openTPU`。
 
 原创实现主要包括KV生命周期控制、执行/清理/退休管理、RISC-V服务固件、平台适配及验证工具。模型算法、完整计算引擎、处理器及已有共享attention方法归属各原作者。
 

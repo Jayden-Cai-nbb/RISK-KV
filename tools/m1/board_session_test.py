@@ -8,7 +8,7 @@ set seq 0;set ack 0
 array set memory {}
 array set transactions {}
 foreach name {open_hw_manager connect_hw_server current_hw_target open_hw_target set_property refresh_hw_device report_property refresh_hw_vio close_hw_target disconnect_hw_server close_hw_manager refresh_hw_axi} {proc $name {args} {return {}}}
-proc get_hw_targets {args} {return target}
+proc get_hw_targets {args} {return localhost:3121/xilinx_tcf/Digilent/210251130202}
 proc get_hw_devices {args} {return xcvu440_0}
 proc get_hw_vios {args} {return {board qualifier}}
 proc get_hw_axis {args} {return axi}
@@ -74,7 +74,8 @@ proc delete_hw_axi_txn {name} {global transactions;unset transactions($name)}
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--script',type=Path,required=True);p.add_argument('--tclsh',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
     source=a.script.read_text();line='source [file join [file dirname [info script]] vio_access.tcl]';assert source.count(line)==1
-    harness=a.output/'mock.tcl';harness.write_text(MOCK+'\n'+source.replace(line,''));(a.output/'source.tcl').write_text(source)
+    helpers=(a.script.resolve().parent/'vio_access.tcl').read_text()
+    harness=a.output/'mock.tcl';harness.write_text(helpers+'\n'+MOCK+'\n'+source.replace(line,''));(a.output/'source.tcl').write_text(source)
     data=hashlib.shake_256(b"RKV variable-burst regression v1").digest(16384)
     payload=''.join(f'{int.from_bytes(data[i:i+8],"little"):016x}' for i in reversed(range(0,len(data),8)))
     large=hashlib.shake_256(b'RKV 1MiB framing regression v1').digest(1<<20)

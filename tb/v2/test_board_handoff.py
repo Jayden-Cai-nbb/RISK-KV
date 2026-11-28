@@ -2,18 +2,85 @@
 import hashlib
 import struct
 import sys
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
-from board_accept import check_point, checkpoints, run
+from board_accept import check_point, checkpoints, run,clock_estimate
 from board_kit import reference
 from board_preflight_report import verify
 from board_readback import verify_archived
+from board_matrix import plan,sequence
+from common import read,save,sha
+sys.path.append(str(ROOT/"tools/m1"))
+from board_binding import load_profile,managed_predecessor,station_arguments
 
 
 class BoardHandoffTests(unittest.TestCase):
+    def test_offsite_sequence_uses_the_completed_previous_journal_for_each_cold_start(self):
+        with TemporaryDirectory() as folder:
+            root=Path(folder);out=root/"matrix";out.mkdir()
+            base=dict(state_path=str(root/"initial.json"),cold_start_receipt=str(root/"first-cold.json"),ltx="paired.ltx")
+            save(base["state_path"],dict(state="new"))
+            args=SimpleNamespace(qualification=root/"qualification.json",kit=root,clock_window=2,timeout=500)
+            info=dict(incarnations=[]);calls=[]
+            def fake(work,stage,program,*fields):
+                cfg=read(work/"station.json");f=list(map(str,fields));calls.append((work.name,stage))
+                if stage=="cold":
+                    journal=Path(f[f.index("--previous-state")+1])
+                    self.assertEqual(f[f.index("--previous-state-sha256")+1],sha(journal))
+                    self.assertEqual(read(journal)["state"],"retired")
+                    save(cfg["state_path"],dict(state="new"));return
+                self.assertEqual(read(cfg["state_path"])["state"],"new")
+                save(cfg["state_path"],dict(state="retired",case=work.name))
+                case,policy=work.name.split("-");dst=work/"result";dst.mkdir()
+                keys=("bit_sha256","ltx_sha256","firmware_sha256","kit_sha256","experiment_id","target_serial","core_hz","tokens","commands","messages")
+                d={k:"fixture" for k in keys};d.update(status="passed",case=case,policy=policy,incarnation=work.name,
+                    read_bytes=64,write_beat_bytes=64,pmu=dict(device_cycles=100 if policy=="flat" else 95))
+                save(dst/"summary.json",d)
+            sequence(args,out,base,info,fake)
+            self.assertEqual([step for _,step in calls],["accept","cold","accept","cold","accept","cold","accept"])
+            self.assertEqual((info["status"],info["pair"]["saved_cycles"]),("passed",5))
+
+    def test_real_station_binding_survives_per_case_profile_relocation(self):
+        with TemporaryDirectory() as tmp:
+            folder=Path(tmp);file=folder/"station.json";cfg=read(ROOT/"configs/v2/vu440-station.json")
+            cfg.update(target_serial="lab-B_007",jtag_hz=5000000,ltx="probes/design.ltx",state_path="first/journal.json",
+                       cold_start_receipt="first/cold.json",owner_lock_path="lock/vu440.lock")
+            save(file,cfg);bound=load_profile(file)
+            self.assertEqual(station_arguments(bound),["lab-B_007","5000000","15000000"])
+            self.assertEqual(Path(bound["ltx"]),folder/"probes/design.ltx")
+            rows=plan(bound,folder/"results")
+            self.assertEqual([(r["case"],r["policy"]) for r in rows],[("numeric","auto"),("cancel","auto"),("perf","flat"),("perf","auto")])
+            self.assertEqual(len({r["profile"]["state_path"] for r in rows}),4)
+            self.assertEqual({r["profile"]["owner_lock_path"] for r in rows},{bound["owner_lock_path"]})
+            old=dict(status="QUARANTINED",identity=dict(profile="m1_experimental_board",target_serial=bound["target_serial"],ltx_sha256="old"))
+            managed_predecessor(old,bound,"old")
+            with self.assertRaises(ValueError):managed_predecessor(old,bound,"different")
+            with self.assertRaises(ValueError):managed_predecessor(old,bound|{"target_serial":"007"},"old")
+
+    def test_site_entry_rejections_precede_the_mock_configuration(self):
+        r=read(ROOT/"evidence/v2/vu440-preflight/site-binding.json")
+        self.assertEqual(r["qualification"]["script_sha256"],sha(ROOT/"platform/m1/prodigy/board_qualify.tcl"))
+        self.assertEqual(r["rpc"]["source_sha256"],sha(ROOT/"platform/m1/prodigy/board_session.tcl"))
+        self.assertEqual(r["target_helper_sha256"],sha(ROOT/"platform/m1/prodigy/vio_access.tcl"))
+        cases={c["name"]:c["programmed_mock"] for c in r["qualification"]["cases"]}
+        self.assertTrue(cases["fresh-bound"] and cases["replace-bound-board"])
+        for key in ("fresh-wrong-suffix","fresh-ambiguous","fresh-configured","fresh-unknown-done","fresh-live-vio","fresh-changed-after-probe"):
+            self.assertFalse(cases[key])
+
+    def test_board_clock_measurement_retains_host_sampling_bounds(self):
+        a=dict(device_cycles=10,host_begin_ns=0,host_end_ns=2000,epoch=1,snapshot_sequence=7)
+        b=dict(device_cycles=100000010,host_begin_ns=2000000000,host_end_ns=2000002000,epoch=1,snapshot_sequence=8)
+        r=clock_estimate(a,b)
+        self.assertEqual(r["estimate_hz"],50000000)
+        self.assertLess(r["lower_hz"],r["estimate_hz"])
+        self.assertLess(r["estimate_hz"],r["upper_hz"])
+        with self.assertRaisesRegex(ValueError,"reset"):clock_estimate(a,b|{"epoch":2})
+
     def test_station_checker_matches_twenty_real_device_snapshots(self):
         result=verify_archived(ROOT/"evidence/v2/vu440-preflight/readback.json")
         self.assertEqual((result["checkpoints"],result["readback_bytes"]),(20,1218398208))

@@ -1,8 +1,16 @@
 # 最终整机同位流存储验收：一次配置/一次批次，末次成功后单向移交服务。
-if {$argc ni {9 10}} {error "Need bit ltx previous_ltx previous_magic base blocks seconds seed release_service"}
+if {$argc ni {9 10 13}} {error "Need bit ltx previous_ltx previous_magic base blocks seconds seed release_service and optional station binding"}
 set previous_policy qualification
-if {$argc==10} {set previous_policy [lindex $argv 9]}
-if {$previous_policy ni {qualification explicit_full_chain_reset}} {error "Invalid old-state policy"}
+if {$argc>=10} {set previous_policy [lindex $argv 9]}
+if {$previous_policy ni {qualification explicit_full_chain_reset unconfigured}} {error "Invalid old-state policy"}
+if {$previous_policy eq "unconfigured" && $argc!=13} {error "Unconfigured entry requires a bound station"}
+set serial 210251130202
+set read_hz 1000000
+set program_hz 15000000
+if {$argc==13} {
+    lassign [lrange $argv 10 12] serial read_hz program_hz
+    foreach hz [list $read_hz $program_hz] {if {![string is integer -strict $hz] || $hz<=0} {error "Invalid bound JTAG clock"}}
+}
 set release_service [lindex $argv 8]
 if {$release_service ni {0 1}} {error "Invalid release selection"}
 source [file join [file dirname [info script]] vio_access.tcl]
@@ -60,45 +68,52 @@ proc save_data {path data} {
 }
 open_hw_manager
 connect_hw_server -url localhost:3121
-set target [get_hw_targets *210251130202]
-if {[llength $target]!=1} {error "Target identity"}
+set target [rkv_target_by_serial $serial]
 current_hw_target $target
-set_property PARAM.FREQUENCY 1000000 $target
+set_property PARAM.FREQUENCY $read_hz $target
 open_hw_target $target
 set device [get_hw_devices xcvu440_0]
 if {[llength $device]!=1} {error "Device identity"}
-set_property PROBES.FILE [file normalize [lindex $argv 2]] $device
-refresh_hw_device $device
-set old [find_magic $device [lindex $argv 3]]
-set oldstatus [vio_read_port $old 2 32]
-if {$previous_policy eq "qualification" && ($oldstatus&0x1f)!=9} {error "Previous live test is not calibrated successful idle"}
-# 前序若已进入计算模式，DDRQ旧done不能证明计算已退休。此入口只接启动检查链。
+set oldstatus -1
 set found_board 0
-foreach candidate [get_hw_vios -of_objects $device] {
-    refresh_hw_vio $candidate
-    if {[vio_read_port $candidate 0 32]==0x4d314231} {
-        incr found_board
-        if {$previous_policy eq "qualification" && ([vio_read_port $candidate 3 32]&24)} {error "Previous board already in service/fault; explicit recovery procedure required"}
-        report_property -all $candidate -file previous-board-vio.txt
+if {$previous_policy eq "unconfigured"} {
+    rkv_unconfigured_device $device
+} else {
+    set_property PROBES.FILE [file normalize [lindex $argv 2]] $device
+    refresh_hw_device $device
+    set old [find_magic $device [lindex $argv 3]]
+    set oldstatus [vio_read_port $old 2 32]
+    if {$previous_policy eq "qualification" && ($oldstatus&0x1f)!=9} {error "Previous live test is not calibrated successful idle"}
+    foreach candidate [get_hw_vios -of_objects $device] {
+        refresh_hw_vio $candidate
+        if {[vio_read_port $candidate 0 32]==0x4d314231} {
+            incr found_board
+            if {$previous_policy eq "qualification" && ([vio_read_port $candidate 3 32]&24)} {error "Previous board already in service/fault; explicit recovery procedure required"}
+            report_property -all $candidate -file previous-board-vio.txt
+        }
     }
 }
 if {$previous_policy eq "explicit_full_chain_reset" && $found_board!=1} {error "Cold recovery requires identified full board"}
 set before [open previous-policy.tsv w]
 puts $before "policy\t$previous_policy\nqualifier_status\t$oldstatus\nretirement_proven\t[expr {$previous_policy eq "qualification"}]"
+puts $before "target_serial\t$serial\nread_hz\t$read_hz\nprogram_hz\t$program_hz"
 close $before
 report_property -all $device -file before-device.txt
 close_hw_target
-set_property PARAM.FREQUENCY 15000000 $target
+set_property PARAM.FREQUENCY $program_hz $target
 open_hw_target $target
 set device [get_hw_devices xcvu440_0]
+if {[llength $device]!=1} {error "Device identity before configuration"}
+if {$previous_policy eq "unconfigured"} {rkv_unconfigured_device $device}
 set_property PROGRAM.FILE [file normalize [lindex $argv 0]] $device
 set_property PROBES.FILE [file normalize [lindex $argv 1]] $device
 program_hw_devices $device
 puts "DDRQ_CONFIGURATION_COMPLETED"
 close_hw_target
-set_property PARAM.FREQUENCY 1000000 $target
+set_property PARAM.FREQUENCY $read_hz $target
 open_hw_target $target
 set device [get_hw_devices xcvu440_0]
+if {[llength $device]!=1} {error "Device identity after configuration"}
 set_property PROBES.FILE [file normalize [lindex $argv 1]] $device
 refresh_hw_device $device
 if {[llength [get_hw_vios -of_objects $device]]!=3} {error "Expected DDRQ, TRC1, and M1B1"}

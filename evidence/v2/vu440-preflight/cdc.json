@@ -1,0 +1,116 @@
+{
+  "git_commit": "6b94cb38c4ec220a40ff24d3f8a31c4b92872043",
+  "python": "3.14.0",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "sources": {
+    "tools/v2/board_cdc.py": "40eac9dedfa6d02b22504b23b46574905c0e6ac8e2d40edef46ad52af6517b1e",
+    "platform/m1/rkv_m1_clock_guard.v": "8ceaa14812dc22bffbeeef0ff5fc721a29f697de9249c6a5a084c47cdc25af15",
+    "platform/m1/rkv_m1_axi_reset.v": "76504818f968a64cd441a532a7cd9c82810ef267f18559592295e9228403c97c",
+    "platform/m1/rkv_m1_native_axi.sv": "d3b01a2b45bd70a9be05f7fae4f0e7d71bd745334d314f997852ade821229e95",
+    "platform/m1/rkv_m1_native_axi_cdc.v": "9f07979c47379f072a70f41687db53707b2cc97f1c1c4a8ab86a51ac3b38a120",
+    "rtl/m1/rkv_m1_native_retirement.sv": "f9d17c0363dfbb6aafcf0a812dd8dbdf4c7d77ab7a39919af1d1eeb0fb2890b4",
+    "tb/m1/tb_rkv_m1_native_axi_cdc.sv": "79ea5be8377dba03609980ab7defebed8674fb19648a14178b9959445908242e"
+  },
+  "status": "passed",
+  "runs": [
+    {
+      "seed": 1,
+      "ui_phase_ps": 3333,
+      "checks": 6329,
+      "axi_writes": 172,
+      "axi_reads": 337
+    },
+    {
+      "seed": 17,
+      "ui_phase_ps": 1101,
+      "checks": 6334,
+      "axi_writes": 172,
+      "axi_reads": 337
+    },
+    {
+      "seed": 12345,
+      "ui_phase_ps": 1979,
+      "checks": 6288,
+      "axi_writes": 172,
+      "axi_reads": 337
+    }
+  ],
+  "stages": [
+    {
+      "name": "version",
+      "returncode": 0,
+      "log_sha256": "da3d1cc8b41f9ac0dca4a81137f946d5d01b58ef678ccd81ca743c97fe358e88"
+    },
+    {
+      "name": "vendor-verilog",
+      "returncode": 0,
+      "log_sha256": "f5aea6ec853d6854cc9f7798bf3709f3c38fa5ab80f8bff2a74a0287cb2e0a9a"
+    },
+    {
+      "name": "vendor-vhdl",
+      "returncode": 0,
+      "log_sha256": "1b419f53a1fff77bc9b1bfab993cdc29b9228d39540642dd00bafeff4a974255"
+    },
+    {
+      "name": "bridge",
+      "returncode": 0,
+      "log_sha256": "4c323b1235319a4f7b812b4e32f1cf86e3913ed872dc81df987b5106022157d6"
+    },
+    {
+      "name": "elaborate",
+      "returncode": 0,
+      "log_sha256": "fa3d685e9c6ea0f1a8fe2048483774ea09b3876a83d9462be774b5a629cfab99"
+    },
+    {
+      "name": "seed-1",
+      "returncode": 0,
+      "log_sha256": "ce3ca05657d01dd7517ad3f6d291ee507a3a605d537815e88930876b14c6abb4"
+    },
+    {
+      "name": "seed-17",
+      "returncode": 0,
+      "log_sha256": "c2035b571ff30fb2f04fe4a312a48d8647ec388cb1ba6351a3de4ef3138db51e"
+    },
+    {
+      "name": "seed-12345",
+      "returncode": 0,
+      "log_sha256": "5c0d8199637c9cd2e41f65be3a0702b700b397accc534a1ec8a0db9ba611e1bf"
+    }
+  ],
+  "vivado_version": "Vivado v2019.1 (64-bit)",
+  "export_sha256": {
+    "vlog.prj": "e9aadf50d500e7def1856875af1222d06cbf0b2fd24cbbdb0e5b0de38817507c",
+    "vhdl.prj": "a31c564396be0de49c1b08bf6ce6c7cb781c0b4226bba17b30fe247e6b28d30a",
+    "xsim.ini": "387d83c7f05e94d6008a54e4aeac4a22108811df423b934114185cf8f8acb243",
+    "elab.opt": "f86c8fb11ba67e8f5eb950117a658a04d0d42f9df38f64e419745cb414fc3018"
+  },
+  "generated_sources": {
+    "xpm_cdc.sv": "c8c4d9c9c63dcfafe5261a54d29d71381d23fc71f51ed6a573508c9298ba0960",
+    "xpm_memory.sv": "e572b95545ebcce4bc48225fcd92ec94ac2df4dcf2db016eaf5e8b995c7542fa",
+    "axi_infrastructure_v1_1_vl_rfs.v": "64a5966a7f6c9f296102fb2816e0f4ac4808888b2b64bc0bdafae9ea019a72c4",
+    "fifo_generator_vlog_beh.v": "d4f787dd4c30a5d1223ce657dd385ac47d966e0560055ff53b875a4fbcf98a78",
+    "fifo_generator_v13_2_rfs.v": "0734fbe93efacecb2a94741f5c2ffc34410d3dee66854042db78842c0fce8ec4",
+    "axi_clock_converter_v2_1_vl_rfs.v": "9a0fcb9f423ebc8530718fc009a9ef360189bde55199c10c062a22d4428c5e2d",
+    "rkv_m1_axi_clock_converter.v": "e0c13b4088e29d0a77905f24dae1e0b8562112ffbfbfdb66231c99b268b4713c",
+    "glbl.v": "c48753ff3481f46872a09160eee14b5596b37444c1bf2b84bf2acd922e7c982d",
+    "xpm_VCOMP.vhd": "7282c542a914f4c8fdeda9fd4f64dc384be4632621919d1152569e16ec7f3f59",
+    "fifo_generator_v13_2_rfs.vhd": "6ad29aa24a809e69396182d0ff81e30985576cb32d42739d5fdaa548a5af6697"
+  },
+  "libraries": [
+    "xil_defaultlib",
+    "xpm",
+    "axi_infrastructure_v1_1_0",
+    "fifo_generator_v13_2_4",
+    "axi_clock_converter_v2_1_18",
+    "unisims_ver",
+    "unimacro_ver",
+    "secureip"
+  ],
+  "original_summary_sha256": "d41fbbb0e767a58413596b470297b3e9b4c6a6f9348eeed3cd79c631ccaa693e",
+  "scope": "Xilinx-generated functional CDC simulation and inherited native bridge; three independent UI phases",
+  "verdicts": [
+    "M1_NATIVE_AXI_CDC_PASS seed=1 checks=6329 axi_writes=172 axi_reads=337",
+    "M1_NATIVE_AXI_CDC_PASS seed=17 checks=6334 axi_writes=172 axi_reads=337",
+    "M1_NATIVE_AXI_CDC_PASS seed=12345 checks=6288 axi_writes=172 axi_reads=337"
+  ]
+}

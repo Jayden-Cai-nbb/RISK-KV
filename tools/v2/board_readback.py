@@ -1,5 +1,7 @@
 """Run the station's actual numerical checker on real full-W1 native DDR snapshots."""
 import argparse
+import hashlib
+import inspect
 import json
 from pathlib import Path
 from zipfile import ZipFile
@@ -47,11 +49,14 @@ def run(kit,normal,cancel):
         result[label]=dict(checkpoints=points,readback_bytes=total,source_summary_sha256=sha(folder/"summary.json"),
                            recording_firmware_sha256=facts["deployed_hex_sha256"],native_log_sha256=sha(log))
     return dict(status="passed",scope="station readback code against full RTL physical byte snapshots",
-                kit_sha256=sha(kit/"manifest.json"),checker_sha256=sha(Path(__file__).with_name("board_accept.py")),runs=result)
+                kit_sha256=sha(kit/"manifest.json"),checker_sha256=sha(Path(__file__).with_name("board_accept.py")),
+                checker_function_sha256=hashlib.sha256(inspect.getsource(check_point).encode()).hexdigest(),runs=result)
 
 
 def verify_archived(file):
     r=read(file);total=0
+    check(r["checker_function_sha256"]==hashlib.sha256(inspect.getsource(check_point).encode()).hexdigest(),
+          "Published snapshots were evaluated by a different station numerical checker")
     expected=read(ROOT/"evidence/v2/vu440-preflight/summary.json")["result"]
     for label,archive,member in (("normal","w1-prefill","qd16"),("cancel","w1-runtime","cancel")):
         data=r["runs"][label]

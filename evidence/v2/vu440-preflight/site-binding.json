@@ -1,0 +1,89 @@
+{
+  "status": "passed",
+  "scope": "Actual shipping Tcl exercised only with no-hardware RPC/qualification mocks",
+  "qualification": {
+    "status": "passed",
+    "scope": "Actual Tcl qualification/recovery entry tested against a fake tool, including destructive-action guards.",
+    "cases": [
+      {
+        "name": "qualification",
+        "status": "passed",
+        "programmed_mock": true
+      },
+      {
+        "name": "full-cold-after-loss",
+        "status": "passed",
+        "programmed_mock": true
+      },
+      {
+        "name": "reject-implicit-service-restart",
+        "status": "passed",
+        "programmed_mock": false
+      },
+      {
+        "name": "reject-unidentified-recovery",
+        "status": "passed",
+        "programmed_mock": false
+      },
+      {
+        "name": "fresh-bound",
+        "status": "passed",
+        "programmed_mock": true
+      },
+      {
+        "name": "fresh-wrong-suffix",
+        "status": "passed",
+        "programmed_mock": false
+      },
+      {
+        "name": "fresh-ambiguous",
+        "status": "passed",
+        "programmed_mock": false
+      },
+      {
+        "name": "fresh-configured",
+        "status": "passed",
+        "programmed_mock": false
+      },
+      {
+        "name": "fresh-unknown-done",
+        "status": "passed",
+        "programmed_mock": false
+      },
+      {
+        "name": "fresh-live-vio",
+        "status": "passed",
+        "programmed_mock": false
+      },
+      {
+        "name": "fresh-changed-after-probe",
+        "status": "passed",
+        "programmed_mock": false
+      },
+      {
+        "name": "replace-bound-board",
+        "status": "passed",
+        "programmed_mock": true
+      }
+    ],
+    "script_sha256": "923bf93cf3bd5e856a6426d9730079395c2583e9a55d547230c2bfba066bc342",
+    "mock_sha256": "6a618d97e3b043372d92a92f2a04413d8a3cdb0e767b7fcaa326319759efee34"
+  },
+  "rpc": {
+    "status": "passed",
+    "returncode": 0,
+    "scope": "Execute the actual board RPC Tcl against a memory/clock-free tool mock; no hardware.",
+    "source_sha256": "b19606b35081d57372d9a083f20c319ff3286c4128d54e2e4cd4554f3f50997c",
+    "scenarios": [
+      "cross-4KiB batch write/read and word order",
+      "256-bit snapshot high bits",
+      "control/snapshot handshake",
+      "loss control width",
+      "range error followed by valid RPC",
+      "independent DDR status sample",
+      "1MiB variable-data cross-boundary write/read",
+      "invalid final hex character rejected before any write"
+    ]
+  },
+  "target_helper_sha256": "c5b7c21cabdcfe673bda521f12b8aa324e8999649e4d51da88449fb44160ba9a"
+}

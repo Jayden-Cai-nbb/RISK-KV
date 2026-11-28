@@ -24,6 +24,7 @@ def stage(report,out,name,script,*options):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("action",choices=("preflight","build"))
     p.add_argument("--kit",type=Path,required=True);p.add_argument("--vivado",type=Path,required=True)
+    p.add_argument("--check-cdc",action="store_true",help="Run the three-phase native/Xilinx CDC regression on the station-generated IP")
     p.add_argument("--output",type=Path,required=True);a=p.parse_args()
     kit=a.kit.resolve();viv=a.vivado.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     report=dict(status="running",mode=a.action,hardware_actions=[],stages=[],kit_sha256=sha(kit/"manifest.json"))
@@ -44,6 +45,9 @@ def main():
         check(len(plan["stages"])==4 and plan["required_version"]=="2022.2","Unexpected MIG/SmartConnect/CDC recipe")
         if a.action=="build":
             inputs=plan["board_build_inputs"]
+            if a.check_cdc:
+                stage(report,out,"cdc-check","tools/m1/axi_cdc_test.py","--fixture",Path(inputs["clocked_work"])/"cdc-copy",
+                      "--vivado",viv,"--output",out/"cdc-check")
             stage(report,out,"implement","tools/m1/board_build.py","--design","v2","--ddr-example",inputs["ddr_example"],
                   "--ddr-input",inputs["ddr_input"],"--clocked-work",inputs["clocked_work"],"--firmware",kit,
                   "--vivado",viv,"--output",out/"route")

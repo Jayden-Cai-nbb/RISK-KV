@@ -4,6 +4,7 @@ from pathlib import Path
 import host
 from jtag_transport import durable_json,durable_bytes,digest
 from experimental_acceptance import require_experimental_profile
+from board_binding import load_profile,station_arguments,managed_predecessor
 sys.path.insert(0,str(host.ROOT/'tools/reproduction'))
 import recorded
 
@@ -29,9 +30,17 @@ def verify_step(step,cfg):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    for n in ('platform','previous-state','previous-ltx','output'):p.add_argument('--'+n,type=Path,required=True)
-    p.add_argument('--previous-state-sha256',required=True);a=p.parse_args()
-    cfg=json.loads(a.platform.read_text());require_experimental_profile(cfg)
+    for n in ('platform','output'):p.add_argument('--'+n,type=Path,required=True)
+    for n in ('previous-state','previous-ltx'):p.add_argument('--'+n,type=Path)
+    p.add_argument('--previous-state-sha256')
+    p.add_argument('--entry',choices=('diagnostic','replace-managed','unconfigured'),default='diagnostic')
+    a=p.parse_args()
+    cfg=load_profile(a.platform);require_experimental_profile(cfg)
+    target=station_arguments(cfg)
+    if a.entry!='diagnostic' and not target:p.error('V2 station binding required for this entry')
+    supplied=[a.previous_state is not None,a.previous_ltx is not None,a.previous_state_sha256 is not None]
+    if a.entry=='unconfigured' and any(supplied):p.error('The blank-device entry has no predecessor journal or probes')
+    if a.entry!='unconfigured' and not all(supplied):p.error('Supply the actual previous journal, SHA-256 and paired probe file')
     review=json.loads(Path(cfg['physical_review']).read_text());require_experimental_profile(review)
     assert review['status']=='reviewed_passed'
     for n in ('bit','ltx'):assert digest(cfg[n])==cfg[n+'_sha256']==review[n+'_sha256']
@@ -49,12 +58,19 @@ def main():
     state=dict(status='running',bit_sha256=cfg['bit_sha256'],ltx_sha256=cfg['ltx_sha256'],steps=[],incarnation=uuid.uuid4().hex,started_ns=time.time_ns(),board_acceptance_passed=False)
     with Path(cfg['owner_lock_path']).open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        assert digest(a.previous_state)==a.previous_state_sha256,'Old hardware journal changed'
-        old=json.loads(a.previous_state.read_text())
-        assert old['status']=='DDR_DATA_TEST_SUITE_PASSED_WITH_OPEN_PLATFORM_QUALIFICATION','Only known drained diagnostic chain may enter this workflow'
-        durable_bytes(out/'previous-state.json',a.previous_state.read_bytes())
-        old.update(status='SUPERSEDED_BY_FINAL_BOARD_QUALIFICATION',superseded_by=str(out));durable_json(a.previous_state,old)
-        oldltx=a.previous_ltx.resolve()
+        oldltx='-';first_policy='unconfigured'
+        if a.entry!='unconfigured':
+            assert digest(a.previous_state)==a.previous_state_sha256,'Old hardware journal changed'
+            old=json.loads(a.previous_state.read_text());oldltx=a.previous_ltx.resolve()
+            if a.entry=='replace-managed':
+                managed_predecessor(old,cfg,digest(oldltx));first_policy='explicit_full_chain_reset'
+            else:
+                assert old['status']=='DDR_DATA_TEST_SUITE_PASSED_WITH_OPEN_PLATFORM_QUALIFICATION','Expected a drained diagnostic chain'
+                first_policy='qualification'
+            durable_bytes(out/'previous-state.json',a.previous_state.read_bytes())
+            if a.entry=='replace-managed':old['image']=dict(status='INVALIDATED_BEFORE_WHOLE_CHAIN_RESET')
+            old.update(status='SUPERSEDED_BY_FINAL_BOARD_QUALIFICATION',superseded_by=str(out));durable_json(a.previous_state,old)
+        state['entry']=a.entry
         try:
             for i,c in enumerate(plan):
                 step=out/c['name'];step.mkdir()
@@ -62,6 +78,7 @@ def main():
                 durable_json(step/'configuration.json',c);state['current_step']=c['name'];durable_json(out/'summary.json',state)
                 recorded.ROOT=step
                 cmd=[cfg['vivado'],'-mode','batch','-source',step/'board_qualify.tcl','-tclargs',cfg['bit'],cfg['ltx'],oldltx,'0x44445251',c['base'],c['blocks'],c['seconds'],c['seed'],int(i==len(plan)-1)]
+                if target:cmd.extend([first_policy if i==0 else 'qualification',*target])
                 rc=recorded.run(step/'record',cmd,c['seconds']+900,[cfg['bit'],cfg['ltx'],a.platform,step/'board_qualify.tcl',step/'vio_access.tcl',step/'configuration.json'])
                 assert rc==0 and 'M1_FINAL_BIT_DDR_BATCH_PASSED_NOT_MODEL_ACCEPTANCE' in (step/'record/stdout.log').read_text(),'First failure retained; stop'
                 entry=verify_step(step,c);durable_json(step/'verification.json',entry);state['steps'].append(entry);oldltx=Path(cfg['ltx'])

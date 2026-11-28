@@ -13,6 +13,7 @@
   "fast_hz": 100000000,
   "target_serial": null,
   "jtag_hz": null,
+  "program_jtag_hz": 15000000,
   "owner_lock_path": null,
   "state_path": null,
   "cold_start_receipt": null,

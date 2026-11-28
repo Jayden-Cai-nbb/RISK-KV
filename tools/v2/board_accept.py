@@ -66,6 +66,27 @@ def open_station(cfg,kit):
         io.close();raise
 
 
+def clock_estimate(first,last):
+    ticks=last["device_cycles"]-first["device_cycles"]
+    shortest=last["host_begin_ns"]-first["host_end_ns"]
+    longest=last["host_end_ns"]-first["host_begin_ns"]
+    check(ticks>0 and shortest>0 and longest>=shortest and first["epoch"]==last["epoch"] and
+          first["snapshot_sequence"]!=last["snapshot_sequence"],"Clock sample crossed a reset or lacked distinct snapshots")
+    return dict(estimate_hz=2e9*ticks/(shortest+longest),lower_hz=1e9*ticks/longest,upper_hz=1e9*ticks/shortest,
+                elapsed_core_cycles=ticks,first=first,last=last)
+
+
+def measure_clock(io,seconds):
+    def sample():
+        start=time.monotonic_ns();v=io.observe();stop=time.monotonic_ns()
+        check(v["atomic_snapshot"] and v["clock_locked"] and not v["platform_error"] and v["boot_waiting"],
+              "Clock reference requires a healthy, held board")
+        return dict(host_begin_ns=start,host_end_ns=stop,device_cycles=v["device_cycles"],
+                    snapshot_sequence=v["snapshot_sequence"],epoch=v["epoch"])
+    first=sample();time.sleep(seconds)
+    return clock_estimate(first,sample())
+
+
 def run(io,spec,policy,case,deadline,poll):
     rd=lambda w,n=1:io.mailbox_read(w,n)
     def wr(w,*values):io.mailbox_write(w,values)
@@ -124,18 +145,25 @@ def main():
     r.add_argument("--case",choices=("numeric","cancel","perf"),required=True)
     r.add_argument("--policy",choices=("auto","flat","strided"),required=True)
     r.add_argument("--timeout",type=float,default=7200);r.add_argument("--output",type=Path,required=True)
+    r.add_argument("--clock-window",type=float,default=2.0,help="Seconds between two atomic counter snapshots before ARM")
     c=sub.add_parser("compare");c.add_argument("--baseline",type=Path,required=True);c.add_argument("--candidate",type=Path,required=True)
     a=p.parse_args()
     if a.action=="compare":print(compare(a.baseline,a.candidate));return
-    check(a.timeout>0,"Timeout must be positive");verify(a.kit)
-    cfg=read(a.platform);out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    check(a.timeout>0 and a.clock_window>0,"Timing windows must be positive");verify(a.kit)
+    sys.path.insert(0,str(ROOT/"tools/m1"))
+    from board_binding import load_profile
+    cfg=load_profile(a.platform);out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     report={k:cfg[k] for k in ("bit_sha256","ltx_sha256","firmware_sha256","experiment_id","target_serial","core_hz")}
     report.update(status="running",policy=a.policy,case=a.case,kit_sha256=sha(a.kit/"manifest.json"))
     save(out/"summary.json",report);io=None
     try:
         io=open_station(cfg,a.kit);report["incarnation"]=io.receipt["incarnation"]
+        report["clock_measurement"]=measure_clock(io,a.clock_window)
         report.update(run(io,read(a.kit/"expected.json"),("auto","flat","strided").index(a.policy),
                           a.case,time.monotonic()+a.timeout,.05))
+        cycles=report["pmu"]["device_cycles"];clock=report["clock_measurement"]
+        report["device_seconds"]=cycles/clock["estimate_hz"]
+        report["device_seconds_bounds"]=[cycles/clock["upper_hz"],cycles/clock["lower_hz"]]
         report["status"]="passed"
     except BaseException as exc:report.update(status="failed",error=str(exc));raise
     finally:

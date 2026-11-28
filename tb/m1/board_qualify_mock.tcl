@@ -10,13 +10,25 @@ set snapshot_ack 0
 array set cfg {0 0 1 0 2 1024 3 0 4 0 5 0 6 0}
 proc open_hw_manager {} {}
 proc connect_hw_server {args} {}
-proc get_hw_targets {args} {return target}
+if {![info exists ::MOCK_SERIALS]} {set ::MOCK_SERIALS {210251130202}}
+if {![info exists ::MOCK_BLANK]} {set ::MOCK_BLANK 0}
+if {![info exists ::MOCK_DONE]} {set ::MOCK_DONE 0}
+proc get_hw_targets {args} {
+    set list {};foreach serial $::MOCK_SERIALS {lappend list localhost:3121/xilinx_tcf/Digilent/$serial};return $list
+}
 proc current_hw_target {args} {}
-proc set_property {args} {}
+proc set_property {prop value obj} {
+    if {$prop eq "PARAM.FREQUENCY" && $value==15000000 && [info exists ::MOCK_CHANGE_ON_REOPEN]} {set ::MOCK_DONE 1}
+}
+proc get_property {args} {
+    set p [lindex $args end-1]
+    if {$p in {REGISTER.IR.BIT5_DONE REGISTER.CONFIG_STATUS.BIT13_DONE_INTERNAL_SIGNAL_STATUS}} {return $::MOCK_DONE}
+    error "unknown mock device property $p"
+}
 proc open_hw_target {args} {}
 proc get_hw_devices {args} {return xcvu440_0}
 proc refresh_hw_device {args} {}
-proc get_hw_vios {args} {if {$::programmed} {return {q trace board}};if {$::PREVIOUS_BOARD} {return {old board}};return old}
+proc get_hw_vios {args} {if {$::programmed} {return {q trace board}};if {$::MOCK_BLANK} {return {}};if {$::PREVIOUS_BOARD} {return {old board}};return old}
 proc vio_expect_ports {args} {}
 proc refresh_hw_vio {args} {}
 proc vio_read_port {v p w} {

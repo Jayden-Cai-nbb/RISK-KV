@@ -3,7 +3,7 @@
 if {$argc != 4} {error "Need paired LTX, JTAG frequency, target serial, session nonce"}
 source [file join [file dirname [info script]] vio_access.tcl]
 lassign $argv ltx frequency serial nonce
-if {![regexp {^[0-9a-f]{32}$} $nonce] || ![regexp {^[0-9]+$} $serial]} {error "Invalid session identity"}
+if {![regexp {^[0-9a-f]{32}$} $nonce]} {error "Invalid session identity"}
 if {$frequency ni {1000000 5000000 15000000}} {error "Unsupported tested frequency"}
 # Linux主机专用RPC输出通道：直接写父进程管道，Python仍保存逐帧原件。
 # 不把MiB级协议帧送入Vivado控制台的消息格式化路径；失败不回退或重发。
@@ -47,8 +47,7 @@ proc snapshot {} {
 set code [catch {
     open_hw_manager
     connect_hw_server -url localhost:3121
-    set target [get_hw_targets -quiet *$serial]
-    if {[llength $target] != 1} {error "Expected one exact serial target"}
+    set target [rkv_target_by_serial $serial]
     current_hw_target $target
     set_property PARAM.FREQUENCY $frequency $target
     open_hw_target $target

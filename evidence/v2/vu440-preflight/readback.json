@@ -2,7 +2,8 @@
   "status": "passed",
   "scope": "station readback code against full RTL physical byte snapshots",
   "kit_sha256": "c31ca7a10f0ec86334fad4a05c1b30a35eb1726fbd6892b55202b9dfdde2a388",
-  "checker_sha256": "6f082fc45035518ccdac155af2d50bab4d76249a3bdd3a466aaaa2da83be4d05",
+  "checker_sha256": "e905a8f87cd178cb038d49b74999beb4ff7f337e5b27d1beea2f59fd3d384b49",
+  "checker_function_sha256": "8ca93a64978a0da126ef1865a4408d9beb51a027ed9596de089890146bb9c29b",
   "runs": {
     "normal": {
       "checkpoints": [
