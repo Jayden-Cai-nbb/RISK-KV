@@ -10,7 +10,7 @@ from common import ROOT, manifest, save, sha
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("variant",choices=["dispatch","flat","strided"])
+    p.add_argument("variant",choices=["dispatch","flat","strided","native16","native32"])
     p.add_argument("--vivado",default="vivado")
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
@@ -21,10 +21,11 @@ def main():
     top="rkv_n0_dispatch" if a.variant=="dispatch" else "rkv_kv_copy"
     out=a.output.resolve()
     out.mkdir(parents=True,exist_ok=False)
-    report=manifest([Path(__file__).resolve(),ROOT/"tools/v2/common.py",ROOT/f"rtl/v2/{top}.sv",
-                     script,ROOT/"platform/v2/core50.xdc"])
+    inputs=([ROOT/"vendor/openTPU/rtl/tech/generic/otpu_tech_ram.sv",ROOT/"vendor/openTPU/rtl/mem/otpu_native_dram.sv"]
+            if a.variant.startswith("native") else [ROOT/f"rtl/v2/{top}.sv"])
+    report=manifest([Path(__file__).resolve(),ROOT/"tools/v2/common.py",*inputs,script,ROOT/"platform/v2/core50.xdc"])
     cmd=[exe,"-mode","batch","-nojournal","-nolog","-source",str(script),"-tclargs",a.variant]
-    report.update(status="running",vivado_command=cmd,scope="standalone out-of-context routing; zero external I/O delays")
+    report.update(status="running",variant=a.variant,vivado_command=cmd,scope="standalone out-of-context routing; zero external I/O delays")
     save(out/"summary.json",report)
     try:
         with (out/"vivado.log").open("w") as log:
@@ -40,6 +41,8 @@ def main():
                 raise ValueError(f"Resource row missing: {label}")
             report["metrics"][key]=float(row[1]) if "." in row[1] else int(row[1])
         report["reports"]={f.name:sha(f) for f in sorted(out.glob("*.rpt"))}
+        if (out/"ram-style-2019.sv").is_file():
+            report["ram_frontend_sha256"]=sha(out/"ram-style-2019.sv")
         report["checkpoint_sha256"]=sha(out/"routed.dcp")
         report["status"]="routed"
         print(report["metrics"])

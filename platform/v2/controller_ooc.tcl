@@ -1,5 +1,5 @@
 # Standalone controller placement and routing. Run in a new output directory.
-if {$argc != 1} {error "expected dispatch, flat or strided"}
+if {$argc != 1} {error "expected dispatch, flat, strided, native16 or native32"}
 set variant [lindex $argv 0]
 set root [file normalize [file join [file dirname [info script]] ../..]]
 set part xcvu440-flga2892-1-c
@@ -9,9 +9,28 @@ switch -- $variant {
     dispatch {set top rkv_n0_dispatch}
     flat     {set top rkv_kv_copy; lappend args -generic ENABLE_2D=0}
     strided  {set top rkv_kv_copy; lappend args -generic ENABLE_2D=1}
+    native16 - native32 {
+        set top otpu_native_dram
+        set depth [string range $variant 6 end]
+        lappend args -generic QD=$depth
+    }
     default  {error "unknown variant $variant"}
 }
-read_verilog -sv [file join $root rtl v2 ${top}.sv]
+if {$top eq "otpu_native_dram"} {
+    set ram [file join $root vendor openTPU rtl tech generic otpu_tech_ram.sv]
+    if {[string match "2019.1*" [version -short]]} {
+        # 2019.1 rejects typed string parameters. The untyped literal has
+        # the same value and selects the same RAM generate block.
+        set fh [open $ram r];set text [read $fh];close $fh
+        if {[regsub -all {parameter string STYLE} $text {parameter STYLE} text]!=5} {error "unexpected RAM declarations"}
+        set ram [file normalize ram-style-2019.sv]
+        set fh [open $ram w];fconfigure $fh -translation lf;puts -nonewline $fh $text;close $fh
+    }
+    read_verilog -sv $ram
+    read_verilog -sv [file join $root vendor openTPU rtl mem otpu_native_dram.sv]
+} else {
+    read_verilog -sv [file join $root rtl v2 ${top}.sv]
+}
 read_xdc [file join $root platform v2 core50.xdc]
 synth_design -top $top {*}$args
 if {[llength [get_cells -hier -quiet -filter {IS_BLACKBOX == 1}]] ||

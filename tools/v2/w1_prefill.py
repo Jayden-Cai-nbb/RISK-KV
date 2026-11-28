@@ -196,6 +196,29 @@ def queue_receipt(directory,build,depth,z,label):
     add(z,"build/"+label+"/queues.txt",("\n".join(lines)+"\n").encode())
 
 
+def routed_pair(archive):
+    pair={}
+    receipts=[]
+    for depth in (16,32):
+        path=f"ooc/qd{depth}/"
+        info=json.loads(archive.read(path+"summary.json"))
+        metrics=info["metrics"]
+        check(info["status"]=="routed" and info["variant"]==metrics["variant"]==f"native{depth}","Invalid routed variant")
+        for name,h in info["reports"].items():
+            check(hashlib.sha256(archive.read(path+name)).hexdigest()==h,"Changed routed report")
+        route=archive.read(path+"route.rpt").decode()
+        def nets(label):
+            match=re.search(label+r"\.+\s*:\s*(\d+)\s*:",route)
+            check(match is not None,"Missing route status "+label)
+            return int(match[1])
+        check(nets("routable nets")==nets("fully routed nets")>0 and nets("nets with routing errors")==0,"Incomplete route")
+        receipts.append((info["sources"],info.get("ram_frontend_sha256"),metrics["part"],metrics["tool"],metrics["period_ns"]))
+        pair[f"qd{depth}"]=metrics
+    check(receipts[0]==receipts[1],"Different OOC sources, timing constraint or tool")
+    pair["delta"]={field:pair["qd32"][field]-pair["qd16"][field] for field in ("luts","registers","bram_tiles","dsps")}
+    return pair
+
+
 def collect(args):
     out=args.output.resolve()
     out.mkdir(parents=True,exist_ok=False)
@@ -259,6 +282,14 @@ def collect(args):
         add(z,"build/native-queue-option.txt",re.search(option,current).group())
         check(conditions[0]==conditions[1],"Toolchain, compilation flags or memory-model timing differs")
         check(signatures[0]==signatures[1],"Program, context, actual matrix work or numeric results differ")
+        for depth,folder in ((16,args.ooc16),(32,args.ooc32)):
+            label=f"ooc/qd{depth}"
+            routed=receipt(z,label,folder,status="routed")
+            check(routed["sources"][adapter]==sources[1][adapter],"Timing and workload adapter versions differ")
+            for name in (*routed["reports"],"metrics.tsv"):
+                add(z,label+"/"+name,(folder/name).read_bytes())
+    with ZipFile(out/"raw.zip") as z:
+        resources=routed_pair(z)
     write_csv(out/"commands.csv",rows)
     result=dict(status="passed",level="L2 continuous W1",source_commit=revision(),clock_hz=50_000_000,seed=7440,
                 stall_percent=10,runs=results,paired=differences(results["qd16"],results["qd32"]),
@@ -266,7 +297,7 @@ def collect(args):
                 native_image_sha256=prior["packed_image_sha256"],deployed_hex_sha256=prior["deployed_hex_sha256"],
                 trace_sha256=fixture["trace_sha256"],weight_map_sha256=mapping["map_sha256"],simulation_flags=conditions[0][3],
                 baseline_reference_sha256=sha(REFERENCE/"raw.zip"),collector_sha256=sha(Path(__file__)),
-                artifacts={f:sha(out/f) for f in ("commands.csv","raw.zip")})
+                ooc=resources,artifacts={f:sha(out/f) for f in ("commands.csv","raw.zip")})
     save(out/"summary.json",result);print("Verified complete W1 pair",result["paired"])
 
 
@@ -287,6 +318,7 @@ def verify(directory):
         table=list(csv.DictReader(stream))
     signatures=[]
     with ZipFile(directory/"raw.zip") as z:
+        check(routed_pair(z)==report["ooc"],"Wrong OOC resource comparison")
         weights=z.read("weights/weights.txt")
         mapping=json.loads(z.read("weights/summary.json"))
         count,*ranges=weights.decode("ascii").splitlines()
@@ -364,7 +396,7 @@ def main():
     m.add_argument("--fixture",type=Path,required=True)
     m.add_argument("--output",type=Path,required=True)
     c=sub.add_parser("collect")
-    for name in ("baseline","candidate","base-build","opt-build","fixture","firmware","regions","tokenizer","output"):
+    for name in ("baseline","candidate","base-build","opt-build","fixture","firmware","regions","tokenizer","ooc16","ooc32","output"):
         c.add_argument("--"+name,type=Path,required=True)
     v=sub.add_parser("verify")
     v.add_argument("--evidence",type=Path,required=True)
