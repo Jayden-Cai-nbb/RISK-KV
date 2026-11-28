@@ -10,7 +10,7 @@ from zipfile import ZipFile
 from common import ROOT,read,save,sha
 from rtl_report import add,receipt,write_csv
 from w1_prefill import STAGES,check_matrix_stream,differences,events,reference_logits,summarize,unchanged_baseline
-from w1_report import collect_run,log_events
+from w1_report import collect_run,log_events,workflow_timeline
 from w1_rtl import NPU_FIELDS,check
 
 BASE=ROOT/"evidence/v2/w1-restore-ablation"
@@ -104,6 +104,13 @@ def verify(out):
         sha(ROOT/"evidence/v2/prefill-tile/wide-formal.zip")==r["wide_proof_sha256"],"Changed tile evidence")
     with (out/"commands.csv").open(encoding="utf8",newline="") as f:csvrows=list(csv.DictReader(f))
     signatures=[];states=[]
+    def checkpoint_values(job):
+        return [(c["op"],c["call"],c["slot"],c["gen"],c["position"],c["count"],c.get("token"),
+                 c.get("logits_sha256"),c.get("valid_kv_sha256"),tuple(c["slot_sha256"]))
+                for c in job["commands"] if "slot_sha256" in c]
+    with ZipFile(BASE/"raw.zip") as ref:
+        gold=checkpoint_values(json.loads(ref.read("runs/7440-auto/summary.json")))
+        baseline_events=events(ref.read("runs/7440-auto/events.log"))
     with ZipFile(out/"raw.zip") as z,ZipFile(NATIVE) as old:
         costs={}
         def cost(h):
@@ -114,12 +121,15 @@ def verify(out):
         for name in ("tile4","tile8"):
             prefix=f"runs/{name}/";job=json.loads(z.read(prefix+"summary.json"));plan=json.loads(z.read(f"fixture/{name}/commands.json"))
             raw=events(z.read(prefix+"events.log"));record=r["runs"][name]
+            if name=="tile4":unchanged_baseline(raw,baseline_events)
+            check(job["firmware_sha256"]==r["firmware_sha256"] and job["native_image_sha256"]==r["shared_image_sha256"]
+                  and checkpoint_values(job)==gold,"Changed executable firmware, native image or independent numerical checkpoint")
             rows=[]
             for p,c,row in zip(plan,job["commands"],[x for x in csvrows if x["run"]==name],strict=True):
                 stage=(("decode" if p.get("decode") else "prefill") if p["op"]=="compute" else p["op"])
                 d=dict(tag=c["tag"],op=stage,call=c["call"],slot=c["slot"],generation=c["gen"],position=c["position"],
                        count=c["count"],program=c.get("program"),token=c.get("token"),accepted=c["accepted"],available=c["available"],
-                       native_read_beats=c["native_read_beats"])
+                       consumed=c["consumed"],native_read_beats=c["native_read_beats"])
                 check(d["tag"]==int(row["tag"])==p["tag"] and d["count"]==int(row["count"])==p["count"] and
                       (d["program"] or "")==row["program"] and d["op"]==row["op"],"Wrong CSV schedule")
                 rows.append(d)
@@ -129,6 +139,8 @@ def verify(out):
                 check(all(c[k]==int(row[k]) for k in (*NPU_FIELDS,"issued_int8_macs")),"Wrong raw compute measurements")
             pmu,=[v for k,v in raw if k=="W1_PMU"];first=next(v[-1] for k,v in raw if k=="W1_ACCEPT")
             cq=[v for k,v in raw if k=="W1_CQ"][-1]
+            calls=json.loads(z.read(f"fixture/{name}/calls.json"))
+            check(workflow_timeline(raw,calls,rows,job)==record["calls"],"Changed actual dependencies or workflow timeline")
             check(cq[6]-first==pmu[0]==record["jct"]["device_cycles"] and stages==record["stages"] and
                   stages["prefill"]["rows"]==250 and stages["decode"]["rows"]==3 and record["restored_tokens"]==63 and
                   record["token_ids"]==[24,151645]*3 and record["issued_int8_macs"]==macs and

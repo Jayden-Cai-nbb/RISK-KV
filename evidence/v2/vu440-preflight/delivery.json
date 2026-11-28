@@ -1,0 +1,47 @@
+{
+  "status": "verified",
+  "archive": "risk-agent-v2-vu440.zip",
+  "bytes": 1105953977,
+  "sha256": "5f8cd205cd7872bd149e98fa6596b775c684877d8fedb28318879b6c61de013b",
+  "source_commit": "e325ee913dd358e34439db545c87451c7fa9495b",
+  "branch": "codex/v2-agent",
+  "kit_sha256": "c31ca7a10f0ec86334fad4a05c1b30a35eb1726fbd6892b55202b9dfdde2a388",
+  "payload": {
+    "status": "verified",
+    "rom_bytes": 65536,
+    "ddr_bytes": 1297093760,
+    "programs": 118,
+    "normal_commands": 72,
+    "cancel_commands": 76,
+    "hardware_actions": []
+  },
+  "clean_checkout": {
+    "source_commit": "e325ee913dd358e34439db545c87451c7fa9495b",
+    "tests_passed": 46,
+    "native_image_sha256": "559f258dc0deb87e8dff572e2bec2f4065439d72f42205e72f682d6f825c0929",
+    "deployed_hex_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f",
+    "geometry_sha256": "7cdb88380487299e565cf6555c435b769186a6cb50f8a88b7f8e2da65ab8bac9",
+    "board_reset": "BOARD_RECOVERY_PASS 2 2 1 4",
+    "reset_summary_sha256": "e9c16f23de9e0829debcc3c4383e8ad8741c2e7568b564719a272f2892cc58b4",
+    "planned_cases": [
+      {
+        "case": "numeric",
+        "policy": "auto"
+      },
+      {
+        "case": "cancel",
+        "policy": "auto"
+      },
+      {
+        "case": "perf",
+        "policy": "flat"
+      },
+      {
+        "case": "perf",
+        "policy": "auto"
+      }
+    ],
+    "preflight": "offline_preflight_passed"
+  },
+  "supersedes_archive_sha256": "171658864225e9c4c039b6adce67287d93db848c3ffff05249f110303fe68d39"
+}

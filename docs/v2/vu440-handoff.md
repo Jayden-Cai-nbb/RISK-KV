@@ -6,6 +6,8 @@
 
 交付包包含 Git 源码 bundle、`payload/firmware.hex`、`ddr-le.bin`、`expected.json`、原始 W1 trace、模型许可证和 SHA-256 清单。大镜像留在交付包。源码仓库保存生成器与黄金证据。若从工作区重建，输入为 `tools/v2/w1_fixture.py` 生成的 `dram_0.bin`。任何一份合格的同哈希镜像均可复用。
 
+已验证的跨站点包固定在 `e325ee9`。从包内 Git bundle 全新克隆后，通过 46 个快速用例，并从还原的 ROM 和原生镜像重新编译 Verilator，在最后一笔写尚未退休时完成受控复位检验。以归档回执核对 1,105,953,977 字节的压缩包和源提交。[交付摘要](../../evidence/v2/vu440-preflight/delivery.json)
+
 ```bash
 git clone -b codex/v2-agent repository.bundle RISK-Agent
 cd RISK-Agent

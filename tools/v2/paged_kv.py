@@ -34,6 +34,15 @@ class KVPages:
         if i+1<len(self.regions) and self.starts[i+1]<hi:raise ValueError("mixed protected and ordinary memory")
         return None
 
+    def _slot(self,s):
+        if isinstance(s,(bool,np.bool_)) or not isinstance(s,(int,np.integer)) or not 0<=s<len(self.spans):
+            raise ValueError("invalid context slot")
+
+    def _key_slot(self,key):
+        if not isinstance(key,tuple) or len(key)!=3:raise ValueError("malformed context identity")
+        self._slot(key[0])
+        return key[0]
+
     def _alloc(self):
         if not self.free:raise MemoryError("KV physical pool exhausted")
         page=self.free.pop()
@@ -61,11 +70,13 @@ class KVPages:
         self.metrics["cow_copy_bytes"]+=self.group_heads*n*(2*self.dim+8)
 
     def open(self,s):
+        self._slot(s)
         if s in self.live or s in self.pending:raise ValueError("slot is still owned")
         self.generation[s]+=1;self.live.add(s)
         return self.generation[s]
 
     def share(self,dst,src,n):
+        self._slot(dst);self._slot(src)
         if (dst==src or not {dst,src}<=self.live or src in self.pending or dst in self.pending or
                 self.length[dst]!=0 or not 0<=n<=self.length[src]):raise ValueError("unpublished or invalid prefix")
         for index in range((n+self.p-1)//self.p):
@@ -76,6 +87,7 @@ class KVPages:
         self.metrics["logical_shared_bytes"]+=n*self.group_heads*(2*self.dim+8)
 
     def begin(self,s,n,seq):
+        self._slot(s)
         start=self.length[s];stop=start+n
         if s not in self.live or s in self.pending or seq<=self.last_id or n<=0 or stop>self.cap:raise ValueError("invalid append")
         indices=list(range(start//self.p,(stop+self.p-1)//self.p))
@@ -94,12 +106,12 @@ class KVPages:
         return key
 
     def cancel(self,key):
-        s=key[0]
+        s=self._key_slot(key)
         if self.pending.get(s,(None,))[0]!=key or key in self.cancelled:raise ValueError("stale cancel")
         self.cancelled.add(key)
 
     def retire(self,key):
-        s=key[0]
+        s=self._key_slot(key)
         if self.pending.get(s,(None,))[0]!=key:raise ValueError("stale retirement")
         if self.debt[key]:raise ValueError("outstanding physical storage")
         _,pages=self.pending.pop(s);self.pins[list(pages)]-=1
@@ -109,6 +121,7 @@ class KVPages:
         else:self.length[s]=self.visible[s]
 
     def close(self,s):
+        self._slot(s)
         if s in self.pending or s not in self.live:raise ValueError("cannot reuse a pinned or closed context")
         for p in self.maps[s]:
             if p>=0:self.refs[p]-=1;self._release(p)
@@ -136,8 +149,10 @@ class KVPages:
         return page,head*self.page_record+local,pos,valid
 
     def issue(self,key,region,address,value=None):
-        s=region[3];page,offset,pos,valid=self._indices(region,address)
-        if self.pending.get(s,(None,))[0]!=key or key in self.cancelled:raise ValueError("stale storage issue")
+        s=self._key_slot(key)
+        if s!=region[3] or self.pending.get(s,(None,))[0]!=key or key in self.cancelled:raise ValueError("stale storage issue")
+        if not address.size or self.region(int(address.min()),int(address.max())+1)!=region:raise ValueError("address outside the pinned slot")
+        page,offset,pos,valid=self._indices(region,address)
         if value is not None:
             if not valid.all() or np.any(pos<self.length[s]) or np.any(self.refs[page]!=1):
                 raise ValueError("write outside private pending suffix")
@@ -177,6 +192,7 @@ class KVPages:
                 dst[2][:,0,:,t%self.p]=src[2][:,t//256,:,t%256]
 
     def slot_image(self,s):
+        self._slot(s)
         result=bytearray()
         for l,(_,size) in enumerate(self.spans[s]):
             block=np.zeros(size,np.uint8);dest=self._planes(block.reshape(self.heads,-1),self.cap)
