@@ -218,7 +218,8 @@ def _sinks(b, m, spec, x, rows, kinds, pick, area) -> None:
                                   "pb": area["pb"][slot]}, uni=uni, iota=g0.iota)
         sinks.append(G.Sampler(b, m, g, samp, st, None, consts[kind], u_at=r))
         sts.append(st)
-    _head(x, m, spec, sinks, chunk)
+    mirrors = [m.logitsr[rows[r][0]:rows[r][0]+1, :] for r in pick] if area.get("keep_logits") else ()
+    _head(x, m, spec, sinks, chunk, mirrors)
     if len(pick) < len(rows):
         del x
     for r, sk in zip(pick, sinks):
@@ -229,7 +230,7 @@ def _sinks(b, m, spec, x, rows, kinds, pick, area) -> None:
         del t
 
 
-def _head(x, m, spec, sinks, chunk: int) -> None:
+def _head(x, m, spec, sinks, chunk: int, mirrors=()) -> None:
     """The final norm and this slice's LM head rows for every row of x, each chunk's logits
     handed to every row's sink (qwen3._lm_head_rows with the chunk given)."""
     from ..kernels.lib import rmsnorm
@@ -239,7 +240,10 @@ def _head(x, m, spec, sinks, chunk: int) -> None:
         n = min(chunk, m.v_loc - c0)
         y = ol.dot(xs, m.head[c0:c0 + n, :])
         for r, sk in enumerate(sinks):
-            sk(y[r:r + 1, :], sid * m.v_loc + c0)
+            row = y[r:r + 1, :]
+            if mirrors:
+                ol.store(mirrors[r][:, c0:c0+n], row)
+            sk(row, sid * m.v_loc + c0)
         del y
 
 
