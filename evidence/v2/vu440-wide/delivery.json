@@ -1,0 +1,61 @@
+{
+  "status": "verified",
+  "archive": "risk-agent-v2-vu440-wide.zip",
+  "bytes": 813536,
+  "sha256": "bf1e91b720eff69ea54882144a098ae0bae4babe901f075d12c1c0d751ad949c",
+  "source_commit": "ae5502cd1201ae7be968059b13438f98c27d6217",
+  "branch": "codex/v2-agent",
+  "base_source_commit": "e325ee913dd358e34439db545c87451c7fa9495b",
+  "base_archive_sha256": "5f8cd205cd7872bd149e98fa6596b775c684877d8fedb28318879b6c61de013b",
+  "overlay_sha256": "bb18249720751d5187022dbfac358338ade2bc09771280d88b317a97fd49ead8",
+  "full_w1_summary_sha256": "08a52272c31645a22f7c15f3525a60dd4775668cc9247b82b230eef13c359382",
+  "board_pair_sha256": "edb158e71fbd2ba1037a955e8dfcbfc86714ce1242fdd7e211bdc91843d748ba",
+  "independent_archive_builds": 2,
+  "clean_checkout": {
+    "source_commit": "ae5502cd1201ae7be968059b13438f98c27d6217",
+    "tests_passed": 54,
+    "uncommitted_paths": 0,
+    "firmware_hex_sha256": "9ed1050c5f61482eea330a215d744a09f3bf7568d3c26637f811c658d723011f",
+    "joint_manifest_sha256": "8bfeeb0d0a8c04700c478401b9364db31cb657990a001c81aebcd8eb6f64a37e",
+    "native_image_sha256": "ac488d1947bb6d3fce934c430eef4feaa136b9a931d4675a21d8779fcd09c3ec",
+    "ddr_le_sha256": "8c1e822dfc7c4a1fdc16b70dd5d7611645808ce7f4ab28d0cec20b42c03f0f16",
+    "ddr_bytes": 1298645120,
+    "programs": 148,
+    "preflight": "offline_preflight_passed",
+    "planned_cases": [
+      {
+        "name": "numeric-4",
+        "case": "numeric",
+        "policy": "auto",
+        "tile_rows": 4
+      },
+      {
+        "name": "numeric-8",
+        "case": "numeric",
+        "policy": "auto",
+        "tile_rows": 8
+      },
+      {
+        "name": "cancel-8",
+        "case": "cancel",
+        "policy": "auto",
+        "tile_rows": 8
+      },
+      {
+        "name": "perf-4",
+        "case": "perf",
+        "policy": "auto",
+        "tile_rows": 4
+      },
+      {
+        "name": "perf-8",
+        "case": "perf",
+        "policy": "auto",
+        "tile_rows": 8
+      }
+    ],
+    "full_w1_summary_sha256": "08a52272c31645a22f7c15f3525a60dd4775668cc9247b82b230eef13c359382",
+    "bridge_summary_sha256": "726d4e42fdd1a8418193e767534603d6d0939f9bc3cd276512af6257951fa06b",
+    "hardware_actions": []
+  }
+}

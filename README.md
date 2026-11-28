@@ -4,7 +4,7 @@
 
 | 入口 | 当前用途 |
 | --- | --- |
-| [VU440 实验站交付](docs/v2/vu440-handoff.md) | 稳定 W1 包支持三种恢复路径。增量包在同一 ROM 和位流上选择四行或八行 prefill。[稳定包校验](evidence/v2/vu440-preflight/delivery.json) · [候选数值与资源验收](evidence/v2/vu440-wide/summary.json) |
+| [VU440 实验站交付](docs/v2/vu440-handoff.md) | 稳定 W1 包支持三种恢复路径。增量包在同一 ROM 和位流上选择四行或八行 prefill。[稳定包校验](evidence/v2/vu440-preflight/delivery.json) · [增量包与离线重建回执](evidence/v2/vu440-wide/delivery.json) |
 | [空 KV 启动的两条完整图](docs/experiments/2026-11-29-cold-dag.md) | 固件根据真实 Worker 分歧追加第三轮复核，7 个模型任务、14 次输出与独立冷算一致 |
 | [物理分页读端](docs/experiments/2026-11-29-paged-reader.md) | 真实 K/KS/VT/VS 扇区的逐页/extent、共享读、长度裁剪与独立 VU440 布线 |
 | [完整 W1 的宽 prefill](docs/experiments/2026-11-29-prefill-tile.md) | 等算术、等数值的四行与八行 RTL 配对，整机 JCT 减少 7.99%，实际 native 读取减少 41.21% |
