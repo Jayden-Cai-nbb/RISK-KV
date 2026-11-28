@@ -1,0 +1,68 @@
+{
+  "status": "passed",
+  "scope": "RTL reader on real ISA-derived K/KS/VT/VS sectors; single child memory port",
+  "logical_sectors": 2176,
+  "comparisons": {
+    "native-linear-uncached": {
+      "cycles": 34183,
+      "bytes": 139264,
+      "cache_hits": 0
+    },
+    "native-linear-cache8": {
+      "cycles": 34183,
+      "bytes": 139264,
+      "cache_hits": 0
+    },
+    "native-mapped-private-uncached": {
+      "cycles": 49577,
+      "bytes": 212736,
+      "cache_hits": 0
+    },
+    "native-mapped-private-cache8": {
+      "cycles": 41758,
+      "bytes": 169728,
+      "cache_hits": 672
+    },
+    "round-robin-linear-uncached": {
+      "cycles": 34183,
+      "bytes": 139264,
+      "cache_hits": 0
+    },
+    "round-robin-linear-cache8": {
+      "cycles": 34183,
+      "bytes": 139264,
+      "cache_hits": 0
+    },
+    "round-robin-mapped-private-uncached": {
+      "cycles": 49644,
+      "bytes": 212736,
+      "cache_hits": 0
+    },
+    "round-robin-mapped-private-cache8": {
+      "cycles": 49644,
+      "bytes": 212736,
+      "cache_hits": 0
+    },
+    "native-mapped-shared-uncached": {
+      "cycles": 49577,
+      "bytes": 212736,
+      "cache_hits": 0
+    },
+    "native-mapped-shared-cache8": {
+      "cycles": 41758,
+      "bytes": 169728,
+      "cache_hits": 672
+    },
+    "round-robin-mapped-shared-uncached": {
+      "cycles": 49644,
+      "bytes": 212736,
+      "cache_hits": 0
+    },
+    "round-robin-mapped-shared-cache8": {
+      "cycles": 41455,
+      "bytes": 168832,
+      "cache_hits": 686
+    }
+  },
+  "raw_sha256": "96d09cf7e00e30ff01f15f2dd026b6857649fc91be6a1e8190b2acd36824e3e8"
+}

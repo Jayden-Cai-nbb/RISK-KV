@@ -11,7 +11,7 @@ from paged_kv import KVPages, MappedMemory
 from w1_rtl import check, extent_bytes
 
 
-def trial(a,out):
+def trial(a,out,observer=None):
     capture=a.isa.resolve();r=read(capture/"summary.json");layout=read(capture/"layout.json");requests=corpus()
     check(r["status"]=="passed" and sha(capture/"checkpoint.bin")==r["checkpoint_sha256"] and
           requests==read(capture/"requests.json"),"Changed four-slot native inputs")
@@ -35,6 +35,7 @@ def trial(a,out):
     for parts in layout["slots"]:
         for at,n in parts:linear[at:at+n]=0
     core.dram=MappedMemory(linear,pages)
+    if observer:observer.attach(pages)
     seeds=dict(pages.metrics);pages.metrics.clear()
     gold={(o["step"],o["slot"]):o for o in r["arms"]["reference"]["observations"]}
     observations=[];tokens=[w["tokens"][-1] for w in requests]
@@ -48,6 +49,7 @@ def trial(a,out):
         machine.backend.write(0,area["step"],np.asarray([step,step],dtype="<f4"))
         src=capture/"programs"/(launch["program"]+".bin");check(sha(src)==launch["program"],"Changed decode kernel")
         code=[isa.Instr.decode(words) for words in np.fromfile(src,dtype="<u4").reshape(-1,8)]
+        if observer:observer.step=step
         machine.backend.run([code])
         for key in leases:pages.retire(key)
         for i,s in enumerate(slots):
@@ -60,6 +62,7 @@ def trial(a,out):
                   extent_bytes(slot,pages.length[s],geo)==row["effective_kv"],f"Paged kernel differs for {s=} {step=}")
             tokens[s]=int(token);observations.append(row)
     check(all(not linear[at:at+n].any() for parts in layout["slots"] for at,n in parts),"Model wrote to the old virtual slots")
+    if observer:observer.finish(pages,spans=layout["slots"])
     occupied=int(np.count_nonzero(pages.refs));references=int(pages.refs.sum())
     metrics=dict(pages.metrics)
     check((metrics.get("shared_read_bytes",0)>0)==bool(a.share and references>occupied),"Unexpected shared read accounting")
