@@ -9,9 +9,15 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
 from board_accept import check_point, checkpoints, run
 from board_kit import reference
+from board_preflight_report import verify
 
 
 class BoardHandoffTests(unittest.TestCase):
+    def test_archived_board_interfaces_and_real_recovery(self):
+        got=verify(ROOT/"evidence/v2/vu440-preflight")
+        self.assertEqual((got["vendor_ip_interfaces"],got["port_count"],got["package_pins"]),(9,484,119))
+        self.assertEqual((got["reset_outstanding_writes"],got["reopened_generation"]),(1,2))
+
     def test_archived_rom_contains_the_actual_deployment_table(self):
         rom,_,spec,_=reference()
         words=[int(w,16) for w in rom.splitlines()]

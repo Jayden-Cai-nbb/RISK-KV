@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "scope": "pre-board structural and native-boundary RTL verification",
+  "result": {
+    "port_count": 484,
+    "vendor_ip_interfaces": 9,
+    "package_pins": 119,
+    "deployed_hex_sha256": "a059312d0f00c85bc7d64a8fb4f3bdbc8a429cae66dbd57162f9dfed2530ce5f",
+    "native_image_sha256": "559f258dc0deb87e8dff572e2bec2f4065439d72f42205e72f682d6f825c0929",
+    "rom_bytes": 65536,
+    "ddr_bytes": 1297093760,
+    "kernels": 118,
+    "firmware_port_cases": 16,
+    "reset_outstanding_writes": 1,
+    "reopened_generation": 2,
+    "reset_epoch": 2,
+    "offline_transfer_sha256": "171658864225e9c4c039b6adce67287d93db848c3ffff05249f110303fe68d39",
+    "transfer_source": "e058133911e73be675067aa0be54632087fffcf9"
+  },
+  "raw_sha256": "9af57c76c5de5616122a3daa332cd621a8a03b181aeaccf3b35f26e8fd80f26c",
+  "physical_station_acceptance": "pending"
+}
