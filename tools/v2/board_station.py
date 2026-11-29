@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from board_kit import verify
-from board_sources import PORT, stage_platform
+from board_sources import PORT, service_filelist,stage_platform
 from common import ROOT, read, save, sha
 from w1_rtl import check
 
@@ -31,11 +31,13 @@ def main():
     save(out/"summary.json",report)
     try:
         report["payload"]=verify(kit)
-        files=[p for n in ("platform/m1/platform.f","platform/v2/board.f") for p in (ROOT/n).read_text().splitlines()]
+        meta=read(kit/"manifest.json");kind="dag4" if meta["schema"]=="rkv-v2-dag-board-kit-1" else "w1"
+        report["personality"]=kind
+        files=[p for n in ("platform/m1/platform.f",service_filelist(kind)) for p in (ROOT/n).read_text().splitlines()]
         check(all((ROOT/f).is_file() and not f.startswith("tb/") for f in files),"Invalid production source list")
         report["rtl_sources"]={f:sha(ROOT/f) for f in files}
         report["rtl_sources"][PORT]=sha(ROOT/PORT)
-        stage_platform(out/"rkv_m1_platform.v",read(kit/"manifest.json").get("max_prefill_rows",4))
+        stage_platform(out/"rkv_m1_platform.v",meta.get("max_prefill_rows",4),kind)
         report["bound_platform_sha256"]=sha(out/"rkv_m1_platform.v")
         stage(report,out,"pins","tools/m1/prodigy_pin_plan.py","--pins",ROOT/"platform/m1/prodigy/j11-pins.json",
               "--output",out/"pins")
@@ -59,10 +61,10 @@ def main():
                   bits["status"]=="paired_bit_generated_not_program_qualified","Incomplete V2 implementation")
             release=out/"release";release.mkdir()
             binding=read(ROOT/"configs/v2/vu440-station.json")
-            binding.update(vivado=str(viv),experiment_id=identity,firmware_sha256=route["deployed_hex_sha256"],
+            binding.update(vivado=str(viv),personality=kind,experiment_id=identity,firmware_sha256=route["deployed_hex_sha256"],
                            session_script=str(ROOT/"platform/m1/prodigy/board_session.tcl"),vivado_version="2022.2")
             for ext in ("bit","ltx"):
-                old=out/"image"/("rkv-m1-board."+ext);new=release/("rkv-v2-w1."+ext)
+                old=out/"image"/("rkv-m1-board."+ext);new=release/("rkv-v2-"+kind+"."+ext)
                 check(sha(old)==bits["artifacts"][old.name],"Changed paired bit or debug probes")
                 shutil.copyfile(old,new);binding[ext]=str(new);binding[ext+"_sha256"]=sha(new)
             save(release/"station.json",binding)

@@ -82,6 +82,9 @@ def emit(a):
 
 def verify(out):
     m=read(out/"manifest.json")
+    if m["schema"]=="rkv-v2-dag-board-kit-1":
+        from dag_board_kit import verify as verify_dag
+        return verify_dag(out)
     if m["schema"]=="rkv-v2-wide-board-kit-1":
         from board_wide_kit import verify_expanded
         return verify_expanded(out)
@@ -113,6 +116,9 @@ def verify(out):
 def restore(a):
     """Restore the simulator byte order, original native programs and board ROM entirely offline."""
     kit=a.kit.resolve();out=a.output.resolve()
+    if read(kit/"manifest.json")["schema"]=="rkv-v2-dag-board-kit-1":
+        from dag_board_kit import restore_input
+        return restore_input(kit,out)
     if read(kit/"manifest.json")["schema"]=="rkv-v2-wide-board-kit-1":
         from board_wide_kit import restore_runtime
         return restore_runtime(kit,out)

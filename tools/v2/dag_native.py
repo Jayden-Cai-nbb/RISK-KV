@@ -204,19 +204,26 @@ class GraphTrace:
                     flows=flows,numerical_rows=len(self.numerics),sink_tokens={str(k):v for k,v in self.messages.items()})
 
 
-def run_full(a,out,report,exe,oracle):
+def run_full(a,out,report,exe,oracle,*,extra_options=(),scope="cold four-slot W1/W2 through output-dependent review, continuous RV32 and actual NPU"):
     gold=reference(oracle);trace=GraphTrace(oracle,gold,a.rows)
     cmd=[str(exe),"+dir="+str(out),"+firmware="+str(out/"firmware.hex"),"+boot","+row_limit="+str(a.rows),"+dag_case=4",
-         "+axi_seed=7440","+axi_stall=10","+axi_lat=8","+nat_wdl=12","+nat_cq=16","+nat_wq=16"]
-    report.update(scope="cold four-slot W1/W2 through output-dependent review, continuous RV32 and actual NPU",
+         "+axi_seed=7440","+axi_stall=10","+axi_lat=8","+nat_wdl=12","+nat_cq=16","+nat_wq=16",*extra_options]
+    report.update(scope=scope,
                   deploy_sha256=sha(a.input/"summary.json"),build_sha256=sha(a.build/"summary.json"),row_limit=a.rows,
                   simulation_command=cmd,initial_image_sha256=sha(out/"dram_0.bin"),deployed_hex_sha256=sha(out/"firmware.hex"))
     save(out/"summary.json",report)
+    keep=getattr(a,"save_readback",False)
+    if keep:(out/"readback").mkdir()
     def live(tag,row,expected):
         s=row["slot"];slot=out/f"slot-{s}.bin";logit=out/f"logits-{s}.bin"
         data=slot.read_bytes();check(len(data)==SLOT_BYTES and logit.stat().st_size==151936*4,"Short memory snapshot")
         actual=dict(slot_sha256=hashlib.sha256(data).hexdigest())
         if "logits" in expected:actual.update(logits=sha(logit),valid_kv=extent_bytes(data,row["position"]+1,GEOMETRY))
+        if keep:
+            import zlib
+            for h,content in [(actual["slot_sha256"],data)]+([(actual["logits"],logit.read_bytes())] if "logits" in actual else []):
+                target=out/"readback"/(h+".z")
+                if not target.exists():target.write_bytes(zlib.compress(content,1))
         return actual
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
     try:

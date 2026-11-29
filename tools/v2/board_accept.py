@@ -49,7 +49,7 @@ def open_station(cfg,kit):
     station_arguments(cfg)
     io=BoardDriver(cfg)
     try:
-        check(io.control.mailbox_read(0,1)==[ABI],"Wrong live V2 ABI")
+        check(io.control.mailbox_read(0,1)==[read(kit/"manifest.json")["abi"]],"Wrong live V2 ABI")
         io.hold_cold_boot()
         image=kit/"ddr-le.bin";digest=hashlib.sha256()
         with image.open("rb") as f:
@@ -192,7 +192,8 @@ def main():
     c=sub.add_parser("compare");c.add_argument("--baseline",type=Path,required=True);c.add_argument("--candidate",type=Path,required=True)
     a=p.parse_args()
     if a.action=="compare":print(compare(a.baseline,a.candidate));return
-    check(a.timeout>0 and a.clock_window>0,"Timing windows must be positive");verify(a.kit)
+    check(a.timeout>0 and a.clock_window>0,"Timing windows must be positive")
+    check(read(a.kit/"manifest.json")["abi"]==ABI,"Use the four-slot DAG driver for a DAG personality");verify(a.kit)
     spec=read(a.kit/"expected.json");select_schedule(spec,a.tile_rows)
     sys.path.insert(0,str(ROOT/"tools/m1"))
     from board_binding import load_profile

@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "scope": "four-slot production board preflight, whole-chain-owned warm reset and live retry",
+  "raw_sha256": "9c81ae1a4b5edd08ea7b1b3b2c6e381cc173f3e680a1d41933267502da727ad8",
+  "result": {
+    "contexts": 4,
+    "model_tasks": 7,
+    "outputs": 14,
+    "tools": 4,
+    "firmware_hex_sha256": "e6faafeb9a4e5c50bd11b69b8db2186ef1168710f6e42ce4e1f02dd155dd3d5c",
+    "native_image_sha256": "097bda213bc65306cb48cdb24dcd03576e32447fddafa853853b4ef2e39269bf",
+    "image_bytes": 1362410240,
+    "delta_sha256": "fce22ac48b219c257499a6d1c8b4f34f09cc4cf6e4feb18dca6347e287099633",
+    "patch_bytes": 8159516,
+    "programs": 35,
+    "vendor_ports": 484,
+    "rearmed_epoch": 2,
+    "rearmed_generation": 2,
+    "held_cycles": 127,
+    "retry_token": 1372,
+    "reset_retired_writes": 709634,
+    "retry_outstanding_writes": 1
+  },
+  "offsite_physical_signoff": "pending"
+}

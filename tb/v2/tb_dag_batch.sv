@@ -16,7 +16,8 @@ module tb_dag_batch;
         .dev_addr(addr),.dev_rdata(rdata),.dev_wdata(wdata),.dev_strb(strb),.trap,.bus_fault,.fault_addr);
     wire device=(addr&32'hffffff80)==32'h41000000;
     wire is_host=(addr&32'hffffffc0)==32'h42000000;
-    rkv_batch_port dut(.valid(valid && device),.word_id(addr[6:2]),.ready(port_ready),.error(port_error),.rdata(port_read),.*);
+    rkv_batch_port dut(.valid(valid && device),.word_id(addr[6:2]),.ready(port_ready),.error(port_error),.rdata(port_read),
+        .port_cq(),.port_idle(),.port_fault(),.port_computing(),.port_completion(),.*);
     otpu_native_mem #(.WORDS(CFG_DRAM_BYTES/4),.CHASH(1),.PHYS(0)) backing(.clk,.rst(cold_reset),
         .run_rst(dut.engine.npu_reset),.n_cvalid,.n_cready,.n_cwe,.n_caddr,.n_wvalid,.n_wready,.n_wdata,
         .n_wmask,.n_rvalid,.n_rdata,.n_wdone(actual_done),.dump(1'b0));

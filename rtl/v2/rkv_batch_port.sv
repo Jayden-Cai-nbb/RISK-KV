@@ -7,7 +7,8 @@ module rkv_batch_port(
     output logic ready,error,output logic [31:0] rdata,
     output logic [1:0] n_cvalid,n_cwe,n_wvalid,
     output logic [1:0][24:0] n_caddr,output logic [1:0][511:0] n_wdata,output logic [1:0][63:0] n_wmask,
-    input logic [1:0] n_cready,n_wready,n_rvalid,input logic [1:0][511:0] n_rdata,input logic [1:0][15:0] n_wdone
+    input logic [1:0] n_cready,n_wready,n_rvalid,input logic [1:0][511:0] n_rdata,input logic [1:0][15:0] n_wdone,
+    output logic port_cq,port_idle,port_fault,port_computing,output logic [1:0] port_completion
 );
     typedef enum logic [3:0] {IDLE,BIND,BIND_RETURN,FENCE,ISSUE,WAIT_NPU,READ_RESULT,READ_RETURN,DRAIN,CQ,
                               SCRUB_WRITE,SCRUB_RETURN,SCRUB_FENCE} state_t;
@@ -28,6 +29,11 @@ module rkv_batch_port(
     for(genvar k=0;k<8;k++) assign args[k]=0;
     wire rd=strb==0,wr=strb==4'hf;
     wire barrier=drained && quiet_q && !isolated && !platform_error;
+    assign port_cq=phase==CQ;
+    assign port_idle=phase==IDLE && barrier;
+    assign port_fault=isolated || platform_error;
+    assign port_computing=phase==WAIT_NPU;
+    assign port_completion=status;
     wire submitting=valid && wr && (word_id==9 || word_id==24) && ready && !error;
     wire accepting_cancel=valid && wr && word_id==18 && ready && !error && phase!=CQ;
     wire consuming=valid && wr && word_id==17 && ready && !error;
