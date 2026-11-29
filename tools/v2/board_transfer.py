@@ -25,6 +25,7 @@ def assemble(archives,out):
     for r in records:
         file=by_name[r["archive"]]
         check(file.stat().st_size==r["bytes"] and sha(file)==r["sha256"],"Source archive differs: "+file.name)
+        with ZipFile(file) as z:check(z.getinfo("START.md").file_size>0,"Missing station entry point: "+file.name)
     out.mkdir(parents=True,exist_ok=False)
     for r in records:
         name=r["archive"]
@@ -33,7 +34,7 @@ def assemble(archives,out):
         check(sha(out/name)==r["sha256"],"Transferred archive differs: "+name)
     recheck="".join(r["sha256"]+"  "+r["archive"]+"\n" for r in records)
     (out/"SHA256SUMS").write_text(recheck,encoding="ascii",newline="\n")
-    shutil.copyfile(ROOT/"docs/v2/vu440-transfer.md",out/"START.md")
+    shutil.copyfile(ROOT/"platform/v2/station-transfer.md.in",out/"START.md")
     record=dict(status="verified",archives=[{k:r[k] for k in ("archive","bytes","sha256","source_commit")} for r in records],
                 archive_bytes=sum(r["bytes"] for r in records),sha256sums_sha256=sha(out/"SHA256SUMS"),guide_sha256=sha(out/"START.md"))
     save(out/"transfer.json",record)

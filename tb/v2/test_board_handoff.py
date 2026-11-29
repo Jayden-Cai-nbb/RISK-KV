@@ -34,7 +34,7 @@ class BoardHandoffTests(unittest.TestCase):
         self.assertEqual(case["archive_bytes"],sum(r["bytes"] for r in originals))
         sums="".join(r["sha256"]+"  "+r["archive"]+"\n" for r in originals).encode()
         self.assertEqual(hashlib.sha256(sums).hexdigest(),case["sha256sums_sha256"])
-        self.assertEqual(hashlib.sha256((ROOT/"docs/v2/vu440-transfer.md").read_bytes()).hexdigest(),case["guide_sha256"])
+        self.assertEqual(hashlib.sha256((ROOT/"platform/v2/station-transfer.md.in").read_bytes()).hexdigest(),case["guide_sha256"])
 
     def test_same_board_rom_consumes_eight_real_tokens_in_both_modes(self):
         result=verify_wide(ROOT/"evidence/v2/vu440-wide")

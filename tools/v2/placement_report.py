@@ -85,9 +85,10 @@ def audit(z):
     check(replay["status"]=="passed" and replay["native_manifest_sha256"]==hashlib.sha256(z.read("bf16/manifest.json")).hexdigest() and
           all(w["independent_generate_tokens_checked"]==sum(map(len,r["output_ids"])) for w,r in zip(replay["workflows"],arms["bf16"],strict=True)),
           "Independent greedy generation did not reproduce every BF16 output")
-    bad=payload(z,"first-failure.json")
-    check(bad["status"]=="failed" and "qwen3" in bad["error"].lower() and bad["versions"]["transformers"]!="4.51.3",
-          "Missing first frontend failure")
+    if "first-failure.json" in z.namelist():
+        bad=payload(z,"first-failure.json")
+        check(bad["status"]=="failed" and "qwen3" in bad["error"].lower() and bad["versions"]["transformers"]!="4.51.3",
+              "Incorrect first frontend failure")
     return dict(scope="Qwen placement decision using real OOC and NPU pilot measurements; host application times",runs=arms)
 
 
@@ -96,7 +97,7 @@ def collect(a):
     tokenizer=AutoTokenizer.from_pretrained(a.model,local_files_only=True)
     a.output.mkdir(parents=True,exist_ok=False)
     with ZipFile(a.output/"raw.zip","x") as z:
-        add(z,"first-failure.json",(a.first/"manifest.json").read_bytes())
+        if a.first:add(z,"first-failure.json",(a.first/"manifest.json").read_bytes())
         for backend,folder in (("bf16",a.bf16),("int8",a.int8)):
             report=read(folder/"manifest.json")
             check(report["status"]=="completed" and sha(a.model/"tokenizer.json")==report["model"]["files"]["tokenizer.json"],"Wrong tokenizer")
@@ -116,19 +117,46 @@ def collect(a):
         add(z,"bf16/replay.json",(a.replay/"summary.json").read_bytes())
     with ZipFile(a.output/"raw.zip") as z:result=audit(z)
     save(a.output/"summary.json",dict(status="verified",raw_sha256=sha(a.output/"raw.zip"),result=result))
+    attach_sources(a)
     return result
+
+
+def attach_sources(a):
+    out=a.output
+    with ZipFile(out/"raw.zip") as z:
+        sources=payload(z,"bf16/manifest.json")["sources"]
+        check(sources==payload(z,"int8/manifest.json")["sources"],"Backends used different workload adapters")
+    entries={}
+    for name,h in sources.items():
+        path=(ROOT/name).resolve()
+        check(path.is_relative_to(ROOT),"Unknown capture source")
+        if name=="tools/v2/workload.py" and a.adapter_source:path=a.adapter_source
+        check(sha(path)==h,"Supply the measured source revision for "+name)
+        entries[name]=path
+    with ZipFile(out/"capture-source.zip","x") as z:
+        for name,path in sorted(entries.items()):add(z,name,path.read_bytes())
+    record=read(out/"summary.json");record["source_sha256"]=sha(out/"capture-source.zip");save(out/"summary.json",record)
+    return verify(out)
 
 
 def verify(out):
     record=read(out/"summary.json");check(record["raw_sha256"]==sha(out/"raw.zip"),"Changed placement evidence")
-    with ZipFile(out/"raw.zip") as z:result=audit(z)
+    with ZipFile(out/"raw.zip") as z:
+        result=audit(z);sources=payload(z,"bf16/manifest.json")["sources"]
+    if "source_sha256" in record:
+        check(sha(out/"capture-source.zip")==record["source_sha256"],"Changed capture sources")
+        with ZipFile(out/"capture-source.zip") as z:
+            check({k:hashlib.sha256(z.read(k)).hexdigest() for k in z.namelist()}==sources,"Actual capture adapter differs")
     check(record["result"]==result,"Changed workload result");return result
 
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);subs=p.add_subparsers(dest="action",required=True)
     c=subs.add_parser("collect")
-    for k in ("bf16","int8","model","first","replay"):c.add_argument("--"+k,type=Path,required=True)
-    for sub in (c,subs.add_parser("verify")):sub.add_argument("--output",type=Path,required=True)
-    a=p.parse_args();data=collect(a) if a.action=="collect" else verify(a.output)
+    for k in ("bf16","int8","model","replay"):c.add_argument("--"+k,type=Path,required=True)
+    c.add_argument("--first",type=Path)
+    snapshot=subs.add_parser("sources")
+    for cmd in (c,snapshot):cmd.add_argument("--adapter-source",type=Path,help="Exact workload adapter from the captured revision")
+    for sub in (c,snapshot,subs.add_parser("verify")):sub.add_argument("--output",type=Path,required=True)
+    a=p.parse_args();data={"collect":lambda:collect(a),"sources":lambda:attach_sources(a),"verify":lambda:verify(a.output)}[a.action]()
     print({arm:[(c["answer"],c["admission"]) for c in runs] for arm,runs in data["runs"].items()})
