@@ -22,6 +22,7 @@ def main():
     p.add_argument("phase",choices=("elaborate","synthesize","route"))
     p.add_argument("--firmware",type=Path,required=True)
     p.add_argument("--vivado",default="vivado")
+    p.add_argument("--threads",type=int,choices=(1,2),default=2,help="Vivado worker count for local service diagnostics")
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     exe=shutil.which(a.vivado)
@@ -29,7 +30,7 @@ def main():
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     tcl=ROOT/"platform/v2/dag_service_ooc.tcl";files=production_sources()
     r=manifest([Path(__file__),tcl,*files])
-    r.update(status="running",phase=a.phase,scope="actual four-slot digital service, externally supplied 50/100 MHz clocks, native memory boundary")
+    r.update(status="running",phase=a.phase,threads=a.threads,scope="actual four-slot digital service, externally supplied 50/100 MHz clocks, native memory boundary")
     save(out/"summary.json",r)
     try:
         rom=reference()[3]
@@ -47,7 +48,7 @@ def main():
                 r.setdefault("frontend_sha256",{})[source.name]=sha(source)
             inputs.append(source.as_posix())
         (out/"sources.list").write_text("\n".join(inputs)+"\n",encoding="utf8")
-        cmd=[exe,"-mode","batch","-nolog","-nojournal","-source",str(tcl),"-tclargs",a.phase]
+        cmd=[exe,"-mode","batch","-nolog","-nojournal","-source",str(tcl),"-tclargs",a.phase,str(a.threads)]
         r["vivado_command"]=cmd;save(out/"summary.json",r)
         with (out/"vivado.log").open("w",encoding="utf8") as log:
             subprocess.run(cmd,cwd=out,stdout=log,stderr=subprocess.STDOUT,check=True)

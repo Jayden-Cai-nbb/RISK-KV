@@ -1,6 +1,8 @@
 set phase [lindex $argv 0]
 if {$phase ni {elaborate synthesize route}} {error "unknown service phase"}
-set_param general.maxThreads 2
+set workers [expr {$argc==2 ? [lindex $argv 1] : 2}]
+if {$workers ni {1 2}} {error "unsupported service synthesis worker count"}
+set_param general.maxThreads $workers
 set top rkv_v2_dag_board_service
 set f [open sources.list r]
 foreach src [split [string trim [read $f]] "\n"] {
