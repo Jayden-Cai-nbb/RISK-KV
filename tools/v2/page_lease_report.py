@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 from zipfile import ZipFile
 
 from common import ROOT,read,save,sha
@@ -79,10 +80,70 @@ def verify(out):
     check(rec["result"]==result,"Different physical frame lease or route");return result
 
 
+def formal_result(z,out):
+    from page_lease_formal import observation
+    r=json.loads(z.read("proof/summary.json"))
+    with ZipFile(out/"leases-raw.zip") as hw:reader=hw.read("rtl/v2/rkv_paged_reader.sv")
+    check(r["status"]=="passed" and r["page_tokens"]==16 and r["sources"]["rtl/v2/rkv_paged_reader.sv"]==hashlib.sha256(reader).hexdigest()
+          and z.read("rkv_paged_reader.sv").decode()==observation(reader.decode()),"Formal taps differ from the physically tested table")
+    for key,member in (("tb/v2/formal_page_lease.sv","harness.sv"),("tools/v2/page_lease_formal.py","driver.py")):
+        check(hashlib.sha256(z.read(member)).hexdigest()==r["sources"][key],"Changed formal harness or driver")
+    original=z.read("sv2v-raw.v").decode().splitlines();used=z.read("model.v");changes=0
+    check(hashlib.sha256(used).hexdigest()==r["model_sha256"],"Changed solver input circuit")
+    for a,b in zip(original,used.decode().splitlines(),strict=True):
+        if a==b:continue
+        m=re.fullmatch(r"(\s*)always @\(([^()]+)\)(.*)",a)
+        check(m and "_sv2v_0" in m[2] and "posedge" not in m[2] and "negedge" not in m[2] and
+              b==m[1]+"always @*"+m[3],"Export changed more than a combinational sensitivity list")
+        changes+=1
+    check(changes==r["combinational_lists"],"Wrong count of converted combinational processes")
+    for name,mode,marker in (("exclusive",1,"Induction step proven: SUCCESS!"),("sharing",1,"SAT solving finished - model found"),
+                             ("external_lease_only",0,"SAT solving finished - model found")):
+        files=r["cases"][name]
+        for kind,h in files.items():
+            ext="ys" if kind=="script" else kind
+            check(hashlib.sha256(z.read(name+"."+ext)).hexdigest()==h,"Changed solver certificate "+name)
+        script=z.read(name+".ys").decode();log=z.read(name+".log").decode()
+        check(f"chparam -set CHECKED {mode} -set P 16 formal_page_lease" in script and marker in log,"Missing formal result")
+        option={"exclusive":"-tempinduct -maxsteps 4 -prove safe 1 -verify","sharing":"-set-at 7 three_readers 1",
+                "external_lease_only":"-set-at 7 safe 0"}[name]
+        check(option in script and (name=="exclusive" or len(z.read(name+".vcd"))>100),"Missing induction or reachable state")
+    check("Insufficient number of array indices for floors" in z.read("first-export.log").decode(),"Missing original frontend failure")
+    return dict(contexts=4,virtual_pages_per_context=32,page_tokens=16,property="distinct live aliases cannot carry a write lease",
+                method="temporal induction",shared_reference_witness=True,unchecked_counterexample=True,tool_versions=r["versions"])
+
+
+def formal(a):
+    out=a.output;proof=a.proof
+    with ZipFile(out/"leases-formal.zip","x") as z:
+        r=receipt(z,"proof",proof)
+        for f in ("rkv_paged_reader.sv","sv2v-raw.v","model.v"):add(z,f,(proof/f).read_bytes())
+        for name,keys in r["cases"].items():
+            for kind in keys:
+                f=name+"."+("ys" if kind=="script" else kind);add(z,f,(proof/f).read_bytes())
+        for key,name in (("tb/v2/formal_page_lease.sv","harness.sv"),("tools/v2/page_lease_formal.py","driver.py")):
+            add(z,name,(ROOT/key).read_bytes())
+        add(z,"first-export.log",(a.first/"exclusive.log").read_bytes())
+    with ZipFile(out/"leases-formal.zip") as z:result=formal_result(z,out)
+    save(out/"leases-formal.json",dict(status="proved",raw_sha256=sha(out/"leases-formal.zip"),result=result))
+    return result
+
+
+def verify_formal(out):
+    rec=read(out/"leases-formal.json");check(rec["raw_sha256"]==sha(out/"leases-formal.zip"),"Changed page ownership proof")
+    with ZipFile(out/"leases-formal.zip") as z:r=formal_result(z,out)
+    check(r==rec["result"],"Changed ownership conclusion");return r
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);subs=p.add_subparsers(dest="action",required=True)
     c=subs.add_parser("collect")
     for k in ("build","run","fault","protocol","off","on","first"):c.add_argument("--"+k,type=Path,required=True)
-    for cmd in (c,subs.add_parser("verify")):cmd.add_argument("--output",type=Path,required=True)
-    a=p.parse_args();r=collect(a) if a.action=="collect" else verify(a.output)
-    print(r["counts"],r["ooc"]["delta"])
+    f=subs.add_parser("formal")
+    for k in ("proof","first"):f.add_argument("--"+k,type=Path,required=True)
+    for cmd in (c,f,subs.add_parser("verify"),subs.add_parser("verify-formal")):cmd.add_argument("--output",type=Path,required=True)
+    a=p.parse_args()
+    if a.action in ("formal","verify-formal"):print(formal(a) if a.action=="formal" else verify_formal(a.output))
+    else:
+        r=collect(a) if a.action=="collect" else verify(a.output)
+        print(r["counts"],r["ooc"]["delta"])

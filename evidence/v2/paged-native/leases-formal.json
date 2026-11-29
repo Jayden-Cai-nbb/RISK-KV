@@ -1,0 +1,17 @@
+{
+  "status": "proved",
+  "raw_sha256": "16cb4034725d76815a0b3abfd034b904390d06bf2fc7a80f41bd8ec376dec77a",
+  "result": {
+    "contexts": 4,
+    "virtual_pages_per_context": 32,
+    "page_tokens": 16,
+    "property": "distinct live aliases cannot carry a write lease",
+    "method": "temporal induction",
+    "shared_reference_witness": true,
+    "unchecked_counterexample": true,
+    "tool_versions": {
+      "sv2v": "sv2v v0.0.13",
+      "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)"
+    }
+  }
+}

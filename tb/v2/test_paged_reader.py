@@ -9,7 +9,7 @@ from page_granularity import verify as verify_granularity
 from page_area import verify as verify_area
 from paged_native_report import verify_stores
 from paged_npu_report import verify as verify_npu
-from page_lease_report import verify as verify_leases
+from page_lease_report import verify as verify_leases,verify_formal
 
 
 class PageReaderTests(unittest.TestCase):
@@ -17,6 +17,9 @@ class PageReaderTests(unittest.TestCase):
         r=verify_leases(ROOT/"evidence/v2/paged-native")
         self.assertEqual((r["max_observed_references"],r["held_write_cycles"],r["references_after_final_release"]),(3,127,0))
         self.assertEqual(r["counts"]["virtual_writes"],236544)
+        proof=verify_formal(ROOT/"evidence/v2/paged-native")
+        self.assertEqual(proof["virtual_pages_per_context"],32)
+        self.assertTrue(proof["shared_reference_witness"] and proof["unchecked_counterexample"])
 
     def test_native_paged_batch_preserves_both_rounds_and_measures_physical_transactions(self):
         r=verify_npu(ROOT/"evidence/v2/paged-native")
