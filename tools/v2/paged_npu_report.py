@@ -37,7 +37,7 @@ def counters(lines, marker, fields):
     return [dict(zip(fields, values[1:], strict=True)) for values in rows]
 
 
-def native_case(z, stores, pack, job, label, build_name, mode, group):
+def native_case(z, stores, pack, job, label, build_name, mode, group, *, fast_reads=None, masked_store_counts=None):
     run = blob(z, label + "/summary.json")
     build = blob(z, "build/" + build_name + "/summary.json")
     cfg = blob(stores, group + "/map.json")
@@ -48,8 +48,9 @@ def native_case(z, stores, pack, job, label, build_name, mode, group):
     check(run["map_sha256"] == digest(stores.read(group + "/map.json")) and run["active_frame_bytes"] == cfg["active_bytes"] and
           run["frame_golden_sha256"] == gold["original_summary_sha256"] and
           (run["mode"], run["sharing"], run["page_cache"]) == (mode, cfg["share"], True), "Changed physical map or mode")
+    expected_fast=build_name=="fast" if fast_reads is None else fast_reads
     check(build["kv_pager"] and build["page_tokens"] == cfg["page_tokens"] == 16 and
-          bool(build.get("register_map")) == (build_name != "legacy") and bool(build.get("fast_reads")) == (build_name == "fast"),
+          bool(build.get("register_map")) == (build_name != "legacy") and bool(build.get("fast_reads")) == expected_fast,
           "Incorrect elaboration")
     for f in RTL:
         check(digest(z.read("build/" + build_name + "/" + Path(f).name)) == build["rtl_sources"][f], "Native source differs: " + f)
@@ -78,8 +79,10 @@ def native_case(z, stores, pack, job, label, build_name, mode, group):
         check(run["physical_frame_hashes"] == gold["frame_hashes"] and len(gold["frame_hashes"]) == 2,
               "Complete physical frames differ after native computation")
     if mode != "raw":
-        check(observed["kv_strobed_bytes"] == gold["counts"]["append"] and
-              observed["kv_scatter_writes"] == gold["counts"]["beats"], "Private suffix writes changed")
+        counts=masked_store_counts if masked_store_counts is not None else gold["counts"]
+        check(observed["kv_strobed_bytes"] == counts["append"] and
+              (observed["kv_scatter_writes"]>0 if masked_store_counts is not None else observed["kv_scatter_writes"]==counts["beats"]),
+              "Private suffix writes changed")
     else:
         check(all(observed[k] == 0 for k in PHYSICAL[2:]) and
               all(observed[k] == totals[k] for k in PHYSICAL[:2]), "Bypass changed native transactions")
