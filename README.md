@@ -9,7 +9,7 @@
 | [四槽物理 KV 读写](docs/experiments/2026-11-29-native-paged.md) | 四个 Worker 两轮解码的六组原生 RTL 对照。16-token 共享页节省 19.44% 帧容量，较相同页格式的私有组节省 0.166% 服务周期 |
 | [完整冷图计时入口](docs/experiments/2026-11-29-cold-native.md) | 四槽实际 RV32/NPU 运行及基于相同固件的四种调度宽度预测 |
 | [W6 FPGA 资源选型](docs/experiments/2026-11-29-placement.md) | 实际 BF16、原生 INT8 对两个预算的选型及四槽任务描述符。两个 Worker 在高预算下共同选错，结果和复核依据均保留 |
-| [物理 MXU 列数](docs/experiments/2026-11-29-mxu-columns.md) | 等工作量的首八个 W1 token、四列与八列 VU440 布线、完整 W1 权重地址流与 SRAM 容量扫描 |
+| [完整 W1 物理 MXU 列数配对](docs/experiments/2026-11-29-mxu-columns.md) | 固定八行计划、固件和 DDR 流量，四列到八列使 42 条命令的设备 JCT 从 305,860,628 降至 214,638,024 拍（−29.82%），另有独立布线与 SRAM 扫描 |
 | [空 KV 启动的两条完整图](docs/experiments/2026-11-29-cold-dag.md) | 固件根据真实 Worker 分歧追加第三轮复核，7 个模型任务、14 次输出与独立冷算一致 |
 | [物理分页读端](docs/experiments/2026-11-29-paged-reader.md) | 真实 K/KS/VT/VS 扇区的逐页/extent、共享读、长度裁剪与独立 VU440 布线 |
 | [完整 W1 的宽 prefill](docs/experiments/2026-11-29-prefill-tile.md) | 等算术、等数值的四行与八行 RTL 配对，整机 JCT 减少 7.99%，实际 native 读取减少 41.21% |

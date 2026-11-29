@@ -1,0 +1,114 @@
+{
+  "scope": "native RTL event prefixes through the last matched consumption at the W1 publication cut",
+  "captured_at_utc": "2026-11-29T05:05:25+00:00",
+  "runs": {
+    "cold-rows1": {
+      "status": "running",
+      "local_run": "build/r3-cold-native-r1-01",
+      "retired_commands": 96,
+      "last_retired_cycle": 493681346,
+      "last_observed_accepted_tag": 97,
+      "last_observed_accept_cycle": 493698499,
+      "build_sha256": "dd599d0c21720ff1cb50575805c73d6330a7f0095f69993ff36d0de552ec8187",
+      "deployed_hex_sha256": "e6faafeb9a4e5c50bd11b69b8db2186ef1168710f6e42ce4e1f02dd155dd3d5c",
+      "image_sha256": "097bda213bc65306cb48cdb24dcd03576e32447fddafa853853b4ef2e39269bf",
+      "row_limit": 1,
+      "schedule": 0,
+      "event_prefix_sha256": "247aa7aaa33559872cd406b06e1cf675ed364da66fbf55ffb0cb494bc3531ffa"
+    },
+    "cold-rows4": {
+      "status": "running",
+      "local_run": "build/r3-cold-native-r4-01",
+      "retired_commands": 97,
+      "last_retired_cycle": 499066028,
+      "last_observed_accepted_tag": 98,
+      "last_observed_accept_cycle": 499085372,
+      "build_sha256": "dd599d0c21720ff1cb50575805c73d6330a7f0095f69993ff36d0de552ec8187",
+      "deployed_hex_sha256": "e6faafeb9a4e5c50bd11b69b8db2186ef1168710f6e42ce4e1f02dd155dd3d5c",
+      "image_sha256": "097bda213bc65306cb48cdb24dcd03576e32447fddafa853853b4ef2e39269bf",
+      "row_limit": 4,
+      "schedule": 0,
+      "event_prefix_sha256": "c6fdb2725ddeaac9f529e7b5fbe79a3ed65cc145fc3692e688d8290e43a1879b"
+    },
+    "board-service": {
+      "status": "running",
+      "local_run": "build/r3-dag-board-full-01",
+      "retired_commands": 56,
+      "last_retired_cycle": 288192250,
+      "last_observed_accepted_tag": 57,
+      "last_observed_accept_cycle": 288211379,
+      "build_sha256": "764e00c18125eca78ce364b060444a00224ec2530fe6fec5fc4163a21812d390",
+      "deployed_hex_sha256": "e6faafeb9a4e5c50bd11b69b8db2186ef1168710f6e42ce4e1f02dd155dd3d5c",
+      "image_sha256": "097bda213bc65306cb48cdb24dcd03576e32447fddafa853853b4ef2e39269bf",
+      "row_limit": 4,
+      "schedule": 0,
+      "event_prefix_sha256": "d5114768dbd437b30754894944c4c8ff82c6ccac5a336f1063d3bb5685f3984e"
+    },
+    "policy-baseline": {
+      "status": "running",
+      "local_run": "build/r3-policy-native-base-01",
+      "retired_commands": 44,
+      "last_retired_cycle": 226662079,
+      "last_observed_accepted_tag": 45,
+      "last_observed_accept_cycle": 226685363,
+      "build_sha256": "caeae9e73acaec3dc272f41d46b08d22a4fa0930025df08778911d20703bf59b",
+      "deployed_hex_sha256": "a141f9a6b1c7e94ecab46a78875d50868a62e8db0690eebbbe918d7c9986c2f8",
+      "image_sha256": "097bda213bc65306cb48cdb24dcd03576e32447fddafa853853b4ef2e39269bf",
+      "row_limit": 4,
+      "schedule": 0,
+      "event_prefix_sha256": "625de5825a10ec659aef893734fae7243892e359061d2873ea7f4b4ba4d5e794"
+    },
+    "policy-combined": {
+      "status": "running",
+      "local_run": "build/r3-policy-native-combined-01",
+      "retired_commands": 48,
+      "last_retired_cycle": 247803704,
+      "last_observed_accepted_tag": 49,
+      "last_observed_accept_cycle": 247839187,
+      "build_sha256": "caeae9e73acaec3dc272f41d46b08d22a4fa0930025df08778911d20703bf59b",
+      "deployed_hex_sha256": "a141f9a6b1c7e94ecab46a78875d50868a62e8db0690eebbbe918d7c9986c2f8",
+      "image_sha256": "097bda213bc65306cb48cdb24dcd03576e32447fddafa853853b4ef2e39269bf",
+      "row_limit": 4,
+      "schedule": 3,
+      "event_prefix_sha256": "f79776c712d4ad867e50a6e9bff6f71427a19faf8489f42d7f2e09543ed4e32b"
+    }
+  },
+  "other_studies": {
+    "masked-shared": {
+      "status": "running",
+      "local_run": "build/r3-npu-masked-shared-01"
+    },
+    "registered-control": {
+      "status": "queued",
+      "local_run": "build/r3-npu-registered-shared-01"
+    },
+    "coarse-page-control": {
+      "status": "queued",
+      "local_run": "build/r3-npu-p256-shared-01"
+    },
+    "four-context-synthesis-first": {
+      "status": "failed",
+      "local_run": "build/r3-full-service-synth-01",
+      "firmware_sha256": "e6faafeb9a4e5c50bd11b69b8db2186ef1168710f6e42ce4e1f02dd155dd3d5c",
+      "tool": "Vivado v2019.1 (64-bit)",
+      "log_sha256": "9cebc8c6b478dd34caee6297a7f818a2b9cdd397e50d4f64621afa5cf750d3d1",
+      "last_diagnostic": "called Tcl_Close on channel with refCount > 0"
+    },
+    "four-context-synthesis-retry": {
+      "status": "running",
+      "local_run": "build/r3-svc-s2",
+      "firmware_sha256": "e6faafeb9a4e5c50bd11b69b8db2186ef1168710f6e42ce4e1f02dd155dd3d5c",
+      "tool": "Vivado v2019.1 (64-bit)",
+      "log_sha256": "12f4e66e41569b34e3990fe657e985052c00b06d397205e70a0e814799d2fee6"
+    },
+    "W6-reference": {
+      "status": "passed",
+      "local_run": "build/r3-w4-cold-reference-01"
+    },
+    "W6-comparison": {
+      "status": "passed",
+      "local_run": "build/r3-w4-cold-compare-01"
+    }
+  },
+  "prefix_archive_sha256": "f889e3e64ea857ebb270204946ab07e15f93d0deda2272bf15c3d44bd05a6f5b"
+}
