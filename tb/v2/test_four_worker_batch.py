@@ -10,9 +10,16 @@ from tile_report import verify as verify_tiles,verify_width_proof
 from w1_tile_report import verify as verify_full_w1
 from w1_operators import profile as operator_profile
 from common import read
+from mxu_columns_report import verify_forecast as verify_columns
 
 
 class FourWorkerBatchTests(unittest.TestCase):
+    def test_eight_physical_columns_preserve_the_pilot_payload_and_full_graph_arithmetic(self):
+        d=verify_columns(ROOT/"evidence/v2/mxu-columns")
+        self.assertEqual(d["pilot"][0]["c4_read_bytes"],d["pilot"][0]["c8_read_bytes"])
+        self.assertEqual(d["wide_tiles"],30)
+        self.assertLess(d["candidate_advances"],d["baseline_advances"])
+
     def test_complete_w1_tile_pair_matches_all_emissions_and_operator_work(self):
         directory=ROOT/"evidence/v2/w1-prefill-wide"
         result=verify_full_w1(directory)

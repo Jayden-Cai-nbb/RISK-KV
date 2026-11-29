@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from zipfile import ZipFile
 
 from common import MODEL, PROFILE, ROOT, manifest, read, save, sha
+from mxu_columns import select as select_columns,identities
 
 GOLDEN = ROOT / "evidence/v2/first-round/n0-golden.zip"
 TOP = "tb_n0_rtl"
@@ -32,8 +33,7 @@ def rtl_sources():
 def compile_sim(args, out, report, top, sources, parameters=()):
     if args.jobs<1 or args.threads<1:
         raise ValueError("Compiler jobs and simulator threads must be positive")
-    report["rtl_sources"] = {(p.relative_to(out) if p.is_relative_to(out) else p.relative_to(ROOT)).as_posix():
-                             sha(p) for p in sources}
+    report["rtl_sources"] = identities(sources,out)
     report["verilator"] = subprocess.check_output(["verilator","--version"],text=True).strip()
     report["cxx"] = subprocess.check_output(["c++","--version"],text=True).splitlines()[0]
     cmd = ["verilator","--binary","--timing","-O3","--x-assign","0","--x-initial","0",
@@ -50,7 +50,8 @@ def compile_sim(args, out, report, top, sources, parameters=()):
 
 
 def build(args, out, report):
-    compile_sim(args,out,report,TOP,rtl_sources())
+    report["mxu_columns"]=args.mxu_columns
+    compile_sim(args,out,report,TOP,select_columns(rtl_sources(),out,args.mxu_columns,create=True))
 
 
 def protocol(args, out, report):
@@ -265,7 +266,7 @@ def run(args, out, report):
     built, prepared = read(build_dir/"summary.json"), read(fixture/"summary.json")
     if (built["status"],built["action"],prepared["status"],prepared["action"]) != ("passed","build","passed","prepare"):
         raise ValueError("Require completed RTL build and fixture preparation")
-    if built["rtl_sources"] != {p.relative_to(ROOT).as_posix():sha(p) for p in rtl_sources()}:
+    if built["rtl_sources"]!=identities(select_columns(rtl_sources(),build_dir,built.get("mxu_columns",4)),build_dir):
         raise ValueError("RTL build does not match current sources")
     exe = build_dir/"obj"/("V"+TOP)
     if sha(exe)!=built["executable_sha256"]:
@@ -328,6 +329,7 @@ def main():
     sub = p.add_subparsers(dest="action",required=True)
     for name in ("build","protocol"):
         b = sub.add_parser(name)
+        if name=="build":b.add_argument("--mxu-columns",type=int,choices=(4,8),default=4)
         b.add_argument("--jobs",type=int,default=4)
         b.add_argument("--threads",type=int,default=1)
         b.add_argument("--output",type=Path,required=True)

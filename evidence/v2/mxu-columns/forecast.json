@@ -1,0 +1,34 @@
+{
+  "status": "frozen",
+  "raw_sha256": "d04cdb22af5a6c23e9135f52b0f01ce98914d70c7f51cd1a6d23b081e20205a3",
+  "result": {
+    "scope": "same-W1 prospective extrapolation from one eight-token pilot and issued native shapes",
+    "pilot": [
+      {
+        "c4_cycles": 8550217,
+        "c8_cycles": 5511156,
+        "c4_read_bytes": 497404160,
+        "c8_read_bytes": 497404160,
+        "c4_write_bytes": 15138816,
+        "c8_write_bytes": 15138816
+      },
+      {
+        "c4_cycles": 5544720,
+        "c8_cycles": 5542221,
+        "c4_read_bytes": 611825920,
+        "c8_read_bytes": 611825920,
+        "c4_write_bytes": 2500096,
+        "c8_write_bytes": 2500096
+      }
+    ],
+    "baseline_jct": 305860628,
+    "issued_int8_macs": 115101671424,
+    "baseline_advances": 245103648,
+    "candidate_advances": 141884448,
+    "wide_tiles": 30,
+    "expected_jct_equal_pilot_saving": 214688798,
+    "expected_jct_fixed_other_cycles": 202641428,
+    "pilot_fixture_sha256": "cfb3a54289dd8501035cbd55d6c23a798b2bb350ebfbb496e1e229f934bf63ee",
+    "full_reference_sha256": "08a52272c31645a22f7c15f3525a60dd4775668cc9247b82b230eef13c359382"
+  }
+}
