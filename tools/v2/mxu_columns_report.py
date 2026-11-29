@@ -11,7 +11,7 @@ from zipfile import ZipFile
 from common import ROOT,read,save,sha
 from mxu_columns import COMPUTE
 from rtl_report import add,receipt,write_csv
-from w1_prefill import differences,events,reference_logits,summarize
+from w1_prefill import differences,events,reference_logits,summarize,routed_pair
 from w1_report import collect_run,log_events,workflow_timeline
 from w1_rtl import NPU_FIELDS,check
 from w1_tile_report import NATIVE,matrix_issues,stage_traffic
@@ -98,10 +98,150 @@ def verify_forecast(out):
     check(result==r["result"],"Changed column forecast");return result
 
 
+def program_bytes(wide,original,key):
+    path="wide/"+key+".bin"
+    data=wide.read(path) if path in wide.namelist() else original.read("fixture/programs/"+key+".bin")
+    check(hashlib.sha256(data).hexdigest()==key,"Wrong immutable native program")
+    return data
+
+
+def metric_rows(raw,job,issued,tmem,wide,old):
+    stages=summarize(raw,job,issued,tmem)
+    for row in issued:
+        if row["op"] in ("prefill","decode"):
+            macs,advance=shapes(program_bytes(wide,old,row["program"]),8)
+            check(advance==row["mxu_advances"],"Eight-column issued work does not match RTL")
+        else:macs=0
+        row["issued_int8_macs"]=macs
+    stage_traffic(stages,issued)
+    return stages
+
+
+def full(a,out):
+    frozen=verify_forecast(out)
+    known_file=ROOT/"evidence/v2/w1-restore-ablation/raw.zip"
+    with ZipFile(known_file) as ref:
+        known=reference_logits(ref,json.loads(ref.read("runs/7440-auto/summary.json")))
+    independent={r["id"]:r for r in read(ROOT/"evidence/v2/first-round/measurements.json")["prefix_trial"]["cold"]}
+    words={v:k for k,v in read(a.tokenizer)["model"]["vocab"].items() if k.isascii()}
+    with ZipFile(out/"full-raw.zip","x") as z,ZipFile(FULL/"raw.zip") as wide,ZipFile(NATIVE) as original:
+        built=receipt(z,"full-build",a.build);staged=(a.build/"staged"/COMPUTE.name).read_bytes()
+        hardware(json.loads(wide.read("rtl/summary.json")),built,staged)
+        add(z,"staged-compute.sv",staged)
+        header=(a.build/"obj/Vtb_w1_runtime___024root.h").read_text()
+        cols=sorted(set(map(int,re.findall(r"u_mxu__DOT__g_col_end__BRA__(\d+)__KET__",header))))
+        check(cols==list(range(8)) and built["native_queue_depth"]==16 and built["max_prefill_rows"]==8,"Wrong full system")
+        add(z,"elaborated-columns.txt",str(cols).encode())
+        fw=receipt(z,"firmware",a.firmware);fi=receipt(z,"fixture",a.fixture);job=read(a.run/"summary.json")
+        check(sha(a.tokenizer)==fi["model"]["files"]["tokenizer.json"] and sha(a.build/"obj/Vtb_w1_runtime")==built["executable_sha256"],
+              "Wrong tokenizer or executable")
+        info,rows=collect_run(SimpleNamespace(build=a.build,fixture=a.fixture),z,a.run,fi,fw,built,independent,words,run_id="cols8",reference_logits=known)
+        raw=log_events(a.run/"simulation.log")
+        tmem,=[l for l in (a.run/"simulation.log").read_text().splitlines() if l.startswith("TMEMSTAT ")]
+        add(z,"runs/cols8/tmem.log",tmem.encode())
+        stages=metric_rows(raw,job,rows,tmem,wide,original)
+        info.update(stages=stages,issued_int8_macs=sum(r["issued_int8_macs"] for r in rows),firmware=job["firmware_profile"])
+    write_csv(out/"commands.csv",rows)
+    base=read(FULL/"summary.json")["runs"]["tile8"];actual=info["jct"]["device_cycles"]
+    r=dict(status="passed",scope="paired unchanged eight-row full W1 program on four/eight physical MXU columns",
+           baseline_sha256=sha(FULL/"summary.json"),forecast_sha256=sha(out/"forecast.json"),candidate=info,
+           paired=differences(base,info),forecast_error_percent={k:100*(frozen[k]-actual)/actual for k in
+               ("expected_jct_equal_pilot_saving","expected_jct_fixed_other_cycles")},
+           artifacts={n:sha(out/n) for n in ("full-raw.zip","commands.csv")})
+    save(out/"summary.json",r)
+    return verify_full(out)
+
+
+def verify_full(out):
+    r=read(out/"summary.json");frozen=verify_forecast(out)
+    check(r["baseline_sha256"]==sha(FULL/"summary.json") and r["forecast_sha256"]==sha(out/"forecast.json") and
+          all(sha(out/n)==h for n,h in r["artifacts"].items()),"Changed full column measurement")
+    with (out/"commands.csv").open(encoding="utf8",newline="") as f:csv_rows=list(csv.DictReader(f))
+    with ZipFile(out/"full-raw.zip") as z,ZipFile(FULL/"raw.zip") as wide,ZipFile(NATIVE) as old:
+        hardware(json.loads(wide.read("rtl/summary.json")),json.loads(z.read("full-build/summary.json")),z.read("staged-compute.sv"))
+        check(z.read("elaborated-columns.txt")==str(list(range(8))).encode(),"Wrong elaborated width")
+        before=json.loads(wide.read("runs/tile8/summary.json"));job=json.loads(z.read("runs/cols8/summary.json"))
+        check(all(before[k]==job[k] for k in ("native_image_sha256","firmware_sha256","deployed_hex_sha256","trace_sha256","seed",
+              "stall_percent","restore_path","weight_map_sha256","read_latency","write_notice_lag","inject_cancel","tool_delays_cycles")) and
+              z.read("runs/cols8/firmware.hex")==wide.read("runs/tile8/firmware.hex"),"Changed workload, program table, timing or restoration")
+        raw=events(z.read("runs/cols8/events.log"));old_raw=events(wide.read("runs/tile8/events.log"))
+        check([v[:-1] for k,v in raw if k=="W1_ACCEPT"]==[v[:-1] for k,v in old_raw if k=="W1_ACCEPT"],"Different physical command stream")
+        sig=("tag","op","slot","gen","position","count","program","status","token","logits_sha256","valid_kv_sha256","slot_sha256")
+        rows=[]
+        plan=json.loads(wide.read("fixture/tile8/commands.json"))
+        for a,b,x,stored in zip(before["commands"],job["commands"],plan,csv_rows,strict=True):
+            check(all(a.get(k)==b.get(k) for k in sig),"Different model operation or numerical checkpoint")
+            stage=("decode" if x.get("decode") else "prefill") if x["op"]=="compute" else x["op"]
+            d=dict(tag=b["tag"],op=stage,call=b["call"],slot=b["slot"],generation=b["gen"],position=b["position"],count=b["count"],
+                   program=b.get("program"),token=b.get("token"),accepted=b["accepted"],available=b["available"],consumed=b["consumed"],
+                   native_read_beats=b["native_read_beats"],native_write_beats=b["native_write_beats"])
+            check(stored["op"]==stage and int(stored["tag"])==d["tag"] and int(stored["accepted"])==d["accepted"] and
+                  int(stored["available"])==d["available"],"Wrong per-command timing")
+            rows.append(d)
+        stages=metric_rows(raw,job,rows,z.read("runs/cols8/tmem.log").decode(),wide,old)
+        for d,x in zip(rows,csv_rows,strict=True):check(all(d[k]==int(x[k]) for k in (*NPU_FIELDS,"issued_int8_macs")),"Different raw counter or machine work")
+        cand=r["candidate"];base=read(FULL/"summary.json")["runs"]["tile8"]
+        pmu,=[v for k,v in raw if k=="W1_PMU"]
+        actual=cand["jct"]["device_cycles"]
+        check(len(rows)==42 and sum("slot_sha256" in b for b in job["commands"])==9 and cand["token_ids"]==[24,151645]*3 and
+              rows[-1]["available"]-rows[0]["accepted"]==pmu[0]==actual and cand["stages"]==stages and
+              cand["firmware"]==job["firmware_profile"] and cand["issued_int8_macs"]==sum(d["issued_int8_macs"] for d in rows)==frozen["issued_int8_macs"] and
+              sum(s["mxu_advances"] for s in stages.values())==frozen["candidate_advances"] and
+              workflow_timeline(raw,json.loads(wide.read("fixture/tile8/calls.json")),rows,job)==cand["calls"] and
+              r["paired"]==differences(base,cand),"End-to-end counters or actual messages disagree")
+        check(r["forecast_error_percent"]=={k:100*(frozen[k]-actual)/actual for k in r["forecast_error_percent"]} and
+              set(r["forecast_error_percent"])=={"expected_jct_equal_pilot_saving","expected_jct_fixed_other_cycles"},"Changed forecast evaluation")
+    return r["paired"]
+
+
+def area_result(z):
+    pair=routed_pair(z,(("cols4","mxu4"),("cols8","mxu8")))
+    settings=[]
+    for width in (4,8):
+        prefix=f"ooc/cols{width}/";info=json.loads(z.read(prefix+"summary.json"));g=info["generics"]
+        check(g["MCOLS"]==width and g["ROWS"]==16 and g["D"]==128 and g["E"]==4,"Different MXU geometry")
+        bound={k:int(bits,2) for k,bits in re.findall(r"Parameter (\w+) bound to: \d+'s?b([01]+)",z.read(prefix+"bound.log").decode())}
+        check(all(bound.get(k)==v for k,v in g.items()),"Synthesis did not bind every requested MXU generic")
+        settings.append({k:v for k,v in g.items() if k!="MCOLS"})
+    check(settings[0]==settings[1],"Changed MXU setting other than columns")
+    return pair
+
+
+def area(a,out):
+    with ZipFile(out/"area-raw.zip","x") as z:
+        for w,folder in ((4,a.ooc4),(8,a.ooc8)):
+            prefix=f"ooc/cols{w}";info=receipt(z,prefix,folder,status="routed")
+            for f in (*info["reports"],"metrics.tsv"):add(z,prefix+"/"+f,(folder/f).read_bytes())
+            # The first elaborated module is the actual top. Later submodule generics can repeat its names.
+            lines=(folder/"vivado.log").read_text(errors="replace").splitlines()
+            start=next(i for i,l in enumerate(lines) if "synthesizing module 'otpu_mxu'" in l)
+            bound=[]
+            for line in lines[start+1:]:
+                if "Parameter " in line and " bound to:" in line:bound.append(line)
+                elif bound:break
+            add(z,prefix+"/bound.log",("\n".join(bound)+"\n").encode())
+    with ZipFile(out/"area-raw.zip") as z:result=area_result(z)
+    save(out/"area.json",dict(status="routed",scope="actual standalone MXU with production VU440 generics and zero external I/O delays",
+                              raw_sha256=sha(out/"area-raw.zip"),result=result));return result
+
+
+def verify_area(out):
+    r=read(out/"area.json");check(sha(out/"area-raw.zip")==r["raw_sha256"],"Changed column route archive")
+    with ZipFile(out/"area-raw.zip") as z:result=area_result(z)
+    check(r["result"]==result,"Changed MXU resource or timing measurements");return result
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="action",required=True)
     f=s.add_parser("freeze")
     for n in ("build","run","output"):f.add_argument("--"+n,type=Path,required=True)
     s.add_parser("verify-forecast").add_argument("--output",type=Path,required=True)
+    c=s.add_parser("collect")
+    for n in ("build","fixture","firmware","tokenizer","run","output"):c.add_argument("--"+n,type=Path,required=True)
+    s.add_parser("verify").add_argument("--output",type=Path,required=True)
+    o=s.add_parser("area")
+    for n in ("ooc4","ooc8","output"):o.add_argument("--"+n,type=Path,required=True)
+    s.add_parser("verify-area").add_argument("--output",type=Path,required=True)
     a=p.parse_args();out=a.output.resolve()
-    print(freeze(a,out) if a.action=="freeze" else verify_forecast(out))
+    print({"freeze":lambda:freeze(a,out),"verify-forecast":lambda:verify_forecast(out),"collect":lambda:full(a,out),"verify":lambda:verify_full(out),
+           "area":lambda:area(a,out),"verify-area":lambda:verify_area(out)}[a.action]())
