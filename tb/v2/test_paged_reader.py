@@ -7,9 +7,16 @@ sys.path.insert(0,str(ROOT/"tools/v2"))
 from page_reader_report import verify
 from page_granularity import verify as verify_granularity
 from page_area import verify as verify_area
+from paged_native_report import verify_stores
 
 
 class PageReaderTests(unittest.TestCase):
+    def test_physical_writes_preserve_every_published_byte_of_the_real_native_trace(self):
+        result=verify_stores(ROOT/"evidence/v2/paged-native")
+        self.assertEqual(result["counts"]["append"]*32,result["counts"]["strobed"])
+        self.assertEqual(result["late_write_hold_cycles"],127)
+        self.assertLess(result["cases"]["shared"]["bytes"],result["cases"]["private"]["bytes"])
+
     def test_alignment_has_a_matched_route_and_cycle_comparison(self):
         r=verify_area(ROOT/"evidence/v2/paged-reader")
         self.assertEqual(r["alignment_luts_saved"],17981)
