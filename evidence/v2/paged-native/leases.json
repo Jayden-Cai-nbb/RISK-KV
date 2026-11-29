@@ -1,0 +1,61 @@
+{
+  "status": "passed",
+  "scope": "checked physical frame installations, actual stored data and a routed bridge",
+  "raw_sha256": "2efc5d9054158c3e4093b692c0a788eff7f86a1b7b6370913ca6169abd0b2f8a",
+  "result": {
+    "max_observed_references": 3,
+    "rejected_page_installs": 4,
+    "held_write_cycles": 127,
+    "references_after_final_release": 0,
+    "extent_accepted": 7,
+    "extent_rejected": 3,
+    "counts": {
+      "cycles": 19556467,
+      "physical_writes": 236544,
+      "strobed_bytes": 473088,
+      "validation_reads": 469397,
+      "verification_reads": 695296,
+      "virtual_writes": 236544
+    },
+    "frame_hashes": [
+      "4973b4b32c75713bcf19336407356cdfb7b33cda2966a4200db3f4f0af86b9d2",
+      "b35f76a6459efdc6ce42705948913778561dadc7c0edd892a4487dd55dd9aa69"
+    ],
+    "ooc": {
+      "off": {
+        "bram_tiles": 0,
+        "dsps": 17,
+        "hold_ns": "-0.196",
+        "luts": 13204,
+        "part": "xcvu440-flga2892-1-c",
+        "period_ns": "20.000",
+        "reg_hold_ns": "0.055",
+        "reg_setup_ns": "1.037",
+        "registers": 6481,
+        "setup_ns": "1.037",
+        "tool": "2019.1",
+        "variant": "pager16fast"
+      },
+      "on": {
+        "bram_tiles": 0,
+        "dsps": 17,
+        "hold_ns": "-0.165",
+        "luts": 14450,
+        "part": "xcvu440-flga2892-1-c",
+        "period_ns": "20.000",
+        "reg_hold_ns": "0.053",
+        "reg_setup_ns": "2.400",
+        "registers": 6614,
+        "setup_ns": "2.400",
+        "tool": "2019.1",
+        "variant": "pager16lease"
+      },
+      "delta": {
+        "luts": 1246,
+        "registers": 133,
+        "bram_tiles": 0,
+        "dsps": 0
+      }
+    }
+  }
+}

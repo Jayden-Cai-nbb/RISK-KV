@@ -53,7 +53,9 @@ if __name__=="__main__":
     b.add_argument("--jobs",type=int,default=3);b.add_argument("--threads",type=int,default=1)
     probe=s.add_parser("native-protocol");probe.add_argument("--jobs",type=int,default=2);probe.add_argument("--threads",type=int,default=1)
     probe.add_argument("--fast-reads",action="store_true")
-    for sub in (b,probe):sub.add_argument("--register-map",action="store_true")
+    for sub in (b,probe):
+        sub.add_argument("--register-map",action="store_true")
+        sub.add_argument("--lease-check",action="store_true",help="Enforce read sharing and exclusive writes from live frame references")
     v=s.add_parser("run");v.add_argument("--faults",action="store_true")
     for k in ("input","build","trace","gold"):v.add_argument("--"+k,type=Path,required=True)
     for sub in (b,v,probe):sub.add_argument("--output",type=Path,required=True)
@@ -62,15 +64,23 @@ if __name__=="__main__":
     try:
         save(out/"summary.json",r)
         if a.action=="build":
-            r.update(page_tokens=a.page_tokens,register_map=a.register_map)
-            compile_sim(a,out,r,TOP,FILES,["-GP="+str(a.page_tokens),"-GREGISTER_MAP="+str(int(a.register_map))])
+            r.update(page_tokens=a.page_tokens,register_map=a.register_map,lease_check=a.lease_check)
+            compile_sim(a,out,r,TOP,FILES,["-GP="+str(a.page_tokens),"-GREGISTER_MAP="+str(int(a.register_map)),"-GLEASE_CHECK="+str(int(a.lease_check))])
         elif a.action=="native-protocol":
             top="tb_native_kv_pager"
-            r["register_map"]=a.register_map
+            r.update(register_map=a.register_map,fast_reads=a.fast_reads,lease_check=a.lease_check)
             exe=compile_sim(a,out,r,top,[FILES[0],ROOT/"rtl/v2/rkv_native_kv_pager.sv",ROOT/f"tb/v2/{top}.sv"],
-                            ["-GREGISTER_MAP="+str(int(a.register_map)),"-GFAST_READS="+str(int(a.fast_reads))])
+                            ["-GREGISTER_MAP="+str(int(a.register_map)),"-GFAST_READS="+str(int(a.fast_reads)),"-GLEASE_CHECK="+str(int(a.lease_check))])
             with (out/"simulation.log").open("w") as log:subprocess.run([str(exe)],stdout=log,stderr=subprocess.STDOUT,check=True,timeout=60)
             lines=(out/"simulation.log").read_text().splitlines()
+            if a.lease_check:
+                check("NATIVE_PAGE_LEASE_PASS 3 4 127 0" in lines,"Missing hardware reference and lease checks")
+                folder=out/"extent";folder.mkdir();extra={};name="tb_extent_frame_lease"
+                extent=compile_sim(a,folder,extra,name,[FILES[0],ROOT/f"tb/v2/{name}.sv"])
+                with (folder/"events.log").open("w") as log:
+                    subprocess.run([str(extent)],stdout=log,stderr=subprocess.STDOUT,check=True,timeout=30)
+                check("EXTENT_LEASE_PASS 7 3" in (folder/"events.log").read_text().splitlines(),"Missing physical extent overlap test")
+                r["extent"]=dict(rtl_sources=extra["rtl_sources"],executable_sha256=extra["executable_sha256"],log_sha256=sha(folder/"events.log"))
             check(("NATIVE_KV_PAGER_PASS 1 1 1 4 127" if a.fast_reads else "NATIVE_KV_PAGER_PASS 1 1 1 2 127") in lines and
                   (not a.fast_reads or "NATIVE_FAST_READ_PASS 1 1 4" in lines),"Missing native page handshake or fast-read result")
             r["log_sha256"]=sha(out/"simulation.log")

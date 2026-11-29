@@ -1,9 +1,9 @@
 // K/KS/VT/VS sector access. The page owner supplies pinned mappings and a private
 // append interval. One command owns its children through storage retirement and ACK.
-module rkv_paged_reader #(parameter int P=16,LINES=8,EXTENTS=0,MAX_EXTENTS=8,WRITE_CAPABLE=0,REGISTER_MAP=0,PROBE_READS=0)(
+module rkv_paged_reader #(parameter int P=16,LINES=8,EXTENTS=0,MAX_EXTENTS=8,WRITE_CAPABLE=0,REGISTER_MAP=0,PROBE_READS=0,LEASE_CHECK=0)(
     input logic clk,cold_reset,
     input logic cfg_valid,output logic cfg_ready,cfg_error,input logic [1:0] cfg_op,cfg_slot,
-    input logic [31:0] cfg_gen,input logic [9:0] cfg_length,cfg_frame,input logic [6:0] cfg_page,
+    input logic [31:0] cfg_gen,input logic [9:0] cfg_length,cfg_frame,input logic [6:0] cfg_page,output logic [9:0] cfg_frame_refs,
     input logic cmd_valid,mapped,cache_enable,trim_linear,output logic cmd_ready,
     input logic [1:0] cmd_slot,input logic [31:0] cmd_gen,cmd_tag,input logic [7:0] cmd_group,
     input logic [17:0] cmd_offset,
@@ -53,10 +53,40 @@ module rkv_paged_reader #(parameter int P=16,LINES=8,EXTENTS=0,MAX_EXTENTS=8,WRI
     wire padded_tail=phase==LOOK && pad;
     assign cfg_ready=!cold_reset && phase==IDLE;
     wire [31:0] map_pages=cfg_length==0 ? 1 : 32'(cfg_length);
+    logic lease_conflict;
+    // Count the selected frame in the live translation table. A replacement drops
+    // its own old mapping atomically. Other mappings may coexist only as readers.
+    if(LEASE_CHECK && EXTENTS)begin: g_extent_leases
+        always_comb begin
+            cfg_frame_refs=0;lease_conflict=0;
+            for(int s=0;s<4;s++)for(int i=0;i<MAX_EXTENTS;i++)begin
+                int unsigned first,last;
+                first=32'(extent_frame[s][i]);
+                last=first+32'(extent_end[s][i])-32'(extent_start[s][i]);
+                if(i<extent_used[s])begin
+                    if(first<=32'(cfg_frame) && 32'(cfg_frame)<last)cfg_frame_refs+=1'b1;
+                    if(first<32'(cfg_frame)+map_pages && 32'(cfg_frame)<last &&
+                       (cfg_private || private_extent[s][i]))lease_conflict=1;
+                end
+            end
+        end
+    end else if(LEASE_CHECK)begin: g_page_leases
+        always_comb begin
+            cfg_frame_refs=0;lease_conflict=0;
+            for(int s=0;s<4;s++)for(int i=0;i<NP;i++)begin
+                if(present[s][i] && frames[s][i]==cfg_frame)begin
+                    cfg_frame_refs+=1'b1;
+                    if((cfg_slot!=2'(s) || cfg_page!=7'(i)) && (cfg_private || private_page[s][i]))lease_conflict=1;
+                end
+            end
+        end
+    end else begin
+        assign cfg_frame_refs=0;assign lease_conflict=0;
+    end
     assign cfg_error=cfg_op==3 || (cfg_op==0 && (cfg_gen==0 || cfg_gen<generations[cfg_slot] ||
         cfg_length>CAP || (WRITE_CAPABLE && cfg_floor>cfg_length) || (cfg_gen==generations[cfg_slot] &&
         (cfg_length<lengths[cfg_slot] || (WRITE_CAPABLE && cfg_floor<floors[cfg_slot]))))) ||
-        (cfg_op==1 && (cfg_gen==0 || cfg_gen!=generations[cfg_slot] || 32'(cfg_page)+map_pages>NP ||
+        (cfg_op==1 && (lease_conflict || cfg_gen==0 || cfg_gen!=generations[cfg_slot] || 32'(cfg_page)+map_pages>NP ||
          32'(cfg_frame)+map_pages>4*NP+1 || (!EXTENTS && map_pages!=1) ||
          (EXTENTS && (extent_used[cfg_slot]>=MAX_EXTENTS || cfg_page<next_page[cfg_slot]))));
     assign cmd_ready=cfg_ready && !cfg_valid;

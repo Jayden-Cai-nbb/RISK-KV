@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Input binding takes place only between drained descriptors. Its first token
 // comes from the trace; subsequent inputs are read from the NPU's own output.
-module tb_agent_batch #(parameter int WITH_PAGER=0,PAGE_TOKENS=16,REGISTER_MAP=0,FAST_READS=0);
+module tb_agent_batch #(parameter int WITH_PAGER=0,PAGE_TOKENS=16,REGISTER_MAP=0,FAST_READS=0,LEASE_CHECK=0);
     import rkv_m1_layout_pkg::*;
     bit clk,clk_f;
     initial forever begin #5 clk_f=0;#5 begin clk=~clk;clk_f=1;end end
@@ -29,7 +29,7 @@ module tb_agent_batch #(parameter int WITH_PAGER=0,PAGE_TOKENS=16,REGISTER_MAP=0
     logic [1:0] cfg_op,cfg_slot;logic [9:0] cfg_length,cfg_floor,cfg_frame;logic [6:0] cfg_page;
     longint unsigned gather_reads=0,validate_reads=0,scatter_writes=0,scatter_bytes=0,up_reads[2],up_writes[2],direct_pages=0,zero_pages=0;
     if(WITH_PAGER)begin: g_pager
-        rkv_native_kv_pager #(.P(PAGE_TOKENS),.REGISTER_MAP(REGISTER_MAP),.FAST_READS(FAST_READS)) pager(.clk,.cold_reset,.mode(2'(page_mode)),.cache_enable(1'(cache_policy)),.active_writers(active),
+        rkv_native_kv_pager #(.P(PAGE_TOKENS),.REGISTER_MAP(REGISTER_MAP),.FAST_READS(FAST_READS),.LEASE_CHECK(LEASE_CHECK)) pager(.clk,.cold_reset,.cfg_frame_refs(),.mode(2'(page_mode)),.cache_enable(1'(cache_policy)),.active_writers(active),
             .cfg_valid,.cfg_ready,.cfg_error,.cfg_op,.cfg_slot,.cfg_gen(32'd1),.cfg_floor,.cfg_length,.cfg_frame,.cfg_page,.cfg_private,.idle(page_idle),.fault(platform_error),
             .s_cvalid(n_cvalid),.s_cwe(n_cwe),.s_caddr(n_caddr),.s_cready(n_cready),.s_wvalid(n_wvalid),.s_wready(n_wready),
             .s_wdata(n_wdata),.s_wmask(n_wmask),.s_wdone(n_wdone),.s_rdata(n_rdata),.s_rvalid(n_rvalid),

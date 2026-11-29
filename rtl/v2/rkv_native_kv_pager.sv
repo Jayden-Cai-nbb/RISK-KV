@@ -3,12 +3,12 @@
 // transactions and finish any split command/data handshake. Only the virtual
 // sector completion is visible to the NPU's native retirement counters.
 module rkv_native_kv_pager #(
-    parameter int P=16,REGISTER_MAP=0,FAST_READS=0,parameter logic [31:0] FIRST_KV=32'h011ac400,LAYER_STRIDE=32'h01356000,
+    parameter int P=16,REGISTER_MAP=0,FAST_READS=0,LEASE_CHECK=0,parameter logic [31:0] FIRST_KV=32'h011ac400,LAYER_STRIDE=32'h01356000,
     parameter logic [31:0] POOL_BASE=32'h60000000
 )(
     input logic clk,cold_reset,input logic [1:0] mode,input logic cache_enable,input logic [3:0] active_writers,
     input logic cfg_valid,output logic cfg_ready,cfg_error,input logic [1:0] cfg_op,cfg_slot,input logic [31:0] cfg_gen,
-    input logic [9:0] cfg_length,cfg_floor,cfg_frame,input logic [6:0] cfg_page,input logic cfg_private,
+    input logic [9:0] cfg_length,cfg_floor,cfg_frame,input logic [6:0] cfg_page,input logic cfg_private,output logic [9:0] cfg_frame_refs,
     output logic idle,fault,
     input logic [1:0] s_cvalid,s_cwe,s_wvalid,input logic [1:0][24:0] s_caddr,
     input logic [1:0][511:0] s_wdata,input logic [1:0][63:0] s_wmask,
@@ -73,7 +73,7 @@ module rkv_native_kv_pager #(
     assign logical_done=(walker_response && walker_ack && walker_status==0) ? (2'b01<<owner) : 0;
     assign walker_ack=phase==PAGE_ACTIVE && walker_response && walker_slot==routes[owner].slot &&
                       walker_gen==generations[routes[owner].slot] && walker_tag==page_tag && child==CHILD_IDLE;
-    rkv_paged_reader #(.P(P),.WRITE_CAPABLE(1),.REGISTER_MAP(REGISTER_MAP),.PROBE_READS(FAST_READS)) walk(.clk,.cold_reset,
+    rkv_paged_reader #(.P(P),.WRITE_CAPABLE(1),.REGISTER_MAP(REGISTER_MAP),.PROBE_READS(FAST_READS),.LEASE_CHECK(LEASE_CHECK)) walk(.clk,.cold_reset,.cfg_frame_refs,
         .cfg_valid(cfg_valid && configure_idle),.cfg_ready(walker_cfg_ready),.cfg_error(walker_error),.cfg_op,.cfg_slot,.cfg_gen,
         .cfg_floor,.cfg_length,.cfg_page,.cfg_frame,.cfg_private,
         .cmd_valid(phase==PAGE_ISSUE),.cmd_ready(walker_ready),.mapped(mode==2),.cache_enable,.trim_linear(1'b1),

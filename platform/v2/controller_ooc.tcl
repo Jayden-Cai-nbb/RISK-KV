@@ -14,6 +14,7 @@ switch -- $variant {
     pager16  {set top rkv_native_kv_pager; lappend args -generic P=16}
     pager16pipe {set top rkv_native_kv_pager; lappend args -generic REGISTER_MAP=1}
     pager16fast {set top rkv_native_kv_pager; lappend args -generic {REGISTER_MAP=1 FAST_READS=1}}
+    pager16lease {set top rkv_native_kv_pager; lappend args -generic {REGISTER_MAP=1 FAST_READS=1 LEASE_CHECK=1}}
     mxu4 - mxu8 {
         set top otpu_mxu
         set f [open mxu-generics.txt r];set generics [string trim [read $f]];close $f
