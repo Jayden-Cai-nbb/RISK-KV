@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 from zipfile import ZipFile
 from common import ROOT,read,save,sha
 from dag_board_kit import ABI,EVIDENCE,reference,verify as verify_kit
@@ -76,8 +77,61 @@ def verify(out):
     check(result==r["result"],"Changed recovery or payload report");return result
 
 
+def inspect_elaboration(z):
+    bad,good=[json.loads(z.read(k+"/summary.json")) for k in ("first","fixed")]
+    dep,_,_,rom,_,_,_=reference()
+    check(bad["phase"]==good["phase"]=="elaborate" and
+          bad["firmware_sha256"]==good["firmware_sha256"]==dep["deployed_hex_sha256"]==hashlib.sha256(rom).hexdigest(),
+          "Different four-slot firmware")
+    check(bad["vivado_version"]==good["vivado_version"] and good["vivado_version"].startswith("Vivado v2019.1") and
+          {k:v for k,v in bad["sources"].items() if k.endswith((".sv",".v",".tcl"))}==
+          {k:v for k,v in good["sources"].items() if k.endswith((".sv",".v",".tcl"))},"Different hardware or elaborator")
+    for name,n,suffix in (("otpu_tech_ram.sv",5,"tech/generic"),("otpu_tmem.sv",1,"mem")):
+        key="vendor/openTPU/rtl/"+suffix+"/"+name
+        original=(ROOT/key).read_bytes();staged=z.read("fixed/"+name)
+        check(hashlib.sha256(original).hexdigest()==good["sources"][key] and original.count(b"parameter string STYLE")==n and
+              original.replace(b"parameter string STYLE",b"parameter STYLE")==staged and
+              hashlib.sha256(staged).hexdigest()==good["frontend_sha256"][name],"The 2019.1 export changed RAM semantics")
+    for group,case in (("first",bad),("fixed",good)):
+        check(hashlib.sha256(z.read(group+"/vivado.log")).hexdigest()==case["log_sha256"],"Elaboration log changed")
+    first=z.read("first/vivado.log").decode(errors="replace");log=z.read("fixed/vivado.log").decode(errors="replace")
+    check("ERROR: [Synth 8-27] string type not supported" in first and "otpu_tmem.sv:1099" in first and
+          "RKV_DAG_SERVICE_COMPLETED elaborate" in log.splitlines() and "0 Critical Warnings and 0 Errors encountered." in log,
+          "Missing cancelled elaboration or successful full-service hierarchy")
+    hierarchy=dict(line.split(" ",1) for line in z.read("fixed/hierarchy.txt").decode().splitlines())
+    check(hierarchy.get("otpu_mxu")=="guard/service/engine/npu/compute/u_mxu" and hierarchy.get("picorv32")=="processor/cpu" and
+          set(hierarchy)=={"picorv32","rkv_dag_guard","rkv_dag_events","rkv_batch_port","otpu_slice","otpu_mxu","otpu_native_dram","rkv_workflow_pmu"},
+          "Incomplete production hierarchy")
+    messages=re.search(r"(\d+) Infos, (\d+) Warnings, 0 Critical Warnings and 0 Errors encountered",log)
+    check(messages is not None,"Missing Vivado diagnostic counts")
+    return dict(tool=good["vivado_version"],firmware_sha256=good["firmware_sha256"],hierarchy=hierarchy,
+                warnings=int(messages[2]),critical_warnings=0,errors=0,core_period_ns=20,fast_period_ns=10)
+
+
+def elaboration(a):
+    with ZipFile(a.output/"elaboration-raw.zip","x") as z:
+        for name,path,status in (("first",a.first,"failed"),("fixed",a.fixed,"elaborated")):
+            receipt(z,name,path,status)
+            add(z,name+"/vivado.log",(path/"vivado.log").read_bytes())
+        for f in ("hierarchy.txt","service.xdc","otpu_tech_ram.sv","otpu_tmem.sv"):add(z,"fixed/"+f,(a.fixed/f).read_bytes())
+    with ZipFile(a.output/"elaboration-raw.zip") as z:result=inspect_elaboration(z)
+    save(a.output/"elaboration.json",dict(status="elaborated",scope="production RTL at the board's native boundary",
+         raw_sha256=sha(a.output/"elaboration-raw.zip"),result=result))
+    return result
+
+
+def verify_elaboration(out):
+    r=read(out/"elaboration.json");check(sha(out/"elaboration-raw.zip")==r["raw_sha256"],"Changed service elaboration evidence")
+    with ZipFile(out/"elaboration-raw.zip") as z:result=inspect_elaboration(z)
+    check(r["result"]==result,"Changed service elaboration");return result
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="action",required=True);c=s.add_parser("collect")
     for k in ("kit","delta","build","ports","preflight","reset","retry","retry-input","events","matrix","output"):c.add_argument("--"+k,type=Path,required=True)
-    s.add_parser("verify").add_argument("--output",type=Path,required=True);a=p.parse_args()
-    print(collect(a) if a.action=="collect" else verify(a.output))
+    e=s.add_parser("elaboration")
+    for k in ("output","first","fixed"):e.add_argument("--"+k,type=Path,required=True)
+    for k in ("verify","verify-elaboration"):s.add_parser(k).add_argument("--output",type=Path,required=True)
+    a=p.parse_args()
+    print({"collect":lambda:collect(a),"verify":lambda:verify(a.output),"elaboration":lambda:elaboration(a),
+           "verify-elaboration":lambda:verify_elaboration(a.output)}[a.action]())
