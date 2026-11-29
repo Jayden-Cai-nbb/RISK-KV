@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 from types import SimpleNamespace
 from zipfile import ZipFile
 
@@ -28,6 +29,51 @@ def hardware(original,new,staged):
           original_source.replace(b".MCOLS(CFG_MCOLS),",b".MCOLS(8),")==staged and before==after and
           original["verilator"]==new["verilator"] and original["cxx"]==new["cxx"] and new["mxu_columns"]==8,
           "Changed hardware outside the physical column binding")
+
+
+OLD_CONTROL_REV="d2098b41b13ae5fdff5180dde331102a804e546a"
+CONTROL_FILES=("tb/v2/tb_w1_runtime.sv","tb/v2/w1_rv32.sv")
+CPU="rtl/v2/rkv_v2_rv32.sv"
+
+
+def archive_controls(z):
+    for name in CONTROL_FILES:
+        old=subprocess.check_output(["git","-C",str(ROOT),"show",OLD_CONTROL_REV+":"+name])
+        add(z,"control/before/"+name,old)
+    for name in (*CONTROL_FILES,CPU):add(z,"control/after/"+name,(ROOT/name).read_bytes())
+
+
+def full_binding(z,original,new,staged):
+    # The earlier full W1 build predates the extraction of CPU/RAM into the
+    # board wrapper. Check every source in both partitions and the actual PMU tap.
+    controls=[]
+    for side,build,names in (("before",original,CONTROL_FILES),("after",new,(*CONTROL_FILES,CPU))):
+        identities=dict(build["rtl_sources"])
+        for f in names:
+            check(hashlib.sha256(z.read("control/"+side+"/"+f)).hexdigest()==identities.pop(f),
+                  "Unexpected CPU or observer revision "+f)
+        controls.append(dict(build,rtl_sources=identities))
+    old_tb=z.read("control/before/"+CONTROL_FILES[0])
+    check(old_tb.count(b".instructions(processor.cpu.count_instr)")==1 and
+          old_tb.replace(b".instructions(processor.cpu.count_instr)",b".instructions(processor.instructions)")==z.read("control/after/"+CONTROL_FILES[0]) and
+          b"wire [63:0] instructions=core.cpu.count_instr;" in z.read("control/after/"+CONTROL_FILES[1]),"Changed runtime observer")
+    hardware(*controls,staged)
+
+
+def control_timing(a,b):
+    left,right=a["commands"],b["commands"]
+    check(len(left)==len(right)==42 and left[0]["accepted"]==right[0]["accepted"],"Different first issue")
+    for i,(x,y) in enumerate(zip(left,right,strict=True)):
+        check(x["consumed"]-x["available"]==y["consumed"]-y["available"],"Different CQ consumption latency")
+        if i:check(x["accepted"]-left[i-1]["consumed"]==y["accepted"]-right[i-1]["consumed"],"Different inter-command firmware timing")
+    fa=dict(a["firmware_profile"]);fb=dict(b["firmware_profile"])
+    wait=fa.pop("status_wait_cycles")-fb.pop("status_wait_cycles")
+    saving=a["jct"]["device_cycles"]-b["jct"]["device_cycles"]
+    services=sum((x["available"]-x["accepted"])-(y["available"]-y["accepted"]) for x,y in zip(left,right))
+    check(fa==fb and wait==saving==services,"CPU activity or time outside native command service explains part of the difference")
+    return dict(commands=42,matched_consume_intervals=42,matched_inter_command_intervals=41,
+                first_accept=left[0]["accepted"],instructions=fa["instructions"],mmio_transfers=fa["mmio_transfers"],
+                status_wait_cycles_saved=wait,command_service_cycles_saved=services)
 
 
 def shapes(code,cols):
@@ -117,6 +163,32 @@ def metric_rows(raw,job,issued,tmem,wide,old):
     return stages
 
 
+def efficiency(base,candidate,area):
+    metrics={}
+    for width,trial in ((4,base),(8,candidate)):
+        cycles=trial["jct"]["device_cycles"]
+        macs=trial["issued_int8_macs"]
+        advances=sum(s.get("mxu_advances",0) for s in trial["stages"].values())
+        check(0<macs<=128*width*advances<=128*width*cycles,"MXU utilization exceeds its physical issue capacity")
+        p=trial["stages"]["prefill"]
+        parts={k:p[k] for k in ("mxu_advances","mxu_chunk_wait","mxu_scale_wait","mxu_drain_wait","other_npu_cycles")}
+        parts["service_outside_npu"]=p["cycles"]-p["run_cycles"]
+        check(all(v>=0 for v in parts.values()) and sum(parts.values())==p["cycles"],"Prefill cycle partition does not close")
+        metrics[str(width)]=dict(macs_per_core_cycle=macs/cycles,wall_mxu_utilization=macs/(128*width*cycles),
+            active_column_utilization=macs/(128*width*advances),prefill_cycle_partition=parts,
+            prefill_mxu_utilization=p["issued_int8_macs"]/(128*width*p["cycles"]),
+            native_read_bytes_per_core_cycle=trial["native_read_bytes"]/cycles,
+            arithmetic_intensity=macs/(trial["native_read_bytes"]+trial["native_write_beat_bytes"]))
+    a,b=base["jct"]["device_cycles"],candidate["jct"]["device_cycles"]
+    lut4,lut8=area["cols4"]["luts"],area["cols8"]["luts"]
+    # Compare 1 / (JCT * total LUTs) at a shared clock, treating all non-MXU LUTs as fixed.
+    crossover=(b*lut8-a*lut4)/(a-b) if a>b else None
+    parts={k:metrics["4"]["prefill_cycle_partition"][k]-metrics["8"]["prefill_cycle_partition"][k]
+           for k in metrics["4"]["prefill_cycle_partition"]}
+    return dict(columns=metrics,prefill_cycles_saved_by_category=parts,
+                common_non_mxu_luts_for_equal_throughput_per_lut=crossover)
+
+
 def full(a,out):
     frozen=verify_forecast(out)
     known_file=ROOT/"evidence/v2/w1-restore-ablation/raw.zip"
@@ -126,7 +198,7 @@ def full(a,out):
     words={v:k for k,v in read(a.tokenizer)["model"]["vocab"].items() if k.isascii()}
     with ZipFile(out/"full-raw.zip","x") as z,ZipFile(FULL/"raw.zip") as wide,ZipFile(NATIVE) as original:
         built=receipt(z,"full-build",a.build);staged=(a.build/"staged"/COMPUTE.name).read_bytes()
-        hardware(json.loads(wide.read("rtl/summary.json")),built,staged)
+        archive_controls(z);full_binding(z,json.loads(wide.read("rtl/summary.json")),built,staged)
         add(z,"staged-compute.sv",staged)
         header=(a.build/"obj/Vtb_w1_runtime___024root.h").read_text()
         cols=sorted(set(map(int,re.findall(r"u_mxu__DOT__g_col_end__BRA__(\d+)__KET__",header))))
@@ -148,6 +220,8 @@ def full(a,out):
            paired=differences(base,info),forecast_error_percent={k:100*(frozen[k]-actual)/actual for k in
                ("expected_jct_equal_pilot_saving","expected_jct_fixed_other_cycles")},
            artifacts={n:sha(out/n) for n in ("full-raw.zip","commands.csv")})
+    with ZipFile(FULL/"raw.zip") as wide:old_job=json.loads(wide.read("runs/tile8/summary.json"))
+    r.update(area_sha256=sha(out/"area.json"),efficiency=efficiency(base,info,verify_area(out)),control_timing=control_timing(old_job,job))
     save(out/"summary.json",r)
     return verify_full(out)
 
@@ -158,12 +232,13 @@ def verify_full(out):
           all(sha(out/n)==h for n,h in r["artifacts"].items()),"Changed full column measurement")
     with (out/"commands.csv").open(encoding="utf8",newline="") as f:csv_rows=list(csv.DictReader(f))
     with ZipFile(out/"full-raw.zip") as z,ZipFile(FULL/"raw.zip") as wide,ZipFile(NATIVE) as old:
-        hardware(json.loads(wide.read("rtl/summary.json")),json.loads(z.read("full-build/summary.json")),z.read("staged-compute.sv"))
+        full_binding(z,json.loads(wide.read("rtl/summary.json")),json.loads(z.read("full-build/summary.json")),z.read("staged-compute.sv"))
         check(z.read("elaborated-columns.txt")==str(list(range(8))).encode(),"Wrong elaborated width")
         before=json.loads(wide.read("runs/tile8/summary.json"));job=json.loads(z.read("runs/cols8/summary.json"))
         check(all(before[k]==job[k] for k in ("native_image_sha256","firmware_sha256","deployed_hex_sha256","trace_sha256","seed",
               "stall_percent","restore_path","weight_map_sha256","read_latency","write_notice_lag","inject_cancel","tool_delays_cycles")) and
               z.read("runs/cols8/firmware.hex")==wide.read("runs/tile8/firmware.hex"),"Changed workload, program table, timing or restoration")
+        check(r["control_timing"]==control_timing(before,job),"Changed full-workflow control timing")
         raw=events(z.read("runs/cols8/events.log"));old_raw=events(wide.read("runs/tile8/events.log"))
         check([v[:-1] for k,v in raw if k=="W1_ACCEPT"]==[v[:-1] for k,v in old_raw if k=="W1_ACCEPT"],"Different physical command stream")
         sig=("tag","op","slot","gen","position","count","program","status","token","logits_sha256","valid_kv_sha256","slot_sha256")
@@ -191,6 +266,8 @@ def verify_full(out):
               r["paired"]==differences(base,cand),"End-to-end counters or actual messages disagree")
         check(r["forecast_error_percent"]=={k:100*(frozen[k]-actual)/actual for k in r["forecast_error_percent"]} and
               set(r["forecast_error_percent"])=={"expected_jct_equal_pilot_saving","expected_jct_fixed_other_cycles"},"Changed forecast evaluation")
+        check(r["area_sha256"]==sha(out/"area.json") and r["efficiency"]==efficiency(base,cand,verify_area(out)),
+              "Changed MXU utilization, resource crossover or prefill attribution")
     return r["paired"]
 
 
