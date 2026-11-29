@@ -150,3 +150,4 @@ python3 -B tools/v2/board_accept.py compare --baseline results/perf-flat --candi
 | 44–52 | 两槽代际与已提交长度、上次取消写债、取消次数、固件 FINISH 值、CQ token 原字、末 tag |
 
 本章的板级数据入口与独立模块 OOC、native 边界 RTL 仿真分别出具回执。站点记录的实测时钟与计数用于换算实物 JCT。[板级服务 RTL](../../platform/v2/rkv_v2_board_service.sv) · [数值与性能验收](../../tools/v2/board_accept.py)
+物理四列与八列研究另有源码补充包，可复用宽 prefill 联合镜像。补充包内的 `START.md` 提供两种物理实现的构建、站点验收及结果对照命令。[固定版本、完整包摘要及验收回执](../../evidence/v2/mxu-columns/delivery.json)

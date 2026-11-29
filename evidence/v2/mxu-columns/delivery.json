@@ -1,0 +1,23 @@
+{
+  "status": "verified",
+  "archive": "risk-agent-v2-vu440-mxu8.zip",
+  "sha256": "731ac6b69151ef0bf83372397909f894b8cf6c4640896b45013ba1892237420f",
+  "bytes": 2762222,
+  "source_commit": "dcfd6e16a86b430408e0e0d3249b63e238c4d5a2",
+  "wide_commit": "ae5502cd1201ae7be968059b13438f98c27d6217",
+  "wide_zip_sha256": "bf1e91b720eff69ea54882144a098ae0bae4babe901f075d12c1c0d751ad949c",
+  "base_zip_sha256": "5f8cd205cd7872bd149e98fa6596b775c684877d8fedb28318879b6c61de013b",
+  "joint_manifest_sha256": "8bfeeb0d0a8c04700c478401b9364db31cb657990a001c81aebcd8eb6f64a37e",
+  "w1_summary_sha256": "512cfe79c940a60de6dfaea35f8f99fd4d4f8292616d4c82156e7f9c3b481924",
+  "board_sha256": "4a062b9b2141251c2544c7e01a6dff043ec02e27a7104d61556f5dec6f6582df",
+  "independent_builds": 2,
+  "clean_checkout": {
+    "revision": "dcfd6e16a86b430408e0e0d3249b63e238c4d5a2",
+    "tests_passed": 69,
+    "full_w1_verified": true,
+    "source_check": "passed",
+    "preflight": "offline_preflight_passed",
+    "bound_compute_sha256": "145dd832beaa3190f445a2b6d3be467732181f57a114339ab8dcf07573e47726",
+    "hardware_actions": []
+  }
+}
