@@ -75,7 +75,7 @@ def graph_inputs(capture,tokenizer):
     return nodes,events,reducers
 
 
-def bind_rom(a,out,report,nodes,catalog):
+def deployment_words(nodes,catalog):
     desc=8;kt=desc+9*len(nodes)
     words=[0x44414732,0,len(nodes),len(catalog),desc,kt,151643,151645]+[0]*(9*len(nodes))
     words.extend(x for k in catalog for x in k)
@@ -87,15 +87,26 @@ def bind_rom(a,out,report,nodes,catalog):
         at=len(words);words.extend(parts)
         words[desc+9*i:desc+9*(i+1)]=[n["kind"],n["flow"],n["parents"],at,len(parts)//3,n["slot"],n["warm"],n["limit"],n["event"]]
     words[1]=len(words);check(len(words)<=5120,"DAG deployment crosses stack reservation")
-    firmware(a,out,report,ROOT/"firmware/v2/dag_runtime.c")
+    return words
+
+
+def deployment_hex(program,nodes,catalog):
+    words=deployment_words(nodes,catalog)
+    check(len(program)<0x8000,"Firmware overlaps graph")
+    data=bytearray(program.ljust(65536,b"\0"))
+    struct.pack_into("<"+"I"*len(words),data,0x8000,*words)
+    return "".join(f"{w:08x}\n" for (w,) in struct.iter_unpack("<I",data)).encode("ascii")
+
+
+def bind_rom(a,out,report,nodes,catalog):
+    switches=getattr(a,"scheduling",False)
+    firmware(a,out,report,ROOT/"firmware/v2/dag_runtime.c",defines=("RKV_DAG_POLICIES",) if switches else ())
+    report["scheduler_modes"]=[0,1,2,3] if switches else [0]
     nm=a.toolchain.resolve()/"bin"/("riscv-none-elf-nm.exe" if os.name=="nt" else "riscv-none-elf-nm")
     symbols=subprocess.check_output([str(nm),"--defined-only",str(out/"firmware.elf")],text=True)
     bss,=[int(l.split()[0],16) for l in symbols.splitlines() if l.split()[-1]=="_bss_end"]
     check(bss<=0x8000,"Firmware BSS overlaps the DAG deployment");report["bss_end"]=bss
-    data=bytearray((out/"firmware.bin").read_bytes().ljust(65536,b"\0"))
-    check(report["bytes"]<0x8000,"Firmware overlaps graph")
-    struct.pack_into("<"+"I"*len(words),data,0x8000,*words)
-    (out/"firmware.hex").write_text("".join(f"{w:08x}\n" for (w,) in struct.iter_unpack("<I",data)),encoding="ascii",newline="\n")
+    (out/"firmware.hex").write_bytes(deployment_hex((out/"firmware.bin").read_bytes(),nodes,catalog))
 
 
 def deploy(a,out,report):
@@ -176,17 +187,19 @@ def run(a,out,report):
     check(built["status"]==deploy["status"]=="passed" and sha(exe)==built["executable_sha256"] and
           built["rtl_sources"]=={p.relative_to(ROOT).as_posix():sha(p) for p in sources()},"Stale firmware testbench")
     for name,h in deploy["inputs"].items():check(sha(a.input/name)==h,"Changed workload "+name)
+    check(a.schedule in deploy.get("scheduler_modes",[0]),"Selected policy requires a scheduling-enabled firmware")
     for name in ("dram_0.bin","firmware.hex","events.txt"):
         try:os.link(a.input/name,out/name)
         except OSError:shutil.copyfile(a.input/name,out/name)
     oracle=read(a.input/"oracle.json")
     if oracle.get("complete") and not a.cancel:
         from dag_native import run_full
-        return run_full(a,out,report,exe,oracle)
+        report["schedule"]=a.schedule
+        return run_full(a,out,report,exe,oracle,extra_options=("+schedule="+str(a.schedule),))
     gold={(r["slot"],r["step"]):r for r in oracle["outputs"]}
     positions=[0]*4;messages={};joins=[];checks=0;receipt=None;accepts=[];cqs=[]
     args=[str(exe),"+dir="+str(out),"+firmware="+str(out/"firmware.hex"),"+boot","+row_limit="+str(a.rows),
-          "+dag_case="+str(int(a.cancel)),"+axi_seed=7440","+axi_stall=10","+axi_lat=8","+nat_wdl=12","+nat_cq=16","+nat_wq=16"]
+          "+dag_case="+str(int(a.cancel)),"+schedule="+str(a.schedule),"+axi_seed=7440","+axi_stall=10","+axi_lat=8","+nat_wdl=12","+nat_cq=16","+nat_wq=16"]
     report.update(deploy_sha256=sha(a.input/"summary.json"),build_sha256=sha(a.build/"summary.json"),
                   row_limit=a.rows,cancel=a.cancel,simulation_command=args);save(out/"summary.json",report)
     proc=subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -231,8 +244,10 @@ def main():
     d.add_argument("--complete",action="store_true",help="Cold DAGs including both Reducers and a source-review branch")
     for n in ("isa","model","toolchain"):d.add_argument("--"+n,type=Path,required=True)
     fresh=s.add_parser("refresh")
+    for sub in (d,fresh):sub.add_argument("--scheduling",action="store_true",help="Compile runtime-selectable scheduling and reclamation policies")
     for n in ("input","toolchain"):fresh.add_argument("--"+n,type=Path,required=True)
     r=s.add_parser("run");r.add_argument("--rows",type=int,choices=(1,4),required=True);r.add_argument("--cancel",action="store_true")
+    r.add_argument("--schedule",type=int,choices=(0,1,2,3),default=0,help="Bit 0 releases ready successors, bit 1 prioritizes the shorter remaining workflow")
     for n in ("input","build"):r.add_argument("--"+n,type=Path,required=True)
     for f in (b,d,r,fresh):f.add_argument("--output",type=Path,required=True)
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)

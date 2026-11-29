@@ -10,9 +10,18 @@ from dag_report import verify
 from cold_dag_report import verify as verify_cold
 from dag_native_report import verify_forecast
 from dag_native import GraphTrace,reference
+from dag_policy_report import verify as verify_policy
 
 
 class DagRuntimeTests(unittest.TestCase):
+    def test_same_program_scheduling_factorial_preserves_work_and_reports_both_jcts(self):
+        matrix=verify_policy(ROOT/"evidence/v2/dag-policy")
+        self.assertEqual(sum(map(len,matrix.values())),40)
+        base=matrix["recorded"]["r4-wide-rr"];candidate=matrix["recorded"]["r4-short-flow-eager"]
+        self.assertEqual(base["issued_int8_macs"],candidate["issued_int8_macs"])
+        self.assertLess(candidate["workflow_cycles"]["W1"],base["workflow_cycles"]["W1"])
+        self.assertGreater(candidate["first_tool_to_last_sink"],base["first_tool_to_last_sink"])
+
     def test_first_native_worker_requires_its_actual_tool_message(self):
         with ZipFile(ROOT/"evidence/v2/cold-dag/raw.zip") as z:
             oracle=json.loads(z.read("deploy/oracle.json"))

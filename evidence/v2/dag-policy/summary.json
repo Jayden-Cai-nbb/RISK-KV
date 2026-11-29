@@ -1,0 +1,369 @@
+{
+  "status": "passed",
+  "scope": "modeled NPU time, actual recorded RV32 dispatches; forty same-work policy and pressure points",
+  "raw_sha256": "d8b4a23904a5b7eaa1ee31a55264e4b633b8d0811e884263b717287f2357cc9a",
+  "recorded": {
+    "r1-wide-rr": {
+      "dispatches": 231,
+      "firmware_cycles": 1196004521,
+      "instructions": 822735,
+      "first_accept_to_final_cq": 1195855895,
+      "first_tool_to_last_sink": 1195873523,
+      "workflow_cycles": {
+        "W1": 884715143,
+        "W2": 1195870748
+      },
+      "issued_sha256": "1707fef7bb10c6decc823e7ad401cb8ccc7e273c6ae615debb09d345d372c9fd",
+      "ready_to_scrub": [
+        {
+          "successor": 4,
+          "flow": 0,
+          "ready": 744414691,
+          "scrub_accept": 744420731,
+          "ready_to_scrub": 6040
+        },
+        {
+          "successor": 9,
+          "flow": 1,
+          "ready": 733101296,
+          "scrub_accept": 884910185,
+          "ready_to_scrub": 151808889
+        },
+        {
+          "successor": 13,
+          "flow": 1,
+          "ready": 1061017514,
+          "scrub_accept": 1061027270,
+          "ready_to_scrub": 9756
+        }
+      ],
+      "peak_slots": 4,
+      "model_outputs": 14,
+      "issued_int8_macs": 408992088064,
+      "mxu_operand_bytes": 115302727680,
+      "slowdown_relative_to_same_policy_in_isolation": {
+        "W1": 2.011247143913691,
+        "W2": 1.5839802268444179
+      },
+      "jain_normalized_service": 0.9860730852800271
+    },
+    "r1-eager-reclaim": {
+      "dispatches": 231,
+      "firmware_cycles": 1196698999,
+      "instructions": 956608,
+      "first_accept_to_final_cq": 1196545750,
+      "first_tool_to_last_sink": 1196564598,
+      "workflow_cycles": {
+        "W1": 1185245872,
+        "W2": 1196561823
+      },
+      "issued_sha256": "a12f192b88c7e72d7575dbf9fb86133537e51379403968f59416a98fea3c4bf8",
+      "ready_to_scrub": [
+        {
+          "successor": 9,
+          "flow": 1,
+          "ready": 733303523,
+          "scrub_accept": 733308669,
+          "ready_to_scrub": 5146
+        },
+        {
+          "successor": 4,
+          "flow": 0,
+          "ready": 909665909,
+          "scrub_accept": 909671352,
+          "ready_to_scrub": 5443
+        },
+        {
+          "successor": 13,
+          "flow": 1,
+          "ready": 1055930502,
+          "scrub_accept": 1055938406,
+          "ready_to_scrub": 7904
+        }
+      ],
+      "peak_slots": 4,
+      "model_outputs": 14,
+      "issued_int8_macs": 408992088064,
+      "mxu_operand_bytes": 115302727680,
+      "slowdown_relative_to_same_policy_in_isolation": {
+        "W1": 2.693744842463503,
+        "W2": 1.5844762757130975
+      },
+      "jain_normalized_service": 0.9370073394485366
+    },
+    "r1-short-flow": {
+      "dispatches": 231,
+      "firmware_cycles": 1196729997,
+      "instructions": 975653,
+      "first_accept_to_final_cq": 1196577730,
+      "first_tool_to_last_sink": 1196598569,
+      "workflow_cycles": {
+        "W1": 885325991,
+        "W2": 1196595794
+      },
+      "issued_sha256": "49c1fcafa9cc3ea6743491b771879da82294b77d9aba75cdbdc7b6ed8228870c",
+      "ready_to_scrub": [
+        {
+          "successor": 4,
+          "flow": 0,
+          "ready": 300587797,
+          "scrub_accept": 744976009,
+          "ready_to_scrub": 444388212
+        },
+        {
+          "successor": 9,
+          "flow": 1,
+          "ready": 744969540,
+          "scrub_accept": 885521463,
+          "ready_to_scrub": 140551923
+        },
+        {
+          "successor": 13,
+          "flow": 1,
+          "ready": 1061699765,
+          "scrub_accept": 1061709951,
+          "ready_to_scrub": 10186
+        }
+      ],
+      "peak_slots": 4,
+      "model_outputs": 14,
+      "issued_int8_macs": 408992088064,
+      "mxu_operand_bytes": 115302727680,
+      "slowdown_relative_to_same_policy_in_isolation": {
+        "W1": 2.01119447778239,
+        "W2": 1.5839044986363005
+      },
+      "jain_normalized_service": 0.9860706217182801
+    },
+    "r1-short-flow-eager": {
+      "dispatches": 231,
+      "firmware_cycles": 1197363696,
+      "instructions": 1086271,
+      "first_accept_to_final_cq": 1197207710,
+      "first_tool_to_last_sink": 1197229295,
+      "workflow_cycles": {
+        "W1": 441306311,
+        "W2": 1197226520
+      },
+      "issued_sha256": "9c856cb1a29e01cc0988d5fad5e2aa778422241e67e5dd0caef4bef24b352687",
+      "ready_to_scrub": [
+        {
+          "successor": 4,
+          "flow": 0,
+          "ready": 300635688,
+          "scrub_accept": 300646605,
+          "ready_to_scrub": 10917
+        },
+        {
+          "successor": 9,
+          "flow": 1,
+          "ready": 885998060,
+          "scrub_accept": 886005981,
+          "ready_to_scrub": 7921
+        },
+        {
+          "successor": 13,
+          "flow": 1,
+          "ready": 1062269612,
+          "scrub_accept": 1062279002,
+          "ready_to_scrub": 9390
+        }
+      ],
+      "peak_slots": 4,
+      "model_outputs": 14,
+      "issued_int8_macs": 408992088064,
+      "mxu_operand_bytes": 115302727680,
+      "slowdown_relative_to_same_policy_in_isolation": {
+        "W1": 1.002346121878603,
+        "W2": 1.5844678727390478
+      },
+      "jain_normalized_service": 0.9518004317886056
+    },
+    "r4-wide-rr": {
+      "dispatches": 225,
+      "firmware_cycles": 1164284704,
+      "instructions": 896852,
+      "first_accept_to_final_cq": 1164136078,
+      "first_tool_to_last_sink": 1164153706,
+      "workflow_cycles": {
+        "W1": 852995326,
+        "W2": 1164150931
+      },
+      "issued_sha256": "15b22ebb71b5931e7146127e2b28ec83855d2a55bddb25229bb290285366c44b",
+      "ready_to_scrub": [
+        {
+          "successor": 4,
+          "flow": 0,
+          "ready": 712694413,
+          "scrub_accept": 712701104,
+          "ready_to_scrub": 6691
+        },
+        {
+          "successor": 9,
+          "flow": 1,
+          "ready": 712694413,
+          "scrub_accept": 853190368,
+          "ready_to_scrub": 140495955
+        },
+        {
+          "successor": 13,
+          "flow": 1,
+          "ready": 1029297697,
+          "scrub_accept": 1029307453,
+          "ready_to_scrub": 9756
+        }
+      ],
+      "peak_slots": 4,
+      "model_outputs": 14,
+      "issued_int8_macs": 408992088064,
+      "mxu_operand_bytes": 111726821376,
+      "slowdown_relative_to_same_policy_in_isolation": {
+        "W1": 1.9875211461292457,
+        "W2": 1.5641319896806039
+      },
+      "jain_normalized_service": 0.9859883221504218
+    },
+    "r4-eager-reclaim": {
+      "dispatches": 225,
+      "firmware_cycles": 1164882834,
+      "instructions": 1011301,
+      "first_accept_to_final_cq": 1164729585,
+      "first_tool_to_last_sink": 1164748433,
+      "workflow_cycles": {
+        "W1": 1023974486,
+        "W2": 1164745658
+      },
+      "issued_sha256": "f2eb0fa2a466539ab2081975db29ce4c7f41dcca50958a60d833481e3d4ee8c6",
+      "ready_to_scrub": [
+        {
+          "successor": 4,
+          "flow": 0,
+          "ready": 712890310,
+          "scrub_accept": 712897343,
+          "ready_to_scrub": 7033
+        },
+        {
+          "successor": 9,
+          "flow": 1,
+          "ready": 712890310,
+          "scrub_accept": 718836080,
+          "ready_to_scrub": 5945770
+        },
+        {
+          "successor": 13,
+          "flow": 1,
+          "ready": 1029820524,
+          "scrub_accept": 1029828655,
+          "ready_to_scrub": 8131
+        }
+      ],
+      "peak_slots": 4,
+      "model_outputs": 14,
+      "issued_int8_macs": 408992088064,
+      "mxu_operand_bytes": 111726821376,
+      "slowdown_relative_to_same_policy_in_isolation": {
+        "W1": 2.385285508679829,
+        "W2": 1.5645171968973006
+      },
+      "jain_normalized_service": 0.958606630122587
+    },
+    "r4-short-flow": {
+      "dispatches": 227,
+      "firmware_cycles": 1175487380,
+      "instructions": 1008348,
+      "first_accept_to_final_cq": 1175335113,
+      "first_tool_to_last_sink": 1175355952,
+      "workflow_cycles": {
+        "W1": 864083374,
+        "W2": 1175353177
+      },
+      "issued_sha256": "203b0fe6e1e2f38a5b0e9e46c1807cad48d3f4bf05aa41092dfb624131d90253",
+      "ready_to_scrub": [
+        {
+          "successor": 4,
+          "flow": 0,
+          "ready": 290049333,
+          "scrub_accept": 723733392,
+          "ready_to_scrub": 433684059
+        },
+        {
+          "successor": 9,
+          "flow": 1,
+          "ready": 723726705,
+          "scrub_accept": 864278846,
+          "ready_to_scrub": 140552141
+        },
+        {
+          "successor": 13,
+          "flow": 1,
+          "ready": 1040457148,
+          "scrub_accept": 1040467334,
+          "ready_to_scrub": 10186
+        }
+      ],
+      "peak_slots": 4,
+      "model_outputs": 14,
+      "issued_int8_macs": 408992088064,
+      "mxu_operand_bytes": 112918790144,
+      "slowdown_relative_to_same_policy_in_isolation": {
+        "W1": 2.0118985986482936,
+        "W2": 1.5781417900125336
+      },
+      "jain_normalized_service": 0.985612016516963
+    },
+    "r4-short-flow-eager": {
+      "dispatches": 227,
+      "firmware_cycles": 1176156601,
+      "instructions": 1126022,
+      "first_accept_to_final_cq": 1176000615,
+      "first_tool_to_last_sink": 1176022200,
+      "workflow_cycles": {
+        "W1": 430807033,
+        "W2": 1176019425
+      },
+      "issued_sha256": "d19bc1b0dce9d27c431e2a12965446cef13d11efbcc497954bd096213237c4a9",
+      "ready_to_scrub": [
+        {
+          "successor": 4,
+          "flow": 0,
+          "ready": 290094904,
+          "scrub_accept": 290106039,
+          "ready_to_scrub": 11135
+        },
+        {
+          "successor": 9,
+          "flow": 1,
+          "ready": 864790747,
+          "scrub_accept": 864798886,
+          "ready_to_scrub": 8139
+        },
+        {
+          "successor": 13,
+          "flow": 1,
+          "ready": 1041062517,
+          "scrub_accept": 1041071907,
+          "ready_to_scrub": 9390
+        }
+      ],
+      "peak_slots": 4,
+      "model_outputs": 14,
+      "issued_int8_macs": 408992088064,
+      "mxu_operand_bytes": 112918790144,
+      "slowdown_relative_to_same_policy_in_isolation": {
+        "W1": 1.0029056085004482,
+        "W2": 1.5787660157578731
+      },
+      "jain_normalized_service": 0.9526036727956176
+    }
+  },
+  "selected_native": [
+    {
+      "rows": 4,
+      "schedule": 0
+    },
+    {
+      "rows": 4,
+      "schedule": 3
+    }
+  ]
+}

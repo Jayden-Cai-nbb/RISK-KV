@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 from common import ROOT,manifest,read,save,sha
 from dag_isa import TOP,sources
-from dag_native import REFERENCE,reference
+from dag_native import REFERENCE,reference,natural_float
 from resource_model import value
 from w1_rtl import check
 from w1_tile_report import matrix_issues
@@ -59,11 +59,17 @@ def service_costs():
                 warm_archive_sha256=sha(workers),reference_archive_sha256=sha(REFERENCE/"raw.zip"),resource_calibration_sha256=sha(calfile)))
 
 
-def replay(exe,dep,costs,gold,width,folder,*,skip=True,constant=None):
+def replay(exe,dep,costs,gold,width,folder,*,skip=True,constant=None,schedule=0):
     options=[str(exe),"+dir="+str(dep),"+firmware="+str(dep/"firmware.hex"),"+row_limit="+str(width),"+forecast"]
+    graph=read(dep/"oracle.json");nodes=graph["nodes"];tool_ids={n["event"] for n in nodes if n["kind"]==0}
+    options.append("+tool_mask="+str(sum(1<<i for i in tool_ids)))
     if skip:options.append("+skip_idle")
+    if schedule:options.append("+schedule="+str(schedule))
     outputs=defaultdict(list)
-    for o in gold["observations"]:outputs[o["slot"],o["generation"]].append(o["token"])
+    owners={}
+    for o in gold["observations"]:
+        key=(o["slot"],o["generation"]);outputs[key].append(o["token"]);owners[key]=o["task"]
+    positions=[0]*4;generations=[0]*4;live=[False]*4
     picks=defaultdict(int);messages=defaultdict(list);issued=[];tools={};published={};clock={};sinks=set()
     proc=subprocess.Popen(options,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     try:
@@ -79,10 +85,23 @@ def replay(exe,dep,costs,gold,width,folder,*,skip=True,constant=None):
                     if op==9:
                         row=costs["programs"][addr]
                         check(insns==row["insns"] and (binding&7 or len(slots))==row["rows"],"Unknown kernel")
-                        if not binding:
-                            for j,s in enumerate(slots):
-                                key=(s,gen[s]);tok=outputs[key][picks[key]];picks[key]+=1
-                                replies[j]=int.from_bytes(struct.pack("<f",tok),"little")
+                        count=binding&7;step=natural_float(w[5])
+                        check(any(k[0]==(count<<8)|mask and k[1:3]==[addr,insns] and step<k[3] and
+                                  all(k[4+s]+step==positions[s] for s in slots) for k in graph["catalog"]),"Wrong runtime position binding")
+                        for j,s in enumerate(slots):
+                            if not live[s]:
+                                check(gen[s]==generations[s]+1,"Slot reused before scrub");live[s]=True;generations[s]=gen[s]
+                            key=(s,gen[s]);check(gen[s]==generations[s] and key in owners,"Wrong owner")
+                            task=owners[key];prompt=gold["model_inputs"][str(task)];pos=positions[s]
+                            ids=[natural_float(x) for x in (w[7:7+count] if count else [w[7+j]])]
+                            check(ids==(prompt+outputs[key][:-1])[pos:pos+len(ids)] and
+                                  (pos+count<len(prompt) if count else pos==len(prompt)-1+picks[key]),"Real CPU supplied different input or feedback")
+                            positions[s]+=len(ids)
+                            if not binding:
+                                tok=outputs[key][picks[key]];picks[key]+=1;replies[j]=int.from_bytes(struct.pack("<f",tok),"little")
+                    else:
+                        check(op==24 and len(slots)==1 and live[slots[0]] and gen[slots[0]]==generations[slots[0]],"Wrong scrub owner")
+                        live[slots[0]]=False;positions[slots[0]]=0
                     cycles=constant or cost
                     proc.stdin.write(" ".join(f"{v:x}" for v in [*replies,cycles])+"\n");proc.stdin.flush()
                     issued.append(dict(tag=tag,op=op,mask=mask,code=addr,binding=binding,predicted_service=cycles))
@@ -99,16 +118,21 @@ def replay(exe,dep,costs,gold,width,folder,*,skip=True,constant=None):
                     else:
                         d=issued[x[0]-1];d[kind[5:].lower()]=x[1]
                         if kind=="PRED_ACCEPT":d["instructions"]=x[2]
-        check(proc.wait()==0 and sinks==set(published)=={10,11,15} and len(tools)==4 and
+        check(proc.wait()==0 and sinks==set(published)==set(map(int,gold["sinks"])) and set(tools)==tool_ids and
               all(picks[k]==len(v) for k,v in outputs.items()) and "finish" in clock and
               all(d["cq"]-d["accept"]==d["predicted_service"] and d["consume"]>=d["cq"] for d in issued),
               "Incomplete prospective firmware run")
     finally:
         if proc.poll() is None:proc.kill();proc.wait()
     save(folder/"issued.json",issued)
+    flows={}
+    for flow in sorted({n["flow"] for n in nodes}):
+        first=min(tools[n["event"]] for n in nodes if n["flow"]==flow and n["kind"]==0)
+        last=max(t for i,t in published.items() if nodes[i]["flow"]==flow)
+        flows["W"+str(flow+1)]=last-first
     return dict(dispatches=len(issued),firmware_cycles=clock["finish"][0]-clock["start"][0],instructions=clock["finish"][1]-clock["start"][1],
                 first_accept_to_final_cq=issued[-1]["cq"]-issued[0]["accept"],first_tool_to_last_sink=max(published.values())-min(tools.values()),
-                workflow_cycles=dict(W1=published[10]-min(tools[i] for i in (0,1)),W2=published[15]-min(tools[i] for i in (2,3))),
+                workflow_cycles=flows,
                 issued_sha256=sha(folder/"issued.json"))
 
 

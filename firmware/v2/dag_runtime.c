@@ -30,6 +30,12 @@ static task tasks[MAX_TASKS];
 static context contexts[SLOTS];
 static pending issued;
 static uint32_t finished,dropped,tools,cancelled,retries,last_tag,row_limit,turn,has_feed;
+#ifdef RKV_DAG_POLICIES
+static uint32_t schedule;
+#else
+enum { schedule=0 };
+#endif
+enum { EAGER_RECLAIM=1, SHORT_FLOW=2 };
 
 static void fail(uint32_t n) {
     host[FINISH]=0xbad30000u|n;
@@ -171,27 +177,77 @@ static void submit(uint32_t mask,const kernel *k,uint32_t step) {
         port[BINDING]=issued.feed ? 8+issued.feed : 0;port[SUBMIT]=issued.tag; }
     else port[SCRUB]=issued.tag;
 }
+/* Identify the actual successor waiting for this physical slot. */
+static uint32_t reclaim_for(uint32_t s) {
+    const context *ctx=&contexts[s];
+    if(ctx->owner==NONE)return NONE;
+    if(ctx->dirty)return ctx->owner;
+    if(!(finished&bit(ctx->owner)))return NONE;
+    for(uint32_t i=0;i<image->ntasks;i++)
+        if(tasks[i].state==WAIT && defs[i].kind==INFER && defs[i].slot==s && !(defs[i].parents&~finished))return i;
+    return NONE;
+}
+
+/* Upper bound from task descriptors and published messages. The four-row feed
+ * and one-row output were about 5.12M and 5.65M prior native service cycles. */
+static uint32_t remaining(uint32_t flow) {
+    uint32_t cost=0;
+    for(uint32_t i=0;i<image->ntasks;i++){
+        const task_desc *d=&defs[i];const task *t=&tasks[i];
+        if(d->kind!=INFER || d->flow!=flow || (finished&bit(i)))continue;
+        uint32_t input=t->input_len,pos=t->pos;
+        if(t->state==WAIT){
+            input=0;pos=contexts[d->slot].generation==0 ? d->warm : 0;
+            const segment *piece=parts(i);
+            for(uint32_t j=0;j<d->nsegments;j++){
+                const segment *v=&piece[j];
+                if(v->kind==LITERAL || (finished&bit(v->source)))input+=length(v);
+                else input+=defs[v->source].kind==TOOL ? MAX_MSG : defs[v->source].limit;
+            }
+        }
+        uint32_t feed=input>pos+1 ? input-pos-1 : 0;
+        cost+=10*(has_feed ? (feed+3)/4 : feed)+11*(d->limit-t->emitted);
+    }
+    return cost;
+}
+
 static uint32_t choose(void) {
     uint32_t ready=0;
     for(uint32_t s=0;s<SLOTS;s++) if(contexts[s].owner!=NONE && tasks[contexts[s].owner].state==READY)ready|=bit(s);
+    uint32_t reclaim[SLOTS],fav=NONE;
+    if(schedule) {
+        uint32_t best_cost=NONE;
+        for(uint32_t j=0;j<SLOTS;j++){
+            uint32_t s=(turn+j)&3;reclaim[s]=(schedule&EAGER_RECLAIM) ? reclaim_for(s) : NONE;
+            uint32_t id=ready&bit(s) ? contexts[s].owner : reclaim[s];
+            if(id==NONE || !(schedule&SHORT_FLOW))continue;
+            uint32_t cost=remaining(defs[id].flow);
+            if(cost<best_cost){fav=id;best_cost=cost;}
+        }
+        if(schedule&EAGER_RECLAIM)for(uint32_t s=0;s<SLOTS;s++)
+            if(reclaim[s]!=NONE && (fav==NONE || defs[reclaim[s]].flow==defs[fav].flow)){
+                submit(bit(s),0,0);return 1;
+            }
+    }
     const kernel *best=0;uint32_t best_rank=0,best_step=0;
     for(uint32_t i=0;i<image->nkernels;i++) {
         const kernel *k=&kernels[i];
         uint32_t mask=owners(k),feed=feed_rows(k);
         if(mask&~ready)continue;
-        uint32_t size=popcount(mask),step=NONE,first=SLOTS;
+        uint32_t size=popcount(mask),step=NONE,first=SLOTS,preferred=0;
         if(size>row_limit)continue;
         for(uint32_t j=0;j<SLOTS;j++) {
             uint32_t s=(turn+j)&3;
             if(!(mask&bit(s)))continue;
             task *t=&tasks[contexts[s].owner];uint32_t pos=t->pos;
+            if(fav!=NONE && defs[contexts[s].owner].flow==defs[fav].flow)preferred=1;
             if(feed && pos+feed>=t->input_len){step=NONE;break;}
             if(!feed && has_feed && pos+1<t->input_len){step=NONE;break;}
             if(pos<k->base[s] || pos-k->base[s]>=k->span || (step!=NONE && step!=pos-k->base[s])){step=NONE;break;}
             if(first==SLOTS)first=j;
             step=pos-k->base[s];
         }
-        uint32_t rank=(feed ? feed : size)*16+(feed ? 8u : 0u)+(SLOTS-first);
+        uint32_t rank=preferred*128+(feed ? feed : size)*16+(feed ? 8u : 0u)+(SLOTS-first);
         if(step!=NONE && rank>best_rank){best=k;best_rank=rank;best_step=step;}
     }
     if(best){
@@ -201,12 +257,16 @@ static uint32_t choose(void) {
     }
     if(ready)fail(16);
     for(uint32_t s=0;s<SLOTS;s++) {
+#ifdef RKV_DAG_POLICIES
+        if(reclaim_for(s)!=NONE){submit(bit(s),0,0);return 1;}
+#else
         context *ctx=&contexts[s];
         if(ctx->owner==NONE)continue;
         uint32_t wanted=ctx->dirty;
         if(finished&bit(ctx->owner))for(uint32_t i=0;i<image->ntasks;i++)
             if(tasks[i].state==WAIT && defs[i].kind==INFER && defs[i].slot==s && !(defs[i].parents&~finished))wanted=1;
         if(wanted){submit(bit(s),0,0);return 1;}
+#endif
     }
     return 0;
 }
@@ -245,7 +305,12 @@ static void consume(void) {
 int main(void) {
     validate();
     for(uint32_t s=0;s<SLOTS;s++)contexts[s].owner=NONE;
+#ifdef RKV_DAG_POLICIES
+    uint32_t policy=host[ROW_LIMIT];row_limit=policy&7;schedule=policy>>8;
+    if((policy&~0x307u) || !row_limit || row_limit>SLOTS)fail(20);
+#else
     row_limit=host[ROW_LIMIT];if(!row_limit || row_limit>SLOTS)fail(20);
+#endif
     host[START]=image->ntasks;
     while(1) {
         uint32_t events=host[TOOL_EVENTS],signal=host[CANCEL_EVENTS],changed=0;

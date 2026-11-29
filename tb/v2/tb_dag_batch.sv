@@ -22,7 +22,7 @@ module tb_dag_batch;
         .run_rst(dut.engine.npu_reset),.n_cvalid,.n_cready,.n_cwe,.n_caddr,.n_wvalid,.n_wready,.n_wdata,
         .n_wmask,.n_rvalid,.n_rdata,.n_wdone(actual_done),.dump(1'b0));
     import "DPI-C" function int n0_host_verdict();
-    int tool_at[4],tool_len[4],tool_tokens[4][128],spans[4][28][2],limit,event_id,event_index,scenario;
+    int tool_at[4],tool_len[4],tool_tokens[4][128],spans[4][28][2],limit,event_id,event_index,scenario,schedule=0;
     logic [3:0] available,announced;
     logic started,cancel_sent,cancel_pending;
     int sink_id,sink_count,dispatches,checks,completions;
@@ -35,7 +35,7 @@ module tb_dag_batch;
     always_comb begin
         rdata=port_read;
         if(is_host) case(addr[5:2])
-            1:rdata={28'd0,available};3:rdata=limit;8:rdata=cancel_pending ? (scenario==3 ? 1<<16 : 1<<1) : 0;
+            1:rdata={28'd0,available};3:rdata=limit|(schedule<<8);8:rdata=cancel_pending ? (scenario==3 ? 1<<16 : 1<<1) : 0;
             12:rdata=tool_len[event_id];13:rdata=tool_tokens[event_id][event_index];default:rdata=0;
         endcase
     end
@@ -176,6 +176,7 @@ module tb_dag_batch;
     end
     initial begin
         int fd;
+        void'($value$plusargs("schedule=%d",schedule));
         if(!$value$plusargs("dir=%s",dir) || !$value$plusargs("row_limit=%d",limit) ||
            !$value$plusargs("dag_case=%d",scenario))$fatal(1,"DAG inputs");
         fd=$fopen({dir,"/events.txt"},"r");

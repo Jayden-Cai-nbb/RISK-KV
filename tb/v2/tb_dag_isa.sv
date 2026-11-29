@@ -10,7 +10,7 @@ module tb_dag_isa;
     import "DPI-C" function int unsigned dag_isa_word();
     logic [31:0] stage[26],last_tag=0,results[4];logic busy=0,cq=0,started=0;
     longint unsigned cycle=0,start_at,complete_at;
-    int calls=0,acks=0,tools[4][128],n[4],delay_at[4],selected,index,limit;
+    int calls=0,acks=0,tools[4][128],n[4],delay_at[4],selected,index,limit,schedule=0,tool_mask=15;
     bit forecast_mode,skip_idle;
     logic [3:0] available=0,shown=0;
     int sink,words;
@@ -31,7 +31,7 @@ module tb_dag_isa;
                 default:error=1;
             endcase
         end else if(app)case(id)
-            1:read_data={28'd0,available};3:read_data=limit;8:read_data=0;
+            1:read_data={28'd0,available};3:read_data=limit|(schedule<<8);8:read_data=0;
             10:ready=valid && (|available || cq);
             12:read_data=n[selected];13:read_data=tools[selected][index];default:;
         endcase
@@ -41,13 +41,13 @@ module tb_dag_isa;
         next_event='1;
         if(skip_idle && valid && app && id==10 && !ready)begin
             if(busy)next_event=complete_at;
-            for(int t=0;t<4;t++)if(started && !shown[t] && start_at+delay_at[t]<next_event)
+            for(int t=0;t<4;t++)if(tool_mask[t] && started && !shown[t] && start_at+delay_at[t]<next_event)
                 next_event=start_at+delay_at[t];
         end
         if(next_event!='1 && next_event>cycle+1)cycle=next_event;else cycle++;
         if(resetn)begin
             if(trap || bus_fault || cycle>(forecast_mode ? 64'd10000000000 : 64'd100000000))$fatal(1,"functional CPU fault %h tag=%0d",fault_addr,last_tag);
-            for(int t=0;t<4;t++)if(started && !shown[t] && cycle-start_at>=delay_at[t])begin
+            for(int t=0;t<4;t++)if(tool_mask[t] && started && !shown[t] && cycle-start_at>=delay_at[t])begin
                 available[t]<=1;shown[t]<=1;$display("ISA_TOOL %0d %0d",t,n[t]);
                 if(forecast_mode)$display("PRED_TOOL %0d %0d",t,cycle);
             end
@@ -92,6 +92,8 @@ module tb_dag_isa;
     initial begin
         string dir;int fd,junk;
         forecast_mode=$test$plusargs("forecast");skip_idle=$test$plusargs("skip_idle");
+        void'($value$plusargs("schedule=%d",schedule));
+        void'($value$plusargs("tool_mask=%d",tool_mask));
         if(skip_idle && !forecast_mode)$fatal(1,"idle skipping belongs to the timing transactor");
         if(!$value$plusargs("dir=%s",dir) || !$value$plusargs("row_limit=%d",limit))$fatal(1,"graph input");
         fd=$fopen({dir,"/events.txt"},"r");
