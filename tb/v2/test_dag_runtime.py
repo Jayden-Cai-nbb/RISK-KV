@@ -1,15 +1,27 @@
 import sys
+import json
 import unittest
 from pathlib import Path
+from zipfile import ZipFile
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
 from dag_report import verify
 from cold_dag_report import verify as verify_cold
 from dag_native_report import verify_forecast
+from dag_native import GraphTrace,reference
 
 
 class DagRuntimeTests(unittest.TestCase):
+    def test_first_native_worker_requires_its_actual_tool_message(self):
+        with ZipFile(ROOT/"evidence/v2/cold-dag/raw.zip") as z:
+            oracle=json.loads(z.read("deploy/oracle.json"))
+        trace=GraphTrace(oracle,reference(oracle),4)
+        trace.event("DAG_START 0 0",None)
+        with self.assertRaisesRegex(ValueError,"parents"):trace.rendered(3)
+        trace.event("DAG_TOOL 1 "+str(oracle["events"][1]["cycles"]),None)
+        self.assertEqual(trace.rendered(3),trace.gold["model_inputs"]["3"])
+
     def test_cold_dag_forecast_replays_the_same_cpu_and_all_four_policy_widths(self):
         result=verify_forecast(ROOT/"evidence/v2/cold-native")
         self.assertEqual(set(result),{"1","2","3","4"})

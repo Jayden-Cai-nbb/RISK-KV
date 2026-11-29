@@ -55,6 +55,19 @@ class GraphTrace:
         self.start=None
         self.finish=None
         self.numerics=[]
+        self.done=set()
+        self.live_messages={}
+        self.current_outputs={}
+
+    def rendered(self,tid):
+        node=self.oracle["nodes"][tid]
+        check(all(i in self.done for i in range(len(self.oracle["nodes"])) if node["parents"]&(1<<i)),
+              "Native task dispatched before its actual parents completed")
+        guard=node["event"]
+        if guard:
+            equal=self.live_messages[guard&15]==self.live_messages[(guard>>4)&15]
+            check(equal==bool(guard&(1<<30)),"Output-dependent branch selected incorrectly")
+        return [token for part in node["parts"] for token in (self.live_messages[part] if isinstance(part,int) else part)]
 
     def bind(self,fields):
         tag,op,mask=map(int,fields[:3])
@@ -64,7 +77,7 @@ class GraphTrace:
         check(self.pending is None and self.start is not None and self.finish is None and tag==len(self.commands)+1
               and mask in range(1,16) and len(gs)==4,"Overlapping or nonsequential DAG dispatch")
         rec=dict(tag=tag,op=op,mask=mask,code=code,insns=insns,step=step,binding=binding,slots=slots,owners=[])
-        self.pending=rec
+        self.pending=rec;self.current_outputs={}
         if op==24:
             check(len(slots)==1,"Multi-owner scrub")
         else:
@@ -87,6 +100,9 @@ class GraphTrace:
                 check(index==len(expected),"Scrub before model completion")
                 continue
             prompt=self.gold["model_inputs"][str(tid)]
+            if pos==0:
+                check(tid not in self.done and self.rendered(tid)==prompt,"Actual messages did not compose the independent prompt")
+                self.live_messages[tid]=[]
             seq=prompt+[r["token"] for r in expected[:-1]]
             vals=[natural_float(w) for w in (inputs[:count] if count else inputs[i:i+1])]
             check(vals and vals==seq[pos:pos+len(vals)] and
@@ -110,6 +126,7 @@ class GraphTrace:
                     check(token==expected["token"] and actual["logits"]==expected["logits"] and actual["valid_kv"]==expected["valid_kv"] and
                           row["position"]+1==expected["position"],"Wrong native logits, valid KV, token or position")
                     actual["token"]=token
+                    self.current_outputs[s]=token
                 self.numerics.append(dict(tag=tag,slot=s,generation=g,task=row["task"],**actual))
             p["checked"]=True
             return
@@ -120,6 +137,9 @@ class GraphTrace:
             eid,tick=v
             check(eid not in self.tools and tick-self.start[0]==self.oracle["events"][eid]["cycles"],"Changed tool release")
             self.tools[eid]=tick
+            ids=[i for i,n in enumerate(self.oracle["nodes"]) if n["kind"]==0 and n["event"]==eid]
+            check(len(ids)==1,"Unknown real tool task")
+            self.live_messages[ids[0]]=self.oracle["events"][eid]["tokens"];self.done.add(ids[0])
         elif kind=="DAG_ACCEPT":
             p=self.pending
             check(p and v[:3]==[p["tag"],p["mask"],p["op"]],"Physical acceptance does not match descriptor")
@@ -144,7 +164,12 @@ class GraphTrace:
                 if p["op"]==24:self.live[s]=False;self.positions[s]=0
                 else:
                     self.positions[s]+=len(row["input_ids"])
-                    self.picks[row["task"]]+=int(p["binding"]==0)
+                    tid=row["task"]
+                    if p["binding"]==0:
+                        token=self.current_outputs[s];self.picks[tid]+=1
+                        if token not in (151643,151645):self.live_messages[tid].append(token)
+                        if token in (151643,151645) or self.picks[tid]==self.oracle["nodes"][tid]["limit"]:
+                            self.done.add(tid)
             self.commands.append(p);self.pending=None
         elif kind=="DAG_MESSAGE":
             tid,i,tok=v;check(i==len(self.messages[tid]),"Unordered application sink");self.messages[tid].append(tok)
@@ -152,6 +177,8 @@ class GraphTrace:
             tid,n=v
             check(tid not in self.joins and n==len(self.messages[tid]) and self.messages[tid]==self.gold["sinks"][str(tid)],
                   "Wrong branch or downstream application output")
+            check(self.rendered(tid)==self.messages[tid],"Published sink differs from actual generated messages")
+            self.done.add(tid)
             self.joins[tid]=n
         elif kind=="DAG_PUBLISHED":
             tid,tick=v;check(tid in self.joins and tid not in self.published,"Missing matching sink")
@@ -161,6 +188,7 @@ class GraphTrace:
 
     def result(self):
         check(self.pending is None and self.finish and len(self.tools)==4 and set(self.published)=={10,11,15} and
+              self.done==set(range(len(self.oracle["nodes"])))-set(self.gold["skipped"]) and
               all(self.picks[rows[0]["task"]]==len(rows) for rows in self.expected.values()) and
               sum(c["op"]==24 for c in self.commands)==3,"Incomplete two-flow cold execution")
         n,fw,device,instr,reads,writes,last=self.finish
