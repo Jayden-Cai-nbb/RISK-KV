@@ -14,6 +14,7 @@ import time
 from common import ROOT, manifest, read, save, sha
 from kv_copy_rtl import firmware as compile_firmware
 from n0_rtl import compile_sim, rtl_sources, swap_words
+from mxu_columns import select as select_columns,identities
 
 TOP="tb_w1_runtime"
 VERBS=("open","compute","restore","scrub")
@@ -45,7 +46,8 @@ def build(args,out,report):
         flags.append("-GMAX_ROWS="+str(args.max_prefill_rows))
     if args.native_queue_depth==32:
         flags.append("+define+RKV_W1_NATIVE_Q32")
-    compile_sim(args,out,report,TOP,sources(),flags)
+    report["mxu_columns"]=args.mxu_columns
+    compile_sim(args,out,report,TOP,select_columns(sources(),out,args.mxu_columns,create=True),flags)
 
 
 def firmware(args,out,report):
@@ -142,7 +144,7 @@ def prepare_run(args,out,report):
     build_dir,fixture,fw_dir=[p.resolve() for p in (args.build,args.fixture,args.firmware)]
     built,prepared,fw=[read(p/"summary.json") for p in (build_dir,fixture,fw_dir)]
     check(all(r["status"]=="passed" for r in (built,prepared,fw)),"Unverified build, capture or firmware")
-    check(built["rtl_sources"]=={p.relative_to(ROOT).as_posix():sha(p) for p in sources()},"RTL build is stale")
+    check(built["rtl_sources"]==identities(select_columns(sources(),build_dir,built.get("mxu_columns",4)),build_dir),"RTL build is stale")
     exe=build_dir/"obj"/("V"+TOP)
     check(sha(exe)==built["executable_sha256"],"Changed RTL executable")
     inputs={k.replace("\\","/"):v for k,v in prepared["inputs"].items()}
@@ -425,6 +427,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="action",required=True)
     b=sub.add_parser("build")
+    b.add_argument("--mxu-columns",type=int,choices=(4,8),default=4)
     b.add_argument("--max-prefill-rows",type=int,choices=(4,8),default=4)
     b.add_argument("--native-queue-depth",type=int,choices=(16,32),default=16,
                    help="Physical entries per channel for the existing A/B native request queues")
