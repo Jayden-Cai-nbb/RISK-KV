@@ -8,6 +8,7 @@ from zipfile import ZipFile
 from common import read,save,sha
 from dag_forecast import service_costs
 from dag_native import REFERENCE,natural_float
+from dag_native_report import archive_trial,audit_native
 from dag_policy_study import POLICIES,SCENARIOS,make_case,waits
 from dag_rtl import deployment_hex
 from rtl_report import add,receipt
@@ -95,10 +96,40 @@ def verify(out):
     check(r["recorded"]==m["recorded"],"Wrong published policy projection");return m
 
 
+def hardware_results(z,out):
+    m=verify(out)["recorded"]
+    with ZipFile(out/"raw.zip") as p:rom=p.read("recorded/firmware.hex")
+    forecast={"0":m["r4-wide-rr"],"3":m["r4-short-flow-eager"]}
+    return audit_native(z,forecast,arms=(("0","base",4,0),("3","combined",4,3)),firmware=hashlib.sha256(rom).hexdigest())
+
+
+def collect_native(a,out):
+    with ZipFile(out/"native-raw.zip","x") as z:
+        receipt(z,"rtl",a.build)
+        for key,path in (("base",a.base),("combined",a.combined)):archive_trial(z,key,path,a.build)
+    with ZipFile(out/"native-raw.zip") as z:results=hardware_results(z,out)
+    save(out/"native.json",dict(status="passed",scope="continuous complete W1/W2 on identical native RTL, ROM, image and tool input",
+         raw_sha256=sha(out/"native-raw.zip"),predictions_sha256=sha(out/"summary.json"),runs=results))
+    return results
+
+
+def verify_native(out):
+    r=read(out/"native.json")
+    check(sha(out/"native-raw.zip")==r["raw_sha256"] and sha(out/"summary.json")==r["predictions_sha256"],"Changed policy timing evidence")
+    with ZipFile(out/"native-raw.zip") as z:result=hardware_results(z,out)
+    check(result==r["runs"],"Incorrect complete cold policy comparison");return result
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="action",required=True)
     c=s.add_parser("freeze")
     for n in ("study","input","build","output"):c.add_argument("--"+n,type=Path,required=True)
-    s.add_parser("verify").add_argument("--output",type=Path,required=True);a=p.parse_args()
-    m=freeze(a,a.output) if a.action=="freeze" else verify(a.output)
-    print({k:v["workflow_cycles"] for k,v in m["recorded"].items() if k.startswith("r4")})
+    s.add_parser("verify").add_argument("--output",type=Path,required=True)
+    c=s.add_parser("native")
+    for n in ("base","combined","build","output"):c.add_argument("--"+n,type=Path,required=True)
+    s.add_parser("verify-native").add_argument("--output",type=Path,required=True);a=p.parse_args()
+    if a.action in ("native","verify-native"):
+        r=collect_native(a,a.output) if a.action=="native" else verify_native(a.output);print({k:v["flows"] for k,v in r.items()})
+    else:
+        m=freeze(a,a.output) if a.action=="freeze" else verify(a.output)
+        print({k:v["workflow_cycles"] for k,v in m["recorded"].items() if k.startswith("r4")})

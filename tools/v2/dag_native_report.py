@@ -66,13 +66,13 @@ def verify_forecast(out):
     return result
 
 
-def audit_native(z,forecasts):
+def audit_native(z,forecasts,*,arms=(("1","rows1",1,0),("4","rows4",4,0)),firmware=None):
     with ZipFile(REFERENCE/"raw.zip") as ref:
         oracle=json.loads(ref.read("deploy/oracle.json"))
         dep=json.loads(ref.read("deploy/summary.json"))
     gold=reference(oracle);results={};identity=[];shapes=service_costs()["programs"]
-    for width in (1,4):
-        key=f"rows{width}/";run=json.loads(z.read(key+"summary.json"))
+    for label,member,width,policy in arms:
+        key=member+"/";run=json.loads(z.read(key+"summary.json"))
         numbers={(v["tag"],v["slot"]):v for v in json.loads(z.read(key+"numerical.json"))}
         def snapshot(tag,owner,expected):
             row=numbers.pop((tag,owner["slot"]))
@@ -82,10 +82,13 @@ def audit_native(z,forecasts):
         tr=GraphTrace(oracle,gold,width)
         for line in z.read(key+"events.log").decode().splitlines():tr.event(line,snapshot)
         observed=tr.result()
-        check(not numbers and observed==run["result"] and run["row_limit"]==width and
-              run["initial_image_sha256"]==dep["inputs"]["dram_0.bin"] and run["deployed_hex_sha256"]==dep["deployed_hex_sha256"],
+        check(not numbers and observed==run["result"] and run["row_limit"]==width and run.get("schedule",0)==policy and
+              run["initial_image_sha256"]==dep["inputs"]["dram_0.bin"] and run["deployed_hex_sha256"]==(firmware or dep["deployed_hex_sha256"]),
               "Different cold workload, results or physical image")
-        identity.append((run["build_sha256"],run["deploy_sha256"],[p for p in run["simulation_command"] if p.startswith(("+axi_","+nat_"))]))
+        options=json.loads(z.read(key+"options.json"))
+        check(options==dict(row_limit=width,schedule=policy,ddr=sorted(("+axi_seed=7440","+axi_stall=10","+axi_lat=8",
+              "+nat_wdl=12","+nat_cq=16","+nat_wq=16"))),"Different native memory timing or hardware dispatch selection")
+        identity.append((run["build_sha256"],run["deploy_sha256"],options["ddr"]))
         work=0;totals=defaultdict(int)
         for row in tr.commands:
             service=row["service"]
@@ -94,12 +97,25 @@ def audit_native(z,forecasts):
                 check(shape["mxu_advances"]==service["mxu_advances"],"Actual tile differs from issued matrix shapes")
                 work+=shape["macs"]
             for k in ("npu_cycles","mxu_advances","chunk_wait","scale_wait","row_wait","native_stall"):totals[k]+=service[k]
-        estimate=forecasts[str(width)]
+        estimate=forecasts[label]
         per_flow={n:100*(estimate["workflow_cycles"][n]-f["cycles"])/f["cycles"] for n,f in observed["flows"].items()}
-        results[str(width)]=dict(**observed,issued_int8_macs=work,counters=dict(totals),forecast_error_percent=per_flow,
+        results[label]=dict(**observed,issued_int8_macs=work,counters=dict(totals),forecast_error_percent=per_flow,
               makespan_error_percent=100*(estimate["first_tool_to_last_sink"]-observed["first_tool_to_last_sink"])/observed["first_tool_to_last_sink"])
-    check(identity[0]==identity[1] and results["1"]["issued_int8_macs"]==results["4"]["issued_int8_macs"],"Different hardware, memory timing or model work")
+    check(len(set(r["issued_int8_macs"] for r in results.values()))==1 and all(i==identity[0] for i in identity),"Different hardware, memory timing or model work")
     return results
+
+
+def archive_trial(z,key,folder,build):
+    r=receipt(z,key,folder)
+    check(r["build_sha256"]==sha(build/"summary.json") and all(sha(folder/n)==h for n,h in r["artifacts"].items()),"Changed live trial")
+    argv=r["simulation_command"]
+    select=dict(arg[1:].split("=",1) for arg in argv if arg.startswith(("+row_limit=","+schedule=")))
+    options=dict(row_limit=int(select["row_limit"]),schedule=int(select.get("schedule",0)),
+                 ddr=sorted(arg for arg in argv if arg.startswith(("+axi_","+nat_"))))
+    add(z,key+"/options.json",json.dumps(options,sort_keys=True).encode())
+    add(z,key+"/numerical.json",(folder/"numerical.json").read_bytes())
+    events=[l for l in (folder/"simulation.log").read_text().splitlines() if l.startswith("DAG_")]
+    add(z,key+"/events.log",("\n".join(events)+"\n").encode())
 
 
 def collect(a,out):
@@ -107,11 +123,7 @@ def collect(a,out):
     with ZipFile(out/"raw.zip","x") as z:
         receipt(z,"native",a.build)
         for w,folder in ((1,a.rows1),(4,a.rows4)):
-            key=f"rows{w}";r=receipt(z,key,folder)
-            check(r["build_sha256"]==sha(a.build/"summary.json") and all(sha(folder/n)==h for n,h in r["artifacts"].items()),"Changed live trial")
-            add(z,key+"/numerical.json",(folder/"numerical.json").read_bytes())
-            events=[l for l in (folder/"simulation.log").read_text().splitlines() if l.startswith("DAG_")]
-            add(z,key+"/events.log",("\n".join(events)+"\n").encode())
+            archive_trial(z,f"rows{w}",folder,a.build)
     with ZipFile(out/"raw.zip") as z:result=audit_native(z,forecast)
     save(out/"summary.json",dict(status="passed",scope="continuous cold four-context native RTL, actual RV32 and tool releases",
          forecast_sha256=sha(out/"forecast.json"),raw_sha256=sha(out/"raw.zip"),runs=result))
