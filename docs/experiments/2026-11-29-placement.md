@@ -11,7 +11,9 @@
 
 PRD 用 W4 表示多会话混合负载，W5 表示低共享压力负载。首批选型采集使用临时 ID `W4-vu440-*`，归档保留了原始 ID、时间和文件摘要，目录中的正式负载是 W6。首次 CUDA 运行加载到缺少 Qwen3 支持的 Transformers 4.48.3，原始失败清单已保留。成功实验使用离线的 Transformers 4.51.3。
 
-两个预算另可打包为通用 PicoRV32 的并发任务。四个工具事件分别携带两种 MXU 的实测值，每个消息含 126 个 token。任务描述符提供每个 Worker 的其余提示词，以及 Reducer 应插入实际消息的位置。部署器复用四槽交付包的 35 个程序、整幅 1,362,410,240 B DDR 镜像及低 32 KiB 的指令和数据初始化区。描述符从 CPU 地址 `0x8000` 开始，原 W1/W2 的 16 项任务用同一编译入口可逐字节再生产原 ROM。
+两个预算已在同一 PicoRV32 固件中作为两条并发冷图运行。四个工具事件分别携带两种 MXU 的实测值，每个消息含 126 个 token。任务描述符提供每个 Worker 的其余提示词，以及 Reducer 应插入实际消息的位置。部署器复用四槽交付包的 35 个程序、整幅 1,362,410,240 B DDR 镜像及低 32 KiB 的指令和数据初始化区。描述符从 CPU 地址 `0x8000` 开始，原 W1/W2 的 16 项任务用同一编译入口可逐字节再生产原 ROM。
+
+实际 RV32 指令与 openTPU ISA 功能联仿完成 324 次派发，含 310 次 prefill、12 次生成和 2 次整槽清理，六次模型调用共执行 582,962,642,944 次 INT8 MAC。独立的静态原生程序逐次核对完整 151,936 项 logits、有效 KV、28 层完整槽和下游输入。两条图都发布 `4`，准确保留了高预算案例的模型误判。本项归档衡量任务、数值和数据绑定。[固件、派发流、独立数值与工作量](../../evidence/v2/placement-admission/runtime.json)
 
 ```bash
 python3 -B tools/v2/workload.py --maservebench build/MAServeBench --model "$MODEL" --device isa \
@@ -22,4 +24,5 @@ python3 -B tools/v2/placement_dag.py --base build/cold-input --evidence evidence
 python3 -B tools/v2/dag_isa.py run --input build/w6-image --isa build/four-isa --build build/dag-cpu --output build/w6-run
 python3 -B tools/v2/dag_isa.py reference --input build/w6-image --isa build/four-isa --model "$MODEL" --output build/w6-gold
 python3 -B tools/v2/dag_isa.py compare --run build/w6-run --reference build/w6-gold --output build/w6-comparison
+python3 -S -B tools/v2/placement_runtime_report.py verify --output evidence/v2/placement-admission
 ```

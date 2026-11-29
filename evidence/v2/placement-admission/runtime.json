@@ -1,0 +1,32 @@
+{
+  "status": "passed",
+  "scope": "actual RV32 instructions plus native openTPU ISA on two cold W6 workflows",
+  "raw_sha256": "a52720503ce9808ebd32bd0628c25cb9343d4a9434b7df5b2979036afeb72091",
+  "result": {
+    "native_image_sha256": "097bda213bc65306cb48cdb24dcd03576e32447fddafa853853b4ef2e39269bf",
+    "executable_region_sha256": "8e7d255c5d9fbf3cb617816bf869aa63e2dcb372ffb098e458d3e4ed9f123a82",
+    "program_count": 35,
+    "task_count": 12,
+    "tool_payload_lengths": [
+      126,
+      126,
+      126,
+      126
+    ],
+    "calls": 324,
+    "feed_dispatches": 310,
+    "model_tasks": 6,
+    "emissions": 12,
+    "scrubs": 2,
+    "answers": {
+      "10": "4",
+      "11": "4"
+    },
+    "kernel_rows": {
+      "4": 304,
+      "2": 3,
+      "1": 15
+    },
+    "issued_int8_macs": 582962642944
+  }
+}

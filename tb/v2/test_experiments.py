@@ -14,6 +14,7 @@ from baseline import HOST, LAYOUT, memory_map
 from common import MODEL, read
 from replay import load_trace, prefix_capacity, schedule
 from placement_report import verify as verify_placement
+from placement_runtime_report import verify as verify_placement_runtime
 
 
 class ExperimentTests(unittest.TestCase):
@@ -23,6 +24,8 @@ class ExperimentTests(unittest.TestCase):
             self.assertEqual([r["workload"] for r in rows],["W6-vu440-80000","W6-vu440-140000"])
             self.assertEqual([r["reference_columns"] for r in rows],[4,8])
             self.assertEqual([r["admission"] for r in rows],["accepted","review_required"])
+        runtime=verify_placement_runtime(ROOT/"evidence/v2/placement-admission")
+        self.assertEqual((runtime["calls"],runtime["model_tasks"],runtime["emissions"],runtime["scrubs"]),(324,6,12,2))
 
     def test_firmware_words_and_padding_are_bound_to_binary(self):
         sys.path.insert(0, str(ROOT/"tools/m1"))
