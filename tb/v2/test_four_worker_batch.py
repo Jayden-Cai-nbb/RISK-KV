@@ -10,12 +10,20 @@ from tile_report import verify as verify_tiles,verify_width_proof
 from w1_tile_report import verify as verify_full_w1
 from w1_operators import profile as operator_profile
 from common import read
-from mxu_columns_report import verify_forecast as verify_columns,verify_area as verify_column_area
+from mxu_columns_report import verify_forecast as verify_columns,verify_area as verify_column_area,verify_full as verify_column_workflow
 from weight_residency import analyze as weight_dse
 from mxu_board import verify as verify_board_columns,physical_pair
 
 
 class FourWorkerBatchTests(unittest.TestCase):
+    def test_fixed_eight_row_workflow_reconciles_physical_column_timing_and_numerics(self):
+        evidence=ROOT/"evidence/v2/mxu-columns"
+        pair=verify_column_workflow(evidence)
+        measured=read(evidence/"summary.json")
+        parts=measured["efficiency"]["prefill_cycles_saved_by_category"]
+        self.assertEqual(sum(parts.values()),pair["prefill_saved_cycles"])
+        self.assertEqual(measured["candidate"]["issued_int8_macs"],115101671424)
+
     def test_two_placed_arrays_need_independent_qualified_images_and_matched_physical_work(self):
         evidence=verify_board_columns(ROOT/"evidence/v2/mxu-columns")
         self.assertEqual((evidence["vendor_interfaces"],evidence["vendor_ports"]),(9,484))
