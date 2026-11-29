@@ -17,9 +17,11 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--kit",type=Path,required=True);p.add_argument("--output",type=Path,required=True)
     p.add_argument("--branch",default="codex/v2-agent")
-    p.add_argument("--wide-delta",type=Path,help="Package the dual-plan supplement against the released stable payload")
+    variant=p.add_mutually_exclusive_group()
+    variant.add_argument("--wide-delta",type=Path,help="Package the dual-plan W1 supplement against the released stable payload")
+    variant.add_argument("--dag-delta",type=Path,help="Package the four-resident-context W1/W2 service against the stable payload")
     a=p.parse_args();kit=a.kit.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
-    check(read(kit/"manifest.json")["schema"]==SCHEMA,"Use the stable base kit and optionally --wide-delta")
+    check(read(kit/"manifest.json")["schema"]==SCHEMA,"Use the released W1 payload as the base")
     payload=verify(kit);ref="refs/heads/"+a.branch
     git=["git","-C",str(ROOT)]
     subprocess.run([*git,"check-ref-format",ref],check=True)
@@ -27,13 +29,14 @@ def main():
     check(subprocess.check_output([*git,"rev-parse","HEAD"],text=True).strip()==revision,"Use the branch being handed off")
     changed=subprocess.check_output([*git,"status","--porcelain","--untracked-files=normal"],text=True)
     check(not changed,"Commit delivery sources before making the station bundle")
-    base=read(ROOT/"evidence/v2/vu440-preflight/delivery.json") if a.wide_delta else None
-    bundle=out/("risk-agent-v2-vu440-wide.zip" if base else "risk-agent-v2-vu440.zip")
+    base=read(ROOT/"evidence/v2/vu440-preflight/delivery.json") if a.wide_delta or a.dag_delta else None
+    variant_name="dag4" if a.dag_delta else "wide"
+    bundle=out/(f"risk-agent-v2-vu440-{variant_name}.zip" if base else "risk-agent-v2-vu440.zip")
     files=read(kit/"manifest.json")["files"]
     with TemporaryDirectory(dir=out) as tmp:
         repo=Path(tmp)/("source.bundle" if base else "repository.bundle")
         exclusions=[]
-        if base:
+        if a.wide_delta:
             from board_wide_kit import verify_delta
             from board_wide_report import verify as verify_board_pair
             from w1_tile_report import verify as verify_full_w1
@@ -52,6 +55,14 @@ def main():
                       json.loads(proof.read("union/arena.json"))==plan["arena"] and
                       read(full/"summary.json")["shared_image_sha256"]==overlay["native_image_sha256"],
                       "The station supplement does not deploy the complete measured W1")
+        if a.dag_delta:
+            from dag_board_kit import verify_delta
+            from dag_board_evidence import verify as verify_dag_proof
+            delta=a.dag_delta.resolve();overlay=verify_delta(kit,delta);evidence=ROOT/"evidence/v2/dag-board"
+            proof=verify_dag_proof(evidence)
+            check(proof["delta_sha256"]==sha(delta/"manifest.json") and proof["native_image_sha256"]==overlay["native_image_sha256"],
+                  "The archive must deploy the proven four-slot cold image")
+        if base:
             subprocess.run([*git,"merge-base","--is-ancestor",base["source_commit"],revision],check=True)
             check(revision!=base["source_commit"] and a.branch==base["branch"],"Expected newer code on the release branch")
             exclusions=["^"+base["source_commit"]]
@@ -77,26 +88,32 @@ python3 -B tools/v2/board_station.py preflight --kit ../payload --vivado /opt/Xi
         members={"repository.bundle":repo,"START.md":start,
                  "payload/manifest.json":kit/"manifest.json",**{"payload/"+k:kit/k for k in files}}
         if base:
-            start.write_text(f"""# VU440 四行、八行同位流配对补充包
+            kit_tool="dag_board_kit" if a.dag_delta else "board_wide_kit"
+            study="dag" if a.dag_delta else "prefill"
+            title="四驻留上下文、两条冷图" if a.dag_delta else "四行、八行 prefill"
+            verify_commands=("python3 -S -B tools/v2/dag_board_evidence.py verify --output evidence/v2/dag-board" if a.dag_delta else
+                "python3 -S -B tools/v2/board_wide_report.py verify-bridge --evidence evidence/v2/vu440-wide\n"
+                "python3 -S -B tools/v2/w1_tile_report.py verify --evidence evidence/v2/w1-prefill-wide")
+            handbook="vu440-dag-handoff.md" if a.dag_delta else "vu440-handoff.md"
+            start.write_text(f"""# VU440 {title}同位流配对补充包
 
-将稳定包解压到 `base/`，将本补充包解压到同级 `wide/`。稳定包 ZIP 的 SHA-256 为 `{base['sha256']}`。从它们的父目录运行以下命令，得到独立的候选源码树及完整 DDR 负载。
+将稳定包解压到 `base/`，将本补充包解压到同级 `{variant_name}/`。稳定包 ZIP 的 SHA-256 为 `{base['sha256']}`。从它们的父目录执行以下命令。
 
 ```bash
 (cd base && sha256sum --check SHA256SUMS)
-(cd wide && sha256sum --check SHA256SUMS)
-git clone -b {shlex.quote(a.branch)} ./base/repository.bundle RISK-Agent-wide
-git -C RISK-Agent-wide bundle verify ../wide/source.bundle
-git -C RISK-Agent-wide fetch ../wide/source.bundle refs/heads/{a.branch}
-git -C RISK-Agent-wide merge --ff-only FETCH_HEAD
-cd RISK-Agent-wide
-python3 -S -B tools/v2/board_wide_report.py verify-bridge --evidence evidence/v2/vu440-wide
-python3 -S -B tools/v2/w1_tile_report.py verify --evidence evidence/v2/w1-prefill-wide
-python3 -S -B tools/v2/board_wide_kit.py apply --base ../base/payload --delta ../wide/overlay --output build/joint
+(cd {variant_name} && sha256sum --check SHA256SUMS)
+git clone -b {shlex.quote(a.branch)} ./base/repository.bundle RISK-Agent-{variant_name}
+git -C RISK-Agent-{variant_name} bundle verify ../{variant_name}/source.bundle
+git -C RISK-Agent-{variant_name} fetch ../{variant_name}/source.bundle refs/heads/{a.branch}
+git -C RISK-Agent-{variant_name} merge --ff-only FETCH_HEAD
+cd RISK-Agent-{variant_name}
+{verify_commands}
+python3 -S -B tools/v2/{kit_tool}.py apply --base ../base/payload --delta ../{variant_name}/overlay --output build/joint
 python3 -S -B tools/v2/board_station.py preflight --kit build/joint --vivado /opt/Xilinx/Vivado/2022.2/bin/vivado --output build/preflight
-python3 -S -B tools/v2/board_matrix.py plan --study prefill --kit build/joint --platform configs/v2/vu440-station.json --output build/prefill-plan
+python3 -S -B tools/v2/board_matrix.py plan --study {study} --kit build/joint --platform configs/v2/vu440-station.json --output build/paired-plan
 ```
 
-候选源码版本为 `{revision}`。一份候选位流、同一份双计划 ROM 和联合镜像支持两种宽度。按[实验站手册](../RISK-Agent-wide/docs/v2/vu440-handoff.md)构建一次候选位流、完成物理审核和 DDR 资格检查，然后使用 `board_matrix.py run --study prefill` 执行五次独立冷启动。
+候选源码版本为 `{revision}`。按[实验站手册](../RISK-Agent-{variant_name}/docs/v2/{handbook})构建一次候选位流、完成物理审核和 DDR 资格检查，然后使用 `board_matrix.py run --study {study}` 执行五次独立冷启动。两组性能测量共用同一位流、ROM 和模型镜像。
 """,encoding="utf8",newline="\n")
             members={repo.name:repo,"START.md":start,"overlay/manifest.json":delta/"manifest.json",
                      **{"overlay/"+k:delta/k for k in overlay["files"]}}
@@ -117,8 +134,9 @@ python3 -S -B tools/v2/board_matrix.py plan --study prefill --kit build/joint --
     result=dict(status="verified",archive=bundle.name,bytes=bundle.stat().st_size,sha256=sha(bundle),source_commit=revision,
                 branch=a.branch,kit_sha256=sha(kit/"manifest.json"),payload=payload)
     if base:result.update(base_source_commit=base["source_commit"],base_archive_sha256=base["sha256"],
-        overlay_sha256=sha(delta/"manifest.json"),expanded_native_sha256=overlay["native_image_sha256"],
-        full_w1_summary_sha256=sha(full/"summary.json"),board_pair_sha256=sha(evidence/"summary.json"))
+        overlay_sha256=sha(delta/"manifest.json"),expanded_native_sha256=overlay["native_image_sha256"])
+    if a.wide_delta:result.update(full_w1_summary_sha256=sha(full/"summary.json"),board_pair_sha256=sha(evidence/"summary.json"))
+    if a.dag_delta:result.update(personality="dag4",patch_bytes=overlay["patch_bytes"],dag_board_sha256=sha(evidence/"summary.json"))
     save(out/"receipt.json",result);print(result)
 
 

@@ -1,0 +1,5 @@
+{
+  "raw_sha256": "e71e6ac5879ad8451ebeedefcce7802f989089c216c86d75b0bc01a42ed27b6c",
+  "reset": "A combinational ACK was observed before the clock edge updated the consumed count. Sample the matched handshake on its rising edge.",
+  "ports": "Explicitly size mailbox length, task, time and slot arithmetic at the production boundary."
+}

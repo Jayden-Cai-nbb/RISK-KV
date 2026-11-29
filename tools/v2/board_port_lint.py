@@ -5,7 +5,7 @@ import re
 import subprocess
 
 from common import ROOT, manifest, save, sha
-from board_sources import PLATFORM, PORT, stage_platform
+from board_sources import PLATFORM, PORT, service_filelist, stage_platform
 from w1_rtl import check
 
 MODULES=("rkv_m1_host_router","rkv_m1_axi_fabric","rkv_m1_axi_clock_converter")
@@ -34,8 +34,9 @@ def main():
     for s in ("router","fabric","cdc","output"):p.add_argument("--"+s,type=Path,required=True)
     p.add_argument("--board-ip",type=Path,help="Example project's generated sources_1/ip with reviewed MIG clock exports")
     p.add_argument("--max-prefill-rows",choices=(4,8),type=int,default=4)
+    p.add_argument("--personality",choices=("w1","dag4"),default="w1")
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
-    files=[ROOT/n for f in ("platform/m1/platform.f","platform/v2/board.f") for n in (ROOT/f).read_text().splitlines() if n]
+    files=[ROOT/n for f in ("platform/m1/platform.f",service_filelist(a.personality)) for n in (ROOT/f).read_text().splitlines() if n]
     modules=dict(zip(MODULES,(a.router,a.fabric,a.cdc),strict=True))
     if a.board_ip:
         for name in BOARD_IP:
@@ -49,7 +50,7 @@ def main():
         scope="production V2 digital RTL through real generated IP port declarations",interfaces={})
     save(out/"summary.json",info)
     try:
-        bound=out/"rkv_m1_platform.v";stage_platform(bound,a.max_prefill_rows)
+        bound=out/"rkv_m1_platform.v";stage_platform(bound,a.max_prefill_rows,a.personality)
         info["max_prefill_rows"]=a.max_prefill_rows
         info["bound_platform_sha256"]=sha(bound)
         files[files.index(ROOT/PLATFORM)]=bound
@@ -63,7 +64,7 @@ def main():
         with (out/"elaboration.log").open("w") as log:subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,check=True)
         log=(out/"elaboration.log").read_text()
         bad=[l for l in log.splitlines() if re.search(r"%Warning-(?:WIDTH\w*|PINMISSING|IMPLICIT|MULTIDRIVEN):",l) and
-             any(n in l for n in ("/platform/m1/","/platform/v2/","/rtl/v2/rkv_v2_rv32",str(bound)+":"))]
+             any(n in l for n in ("/platform/m1/","/platform/v2/","/rtl/v2/rkv_v2_rv32","/rtl/v2/rkv_dag_",str(bound)+":"))]
         check(not bad,"Invalid production interface: "+"\n".join(bad));info["status"]="passed"
     except BaseException as exc:info.update(status="failed",error=str(exc));raise
     finally:save(out/"summary.json",info)
