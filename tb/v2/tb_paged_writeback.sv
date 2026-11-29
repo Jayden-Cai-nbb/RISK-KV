@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_paged_writeback #(parameter int P=16,REGISTER_MAP=0);
+module tb_paged_writeback #(parameter int P=16,REGISTER_MAP=0,LEASE_CHECK=0);
     bit clk;always #1 clk=~clk;
     logic cold_reset=1,cfg_valid=0,cfg_ready,cfg_error,cmd_valid=0,cmd_ready,cfg_private,cmd_write;
     logic mapped=1,cache_enable=1,trim_linear=1;
@@ -14,7 +14,7 @@ module tb_paged_writeback #(parameter int P=16,REGISTER_MAP=0);
     logic cancel_valid=0,cancel_take,rsp_valid,ack_valid=0,ack_take;
     logic mem_req_valid,mem_req_ready,mem_req_write,mem_rsp_valid=0,mem_rsp_ready,mem_rsp_error=0;
     logic [31:0] mem_req_addr;
-    rkv_paged_reader #(.P(P),.WRITE_CAPABLE(1),.REGISTER_MAP(REGISTER_MAP)) dut(.probe_slot('0),.probe_group('0),.probe_offset('0),
+    rkv_paged_reader #(.P(P),.WRITE_CAPABLE(1),.REGISTER_MAP(REGISTER_MAP),.LEASE_CHECK(LEASE_CHECK)) dut(.cfg_frame_refs(),.probe_slot('0),.probe_group('0),.probe_offset('0),
         .probe_zero(),.probe_one(),.probe_address(),.*);
     localparam int REC=135168;
     logic [31:0] ram[1<<25];

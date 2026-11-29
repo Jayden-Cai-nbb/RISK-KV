@@ -144,6 +144,7 @@ def main():
     b.add_argument("--register-map",action="store_true",help="Register the translated address before sector alignment")
     b.add_argument("--fast-reads",action="store_true",help="Forward same-channel unfragmented sectors and complete ordered all-padding reads locally")
     b.add_argument("--masked-sw",action="store_true",help="Submit QST gather byte enables directly to a byte-masked native target")
+    b.add_argument("--lease-check",action="store_true",help="Enforce physical page ownership at map installation")
     f=sub.add_parser("pack");f.add_argument("--isa",type=Path,required=True)
     r=sub.add_parser("run");r.add_argument("--build",type=Path,required=True);r.add_argument("--input",type=Path,required=True)
     r.add_argument("--arm",choices=("serial","batch"),required=True)
@@ -157,9 +158,10 @@ def main():
     save(out/"summary.json",rep)
     try:
         if a.action=="build":
-            rep.update(kv_pager=a.kv_pager,page_tokens=a.page_tokens,register_map=a.register_map,fast_reads=a.fast_reads,masked_sw=a.masked_sw)
+            rep.update(kv_pager=a.kv_pager,page_tokens=a.page_tokens,register_map=a.register_map,fast_reads=a.fast_reads,masked_sw=a.masked_sw,lease_check=a.lease_check)
             compile_sim(a,out,rep,TOP,mask_files(sources(a.kv_pager),out,a.masked_sw,create=True),["-CFLAGS","-O3 -march=native","-GWITH_PAGER="+str(int(a.kv_pager)),
-                "-GPAGE_TOKENS="+str(a.page_tokens),"-GREGISTER_MAP="+str(int(a.register_map)),"-GFAST_READS="+str(int(a.fast_reads))])
+                "-GPAGE_TOKENS="+str(a.page_tokens),"-GREGISTER_MAP="+str(int(a.register_map)),"-GFAST_READS="+str(int(a.fast_reads)),
+                "-GLEASE_CHECK="+str(int(a.lease_check))])
         else:{"pack":pack,"run":run}[a.action](a,out,rep)
         rep["status"]="passed"
     except BaseException as exc:

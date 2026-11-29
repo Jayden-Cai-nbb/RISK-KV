@@ -51,6 +51,14 @@ python3 -S -B tools/v2/paged_native_report.py verify-stores --output evidence/v2
 
 上游 QST 写队列实际保留了字节使能，却为每个部分写先填读原数据，再对 native 端口发出全使能写。候选适配器将聚合后的使能直接送至支持字节写的 native 目标。48 笔别名、拆分握手和后续读取的定向实测中，填读从 48 降为 0，使能字节从 3,072 降为 54，内存及相邻字节一致。[两种真实适配器的定向测试](../../tb/v2/tb_native_sw_mask.sv)
 
+### 物理帧写权限
+
+启用 `LEASE_CHECK` 后，配置口从活动页表计算目标物理帧的引用数。共享读允许多个映射，独占写要求替换当前表项后没有其他引用。相同上下文的不同虚拟页分别计数。extent 映射还检查整个物理区间，目标首帧空闲时也能发现中间重叠。软件仍负责在发布私有映射前复制部分页。
+
+双通道 RTL 实际观测到同一帧的三个引用，拒绝四次不合法安装。物理写已被内存接受，配置换代仍连续阻塞 127 拍，旧引用保持为 1，随后旧代退出，计数归零。另一组 extent 事务接受 7 笔、拒绝 3 笔。开启检查后，完整共享池的 236,544 笔真实写回仍为 19,556,467 拍，两次物理池摘要和所有读写计数与基础组相同。[引用、取消与真实写回](../../evidence/v2/paged-native/leases.json)
+
+同一 VU440 分页桥的配置对照为 13,204 → 14,450 LUT、6,481 → 6,614 FF，均使用 17 DSP。20 ns 约束下，寄存器间 setup 分别为 +1.037、+2.400 ns，hold 均为正。完整布局布线及首次工具读取临时文件失败的现场随结果归档。[原始握手与两份布线报告](../../evidence/v2/paged-native/leases-raw.zip)
+
 ```bash
 python3 -S -B tools/v2/paged_npu_report.py verify --output evidence/v2/paged-native
 python3 -S -B tools/v2/paged_npu_report.py verify-area --output evidence/v2/paged-native
