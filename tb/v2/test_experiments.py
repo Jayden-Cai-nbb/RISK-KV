@@ -13,9 +13,17 @@ sys.path.insert(0, str(ROOT / "tools/v2"))
 from baseline import HOST, LAYOUT, memory_map
 from common import MODEL, read
 from replay import load_trace, prefix_capacity, schedule
+from placement_report import verify as verify_placement
 
 
 class ExperimentTests(unittest.TestCase):
+    def test_placement_admission_keeps_the_failed_high_budget_decision(self):
+        evidence=verify_placement(ROOT/"evidence/v2/placement-admission")
+        for rows in evidence["runs"].values():
+            self.assertEqual([r["workload"] for r in rows],["W6-vu440-80000","W6-vu440-140000"])
+            self.assertEqual([r["reference_columns"] for r in rows],[4,8])
+            self.assertEqual([r["admission"] for r in rows],["accepted","review_required"])
+
     def test_firmware_words_and_padding_are_bound_to_binary(self):
         sys.path.insert(0, str(ROOT/"tools/m1"))
         from software_cpu_cost import verify_program

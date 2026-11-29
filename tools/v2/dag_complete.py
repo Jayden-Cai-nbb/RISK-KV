@@ -40,13 +40,14 @@ def complete_graph(nodes,tokenizer):
     return cases
 
 
-def reference(capture,nodes,events,reviews,tokenizer,vectors=None):
+def reference(capture,nodes,events,reviews,tokenizer,vectors=None,*,expected_sinks=(10,11,15),expected_skipped=(12,14)):
     from agent_batch_trial import Config,MODEL,PROFILE,fresh,image_file,model_image,np,qwen3,static_program
     layout=read(capture/"layout.json");cfg=Config(**read(PROFILE)["architecture"])
     im=model_image(cfg,qwen3.Spec.from_hf(MODEL),4);m=fresh(cfg,im)
     image_file(capture/"checkpoint.bin",m,layout["area"]["end"],load=True)
     geo=dict(capacity=512,head_dim=128,layers=28,kv_heads=8)
     obs=[];messages={};skipped=[];sinks={};inputs={};generation=[0]*4
+    review_by_task={r["task"]:r for r in reviews}
     for i,n in enumerate(nodes):
         deps=[j for j in range(i) if n["parents"]&(1<<j)]
         guard=n["event"] if n["kind"]!=0 else 0
@@ -56,8 +57,8 @@ def reference(capture,nodes,events,reviews,tokenizer,vectors=None):
         if n["kind"]==0:messages[i]=events[n["event"]]["tokens"];continue
         ids=[v for p in n["parts"] for v in (messages[p] if isinstance(p,int) else p)]
         if n["kind"]==2:sinks[str(i)]=ids;continue
-        if i>=12:
-            info=next(s for s in reviews if s["task"]==i)
+        if i in review_by_task:
+            info=review_by_task[i]
             actual=tokenizer.decode(messages[info["source"]],skip_special_tokens=True)
             rendered=tokenizer.apply_chat_template([dict(role="system",content="You check engineering answers against their sources."),
                 dict(role="user",content=info["head"]+actual+info["tail"])],tokenize=True,add_generation_prompt=True,enable_thinking=False)
@@ -84,6 +85,6 @@ def reference(capture,nodes,events,reviews,tokenizer,vectors=None):
             if tok in im.spec.eos:break
             messages[i].append(tok)
         print("cold reference",i,len(ids),messages[i],flush=True)
-    check(skipped==[12,14] and set(sinks)=={"10","11","15"},"Unexpected agreement/disagreement branch")
+    check(skipped==list(expected_skipped) and set(sinks)==set(map(str,expected_sinks)),"Unexpected completed sinks or conditional branch")
     return dict(observations=obs,model_inputs=inputs,sinks=sinks,skipped=skipped,
                 answers={k:tokenizer.decode(v,skip_special_tokens=True) for k,v in sinks.items()})

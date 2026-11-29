@@ -13,11 +13,43 @@ from common import MODEL, PROFILE, ROOT, manifest, model_identity, read, revisio
 MAS_COMMIT = "22483ab5df5eff562061953d564aac47a9423c2f"
 GSM_TEST_SHA256 = "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14"
 CASES = ROOT / "configs/v2/workloads.json"
+MXU_AREA = "evidence/v2/mxu-columns/area.json"
+MXU_PILOT = "evidence/v2/mxu-columns/forecast.json"
+
+
+def placement_case(budget):
+    """Admit previously routed designs, then minimize measured first-prefill service cycles."""
+    from mxu_columns_report import verify_area, verify_forecast
+    directory = ROOT / "evidence/v2/mxu-columns"
+    routed = verify_area(directory)
+    pilot = verify_forecast(directory)["pilot"][0]
+    rows = []
+    qualifying = []
+    for cols in (4, 8):
+        data = routed[f"cols{cols}"]
+        cycles = pilot[f"c{cols}_cycles"]
+        setup = float(data["reg_setup_ns"])
+        hold = float(data["reg_hold_ns"])
+        rows.append(dict(path=MXU_AREA, title=f"{cols}-column MXU",
+                         content=f"{cols} columns: {data['luts']} LUTs, register setup {setup:+.3f} ns, "
+                                 f"register hold {hold:+.3f} ns, first 8-token prefill {cycles} cycles."))
+        if data["luts"] <= budget and min(setup, hold) >= 0:
+            qualifying.append((cycles, cols))
+    if not qualifying:
+        raise ValueError("No measured design fits the requested region")
+    return dict(query=f"The FPGA region has {budget} LUTs. Choose the fastest measured MXU that fits this LUT budget "
+                      "and meets register setup and hold. Return only its column count.",
+                expected=str(min(qualifying)[1]), sources=rows, provenance=[MXU_AREA, MXU_PILOT],
+                placement_lut_budget=budget)
 
 
 def selected_cases(args):
     local = read(CASES)
     for name in args.cases:
+        if name == "W6":
+            for budget in (80000,140000):
+                yield f"W6-vu440-{budget}", placement_case(budget)
+            continue
         if name != "GSM8K":
             yield name, local.get(name, {})
             continue
@@ -146,6 +178,9 @@ class EvidenceLookup:
         start = time.perf_counter()
         hits = []
         for source in self.sources:
+            if "content" in source:
+                hits.append(dict(title=source["title"],content=source["content"]))
+                continue
             lines = (ROOT / source["path"]).read_text(encoding="utf-8").splitlines()
             matches = [(n, line.strip()) for n, line in enumerate(lines, 1) if source["match"] in line]
             if not matches:
@@ -209,6 +244,9 @@ def record(name, case, backend, identity, bench, args):
     trace = directory / "workload.jsonl"
     if "dataset_row" in case:
         header.update(dataset="GSM8K-test", dataset_sha256=GSM_TEST_SHA256, dataset_row=case["dataset_row"])
+    if "placement_lut_budget" in case:
+        header.update(placement_lut_budget=case["placement_lut_budget"],
+                      evidence_sha256={f:sha(ROOT/f) for f in case["provenance"]})
     operations = []
     for oid, op in graph.operations.items():
         parents = sorted(set(op.parents) | {src for src, dst, _ in graph.edges if dst == oid})
@@ -228,7 +266,7 @@ def record(name, case, backend, identity, bench, args):
     return dict(workload=name, answer=answer, quality=quality, application_wall_ns=elapsed,
                 native_jct_s=summary["end_to_end_latency"], operations=len(operations),
                 native_events_sha256=sha(runner.trace.trace_path), trace_sha256=sha(trace),
-                sources={s["path"]: sha(ROOT / s["path"]) for s in sources})
+                sources={f:sha(ROOT/f) for f in case.get("provenance",[s["path"] for s in sources])})
 
 
 def main():
@@ -238,8 +276,8 @@ def main():
     p.add_argument("--device", choices=["cuda", "cpu", "isa"], required=True)
     p.add_argument("--max-new", type=int, default=32)
     p.add_argument("--prompt-policy", choices=["plain","grounded","solve-reduce"], default="plain",
-                   help="Local W1-W3 role instruction; public always uses the upstream task")
-    p.add_argument("--cases", nargs="+", choices=["public", "W1", "W2", "W3","GSM8K"], default=["W1","W2","W3","public"])
+                   help="Local role instruction for W1-W3 and W6; public always uses the upstream task")
+    p.add_argument("--cases", nargs="+", choices=["public", "W1", "W2", "W3","GSM8K","W6"], default=["W1","W2","W3","public"])
     p.add_argument("--gsm8k-test", type=Path, help="Pinned official test.jsonl (only needed for GSM8K)")
     p.add_argument("--gsm8k-count", type=int, default=30, help="First N distinct official test rows")
     p.add_argument("--output", type=Path, required=True)

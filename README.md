@@ -8,6 +8,7 @@
 | [四槽 DAG 板级候选](docs/v2/vu440-dag-handoff.md) | 同一位流运行两条冷图，支持真实工具、条件复核、按任务取消与受控复位。已验证离线镜像和两代恢复。[站点增量包校验](evidence/v2/dag-board/delivery.json) |
 | [四槽物理 KV 读写](docs/experiments/2026-11-29-native-paged.md) | 四个 Worker 两轮解码的六组原生 RTL 对照。16-token 共享页节省 19.44% 帧容量，较相同页格式的私有组节省 0.166% 服务周期 |
 | [完整冷图计时入口](docs/experiments/2026-11-29-cold-native.md) | 四槽实际 RV32/NPU 运行及基于相同固件的四种调度宽度预测 |
+| [W6 FPGA 资源选型](docs/experiments/2026-11-29-placement.md) | 实际 BF16、原生 INT8 对两个预算的选型及四槽任务描述符。两个 Worker 在高预算下共同选错，结果和复核依据均保留 |
 | [物理 MXU 列数](docs/experiments/2026-11-29-mxu-columns.md) | 等工作量的首八个 W1 token、四列与八列 VU440 布线、完整 W1 权重地址流与 SRAM 容量扫描 |
 | [空 KV 启动的两条完整图](docs/experiments/2026-11-29-cold-dag.md) | 固件根据真实 Worker 分歧追加第三轮复核，7 个模型任务、14 次输出与独立冷算一致 |
 | [物理分页读端](docs/experiments/2026-11-29-paged-reader.md) | 真实 K/KS/VT/VS 扇区的逐页/extent、共享读、长度裁剪与独立 VU440 布线 |

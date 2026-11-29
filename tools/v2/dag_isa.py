@@ -25,9 +25,17 @@ def reference(a,out,r):
     check(sha(a.model/"tokenizer.json")==old["model"]["files"]["tokenizer.json"] and
           sha(capture/"checkpoint.bin")==old["checkpoint_sha256"],"Changed model or tokenizer")
     tok=AutoTokenizer.from_pretrained(a.model,local_files_only=True)
-    nodes,events,_=graph_inputs(capture,tok);reviews=complete_graph(nodes,tok)
+    options={}
+    if getattr(a,"input",None):
+        dep=read(a.input/"summary.json");graph=read(a.input/"oracle.json")
+        check(dep["status"]=="passed" and sha(a.input/"oracle.json")==dep["inputs"]["oracle.json"] and
+              graph["complete"] and graph["expected_sink_ids"],"Unqualified external DAG descriptor")
+        nodes,events,reviews=graph["nodes"],graph["events"],graph.get("reviews",[])
+        options=dict(expected_sinks=graph["expected_sink_ids"],expected_skipped=graph["expected_skipped"])
+    else:
+        nodes,events,_=graph_inputs(capture,tok);reviews=complete_graph(nodes,tok)
     vectors=out/"numeric";vectors.mkdir()
-    data=cold(capture,nodes,events,reviews,tok,vectors);save(out/"cold.json",data)
+    data=cold(capture,nodes,events,reviews,tok,vectors,**options);save(out/"cold.json",data)
     r.update(cold_sha256=sha(out/"cold.json"),checkpoint_sha256=old["checkpoint_sha256"],answers=data["answers"])
 
 
@@ -114,7 +122,8 @@ def run(a,out,r):
                 accepts.append(dict(tag=tag,op=op,mask=mask,binding=binding))
                 proc.stdin.write(" ".join(f"{v:08x}" for v in reply)+"\n");proc.stdin.flush()
                 if calls%16==0:print("firmware dispatch",calls,"picks",len(checked),flush=True)
-        check(proc.wait()==0 and passed and set(joins)=={10,11,15},"Incomplete cold application or unexpected branch")
+        expected=set(oracle.get("expected_sink_ids",(10,11,15)))
+        check(proc.wait()==0 and passed and len(joins)==len(expected) and set(joins)==expected,"Incomplete cold application or unexpected branch")
     finally:
         if proc.poll() is None:proc.kill();proc.wait()
     save(out/"actual.json",dict(observations=checked,sinks=sinks,inputs=inputs,accepts=accepts,scrubs=scrubs,events=events))
@@ -140,6 +149,7 @@ def compare(a,out,r):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="action",required=True)
     c=s.add_parser("reference")
+    c.add_argument("--input",type=Path,help="Use the task, tool and expected-branch descriptors from a registered application")
     for key in ("isa","model","output"):c.add_argument("--"+key,type=Path,required=True)
     b=s.add_parser("build");b.add_argument("--jobs",type=int,default=2);b.add_argument("--threads",type=int,default=1)
     u=s.add_parser("run");u.add_argument("--wsl",help="Optional Linux distribution hosting the Verilator executable on Windows")

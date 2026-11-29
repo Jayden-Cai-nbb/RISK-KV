@@ -1,0 +1,161 @@
+{
+  "status": "verified",
+  "raw_sha256": "b28240d3a2900a7805e374146b5b417bda8058f37152e9ea9aa943a5f80ad2f1",
+  "result": {
+    "scope": "Qwen placement decision using real OOC and NPU pilot measurements; host application times",
+    "runs": {
+      "bf16": [
+        {
+          "workload": "W6-vu440-80000",
+          "capture_id": "W4-vu440-80000",
+          "lut_budget": 80000,
+          "reference_columns": 4,
+          "worker_messages": [
+            "4",
+            "4"
+          ],
+          "answer": "4",
+          "exact_answer": true,
+          "admission": "accepted",
+          "prompt_tokens": 614,
+          "output_ids": [
+            [
+              19,
+              151645
+            ],
+            [
+              19,
+              151645
+            ],
+            [
+              19,
+              151645
+            ]
+          ],
+          "stop": [
+            "eos",
+            "eos",
+            "eos"
+          ],
+          "tool_operations": 2,
+          "isa_kernel_calls": 0,
+          "application_host_ns": 752830500,
+          "host_service_replay_ns": 722076400
+        },
+        {
+          "workload": "W6-vu440-140000",
+          "capture_id": "W4-vu440-140000",
+          "lut_budget": 140000,
+          "reference_columns": 8,
+          "worker_messages": [
+            "4",
+            "4"
+          ],
+          "answer": "4",
+          "exact_answer": false,
+          "admission": "review_required",
+          "prompt_tokens": 617,
+          "output_ids": [
+            [
+              19,
+              151645
+            ],
+            [
+              19,
+              151645
+            ],
+            [
+              19,
+              151645
+            ]
+          ],
+          "stop": [
+            "eos",
+            "eos",
+            "eos"
+          ],
+          "tool_operations": 2,
+          "isa_kernel_calls": 0,
+          "application_host_ns": 168618500,
+          "host_service_replay_ns": 149841000
+        }
+      ],
+      "int8": [
+        {
+          "workload": "W6-vu440-80000",
+          "capture_id": "W4-vu440-80000",
+          "lut_budget": 80000,
+          "reference_columns": 4,
+          "worker_messages": [
+            "4",
+            "4"
+          ],
+          "answer": "4",
+          "exact_answer": true,
+          "admission": "accepted",
+          "prompt_tokens": 614,
+          "output_ids": [
+            [
+              19,
+              151645
+            ],
+            [
+              19,
+              151645
+            ],
+            [
+              19,
+              151645
+            ]
+          ],
+          "stop": [
+            "eos",
+            "eos",
+            "eos"
+          ],
+          "tool_operations": 2,
+          "isa_kernel_calls": 158,
+          "application_host_ns": 1049067562100,
+          "host_service_replay_ns": 1049039062400
+        },
+        {
+          "workload": "W6-vu440-140000",
+          "capture_id": "W4-vu440-140000",
+          "lut_budget": 140000,
+          "reference_columns": 8,
+          "worker_messages": [
+            "4",
+            "4"
+          ],
+          "answer": "4",
+          "exact_answer": false,
+          "admission": "review_required",
+          "prompt_tokens": 617,
+          "output_ids": [
+            [
+              19,
+              151645
+            ],
+            [
+              19,
+              151645
+            ],
+            [
+              19,
+              151645
+            ]
+          ],
+          "stop": [
+            "eos",
+            "eos",
+            "eos"
+          ],
+          "tool_operations": 2,
+          "isa_kernel_calls": 158,
+          "application_host_ns": 1108999826700,
+          "host_service_replay_ns": 1108974661300
+        }
+      ]
+    }
+  }
+}

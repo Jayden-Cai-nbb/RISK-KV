@@ -26,52 +26,60 @@ def sources():
 
 def graph_inputs(capture,tokenizer):
     golden=read(capture/"summary.json")["arms"]["reference"]["observations"]
-    nodes=[];events=[];reducers={}
     with ZipFile(ROOT/"evidence/v2/first-round/traces.zip") as z:
-        for flow,name in enumerate(("isa/W1/workload.jsonl","grounded/W2/workload.jsonl")):
-            trace=[json.loads(b) for b in z.read(name).splitlines()][1:]
-            table={r["id"]:r for r in trace};workers=[r for r in trace if r["kind"]=="llm" and r["role"]=="Worker"]
-            reducer,=[r for r in trace if r["kind"]=="llm" and r["role"]=="Reducer"]
-            fields=message_layout(tokenizer,[*workers,reducer],table)
-            ids=[];outputs={}
-            for index,worker in enumerate(workers):
-                slot=flow*2+index;tool=table[worker["parents"][0]];event=len(events);tool_id=len(nodes)
-                src=worker["input_ids"]
-                text=tokenizer.decode(src,clean_up_tokenization_spaces=False,skip_special_tokens=False)
-                tokens=tokenizer(text,add_special_tokens=False,return_offsets_mapping=True)
-                check(tokens["input_ids"]==src,"Tokenizer round trip changed Worker input")
-                literal=json.dumps(tool["snapshot"],ensure_ascii=False)
-                check(text.count(literal)==1,"Tool snapshot is not a unique Worker field")
-                start=text.index(literal);stop=start+len(literal)
-                inside=[i for i,(lo,hi) in enumerate(tokens["offset_mapping"]) if start<=lo<hi<=stop]
-                check(inside and inside==list(range(inside[0],inside[-1]+1)) and len(inside)<=128,"Invalid bounded tool result")
-                a,b=inside[0],inside[-1]+1
-                events.append(dict(event=event,tokens=src[a:b],cycles=(tool["service_ns"]+19)//20))
-                nodes.append(dict(kind=0,flow=flow,parents=0,parts=[],slot=slot,warm=0,limit=0,event=event))
-                task_id=len(nodes);ids.append(task_id)
-                nodes.append(dict(kind=1,flow=flow,parents=1<<tool_id,parts=[src[:a],tool_id,src[b:]],
-                                  slot=slot,warm=len(src)-1,limit=2,event=0))
-                outputs[task_id]=[r["token"] for r in golden if r["slot"]==slot and r["token"] not in (151643,151645)]
-            pieces=[];cursor=0
-            for pos,tid in sorted(zip(fields,ids)):
-                pieces.extend([reducer["input_ids"][cursor:pos],tid]);cursor=pos+1
-            pieces.append(reducer["input_ids"][cursor:])
-            expected=[t for item in pieces for t in (outputs[item] if isinstance(item,int) else item)]
-            # Independently re-render the incoming JSON using both actual native messages.
-            text=tokenizer.decode(reducer["input_ids"],skip_special_tokens=False,clean_up_tokenization_spaces=False)
-            system,rest=text.removeprefix("<|im_start|>system\n").split("<|im_end|>\n<|im_start|>user\n",1)
-            body=json.loads(rest.split("<|im_end|>\n<|im_start|>assistant\n",1)[0])
-            for pos,tid in sorted(zip(fields,ids)):
-                # Role indices are embedded in the two Worker prompts and may differ from trace order.
-                wx=workers[ids.index(tid)]
-                wt=tokenizer.decode(wx["input_ids"],skip_special_tokens=False,clean_up_tokenization_spaces=False)
-                payload=json.loads(wt.split("<|im_start|>user\n",1)[1].split("<|im_end|>",1)[0])
-                body["inputs"][payload["role_index"]]["content"]=tokenizer.decode(outputs[tid])
-            reencoded=tokenizer.apply_chat_template([dict(role="system",content=system),
-                dict(role="user",content=json.dumps(body,ensure_ascii=False))],tokenize=True,add_generation_prompt=True,enable_thinking=False)
-            check(expected==reencoded,"Live reducer recipe changed token boundaries")
-            reducers[str(len(nodes))]=expected
-            nodes.append(dict(kind=2,flow=flow,parents=sum(1<<i for i in ids),parts=pieces,slot=0,warm=0,limit=0,event=0))
+        traces=[[json.loads(b) for b in z.read(name).splitlines()][1:]
+                for name in ("isa/W1/workload.jsonl","grounded/W2/workload.jsonl")]
+    return fork_join_tasks(traces,tokenizer,golden)
+
+
+def fork_join_tasks(traces,tokenizer,golden=None):
+    nodes=[];events=[];reducers={}
+    check(1<=len(traces)<=2,"The device has four resident Worker slots")
+    for flow,trace in enumerate(traces):
+        table={r["id"]:r for r in trace};workers=[r for r in trace if r["kind"]=="llm" and r["role"]=="Worker"]
+        check(len(workers)==2,"A fork/join workflow requires two real Workers")
+        reducer,=[r for r in trace if r["kind"]=="llm" and r["role"]=="Reducer"]
+        fields=message_layout(tokenizer,[*workers,reducer],table)
+        ids=[];outputs={}
+        for index,worker in enumerate(workers):
+            slot=flow*2+index;tool=table[worker["parents"][0]];event=len(events);tool_id=len(nodes)
+            src=worker["input_ids"]
+            text=tokenizer.decode(src,clean_up_tokenization_spaces=False,skip_special_tokens=False)
+            tokens=tokenizer(text,add_special_tokens=False,return_offsets_mapping=True)
+            check(tokens["input_ids"]==src,"Tokenizer round trip changed Worker input")
+            literal=json.dumps(tool["snapshot"],ensure_ascii=False)
+            check(text.count(literal)==1,"Tool snapshot is not a unique Worker field")
+            start=text.index(literal);stop=start+len(literal)
+            inside=[i for i,(lo,hi) in enumerate(tokens["offset_mapping"]) if start<=lo<hi<=stop]
+            check(inside and inside==list(range(inside[0],inside[-1]+1)) and len(inside)<=128,"Invalid bounded tool result")
+            a,b=inside[0],inside[-1]+1
+            events.append(dict(event=event,tokens=src[a:b],cycles=(tool["service_ns"]+19)//20))
+            nodes.append(dict(kind=0,flow=flow,parents=0,parts=[],slot=slot,warm=0,limit=0,event=event))
+            task_id=len(nodes);ids.append(task_id)
+            nodes.append(dict(kind=1,flow=flow,parents=1<<tool_id,parts=[src[:a],tool_id,src[b:]],
+                              slot=slot,warm=len(src)-1,limit=2,event=0))
+            values=worker["output_ids"] if golden is None else [r["token"] for r in golden if r["slot"]==slot]
+            outputs[task_id]=[v for v in values if v not in (151643,151645)]
+        pieces=[];cursor=0
+        for pos,tid in sorted(zip(fields,ids)):
+            pieces.extend([reducer["input_ids"][cursor:pos],tid]);cursor=pos+1
+        pieces.append(reducer["input_ids"][cursor:])
+        expected=[t for item in pieces for t in (outputs[item] if isinstance(item,int) else item)]
+        # Independently re-render the incoming JSON using both actual native messages.
+        text=tokenizer.decode(reducer["input_ids"],skip_special_tokens=False,clean_up_tokenization_spaces=False)
+        system,rest=text.removeprefix("<|im_start|>system\n").split("<|im_end|>\n<|im_start|>user\n",1)
+        body=json.loads(rest.split("<|im_end|>\n<|im_start|>assistant\n",1)[0])
+        for pos,tid in sorted(zip(fields,ids)):
+            # Role indices are embedded in the two Worker prompts and may differ from trace order.
+            wx=workers[ids.index(tid)]
+            wt=tokenizer.decode(wx["input_ids"],skip_special_tokens=False,clean_up_tokenization_spaces=False)
+            payload=json.loads(wt.split("<|im_start|>user\n",1)[1].split("<|im_end|>",1)[0])
+            body["inputs"][payload["role_index"]]["content"]=tokenizer.decode(outputs[tid])
+        reencoded=tokenizer.apply_chat_template([dict(role="system",content=system),
+            dict(role="user",content=json.dumps(body,ensure_ascii=False))],tokenize=True,add_generation_prompt=True,enable_thinking=False)
+        check(expected==reencoded,"Live reducer recipe changed token boundaries")
+        reducers[str(len(nodes))]=expected
+        nodes.append(dict(kind=2,flow=flow,parents=sum(1<<i for i in ids),parts=pieces,slot=0,warm=0,limit=0,event=0))
     return nodes,events,reducers
 
 
@@ -92,7 +100,7 @@ def deployment_words(nodes,catalog):
 
 def deployment_hex(program,nodes,catalog):
     words=deployment_words(nodes,catalog)
-    check(len(program)<0x8000,"Firmware overlaps graph")
+    check(len(program)<=0x8000,"Firmware overlaps graph")
     data=bytearray(program.ljust(65536,b"\0"))
     struct.pack_into("<"+"I"*len(words),data,0x8000,*words)
     return "".join(f"{w:08x}\n" for (w,) in struct.iter_unpack("<I",data)).encode("ascii")
