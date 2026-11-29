@@ -11,6 +11,8 @@ switch -- $variant {
     strided  {set top rkv_kv_copy; lappend args -generic ENABLE_2D=1}
     page16   {set top rkv_paged_reader; lappend args -generic EXTENTS=0}
     extent16 {set top rkv_paged_reader; lappend args -generic EXTENTS=1}
+    pager16  {set top rkv_native_kv_pager; lappend args -generic P=16}
+    pager16pipe {set top rkv_native_kv_pager; lappend args -generic REGISTER_MAP=1}
     context4 - context8 {
         set top rkv_context_control
         lappend args -generic MAX_ROWS=[string range $variant 7 end]
@@ -34,6 +36,9 @@ if {$top eq "otpu_native_dram"} {
     }
     read_verilog -sv $ram
     read_verilog -sv [file join $root vendor openTPU rtl mem otpu_native_dram.sv]
+} elseif {$top eq "rkv_native_kv_pager"} {
+    read_verilog -sv [file join $root rtl v2 rkv_paged_reader.sv]
+    read_verilog -sv [file join $root rtl v2 rkv_native_kv_pager.sv]
 } elseif {$top eq "rkv_paged_reader" && [file exists reader-source.sv]} {
     read_verilog -sv [file normalize reader-source.sv]
 } else {

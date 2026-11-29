@@ -1,0 +1,85 @@
+{
+  "status": "passed",
+  "scope": "actual native writes to all four KV planes; standalone physical translation and verification",
+  "raw_sha256": "5d3e4dbca5569cf1fbf95b589b91ae2243722e607c7f168bfe5ecdbe6d6aaa18",
+  "result": {
+    "counts": {
+      "beats": 236544,
+      "strobed": 15138816,
+      "append": 473088,
+      "published_collateral": 9289728,
+      "padding_collateral": 5376000,
+      "full_strobe_beats": 236544
+    },
+    "fields": {
+      "KS": {
+        "beats": 1792,
+        "strobed": 114688,
+        "append": 7168,
+        "published_collateral": 57344,
+        "padding_collateral": 50176,
+        "full_strobe_beats": 1792
+      },
+      "K": {
+        "beats": 3584,
+        "strobed": 229376,
+        "append": 229376,
+        "published_collateral": 0,
+        "padding_collateral": 0,
+        "full_strobe_beats": 3584
+      },
+      "VS": {
+        "beats": 1792,
+        "strobed": 114688,
+        "append": 7168,
+        "published_collateral": 57344,
+        "padding_collateral": 50176,
+        "full_strobe_beats": 1792
+      },
+      "VT": {
+        "beats": 229376,
+        "strobed": 14680064,
+        "append": 229376,
+        "published_collateral": 9175040,
+        "padding_collateral": 5275648,
+        "full_strobe_beats": 229376
+      }
+    },
+    "cases": {
+      "private": {
+        "bytes": 34062336,
+        "pmu": {
+          "virtual_writes": 236544,
+          "cycles": 19556467,
+          "validation_reads": 469397,
+          "verification_reads": 695296,
+          "physical_writes": 236544,
+          "strobed_bytes": 473088
+        },
+        "frame_hashes": [
+          "ab16282ecf9668882a53ac9dfc6f622d354498b1648d3741a81763319ef6480e",
+          "b04ddf7d8b67067b318b519f9a080da3741c1ad37c84c000be3a3bb8f738c22f"
+        ]
+      },
+      "shared": {
+        "bytes": 27439104,
+        "pmu": {
+          "virtual_writes": 236544,
+          "cycles": 19556467,
+          "validation_reads": 469397,
+          "verification_reads": 695296,
+          "physical_writes": 236544,
+          "strobed_bytes": 473088
+        },
+        "frame_hashes": [
+          "4973b4b32c75713bcf19336407356cdfb7b33cda2966a4200db3f4f0af86b9d2",
+          "b35f76a6459efdc6ce42705948913778561dadc7c0edd892a4487dd55dd9aa69"
+        ]
+      }
+    },
+    "late_write_hold_cycles": 127,
+    "full_trace_sha256": "c50ace90afbbc83038944fe2e1915c92c681f189a934a4fdf78675c7c9bc8f9d",
+    "checkpoint_sha256": "ef99714fc80ea30f22ffc3b51c0a926e61453d064d5ac2cb3063360c8fc6b744",
+    "capture_work_macs": 5002756096
+  }
+}

@@ -11,18 +11,12 @@ from paged_kv import KVPages, MappedMemory
 from w1_rtl import check, extent_bytes
 
 
-def trial(a,out,observer=None):
-    capture=a.isa.resolve();r=read(capture/"summary.json");layout=read(capture/"layout.json");requests=corpus()
-    check(r["status"]=="passed" and sha(capture/"checkpoint.bin")==r["checkpoint_sha256"] and
-          requests==read(capture/"requests.json"),"Changed four-slot native inputs")
-    cfg=Config(**read(PROFILE)["architecture"]);im=model_image(cfg,qwen3.Spec.from_hf(MODEL),4)
-    machine=fresh(cfg,im);area=layout["area"];image_file(capture/"checkpoint.bin",machine,area["end"],load=True)
-    core=machine.backend.machine.slices[0];linear=core.dram
-    pages=KVPages(layout["slots"],a.page_tokens);seq=0;shared=[];prompts=[w["tokens"][:-1] for w in requests]
+def seed_pages(layout,requests,linear,page_tokens,share):
+    pages=KVPages(layout["slots"],page_tokens);seq=0;shared=[];prompts=[w["tokens"][:-1] for w in requests]
     for s,prompt in enumerate(prompts):
         pages.open(s)
         n,peer=max(((common_prefix(prompt,t),i) for i,t in enumerate(prompts[:s])),default=(0,0))
-        if not a.share:n=0
+        if not share:n=0
         if n:pages.share(s,peer,n)
         shared.append(dict(slot=s,source=peer if n else None,tokens=n))
         if n<len(prompt):
@@ -30,6 +24,17 @@ def trial(a,out,observer=None):
             pages.seed(linear,s,n,len(prompt));pages.retire(key)
         baseline=b"".join(linear[at:at+size].tobytes() for at,size in layout["slots"][s])
         check(pages.slot_image(s)==baseline,"Physical page packing differs from native seed for slot "+str(s))
+    return pages,seq,shared,prompts
+
+
+def trial(a,out,observer=None):
+    capture=a.isa.resolve();r=read(capture/"summary.json");layout=read(capture/"layout.json");requests=corpus()
+    check(r["status"]=="passed" and sha(capture/"checkpoint.bin")==r["checkpoint_sha256"] and
+          requests==read(capture/"requests.json"),"Changed four-slot native inputs")
+    cfg=Config(**read(PROFILE)["architecture"]);im=model_image(cfg,qwen3.Spec.from_hf(MODEL),4)
+    machine=fresh(cfg,im);area=layout["area"];image_file(capture/"checkpoint.bin",machine,area["end"],load=True)
+    core=machine.backend.machine.slices[0];linear=core.dram
+    pages,seq,shared,prompts=seed_pages(layout,requests,linear,a.page_tokens,a.share)
     # Wipe the original virtual KV storage before the actual two-step run. A bypassed
     # access can no longer obtain correct context data from the old contiguous slots.
     for parts in layout["slots"]:

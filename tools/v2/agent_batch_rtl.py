@@ -14,8 +14,10 @@ from w1_rtl import check, extent_bytes
 TOP="tb_agent_batch"
 
 
-def sources():
-    return [p for p in rtl_sources() if p.name!="tb_n0_rtl.sv"]+[ROOT/f"tb/v2/{TOP}.sv"]
+def sources(pager=False):
+    files=[p for p in rtl_sources() if p.name!="tb_n0_rtl.sv"]
+    if pager:files.extend(ROOT/"rtl/v2"/n for n in ("rkv_paged_reader.sv","rkv_native_kv_pager.sv"))
+    return files+[ROOT/f"tb/v2/{TOP}.sv"]
 
 
 def fbits(n):
@@ -58,16 +60,28 @@ def pack(a,out,rep):
 def run(a,out,rep):
     build=a.build.resolve();bundle=a.input.resolve()
     built=read(build/"summary.json");prepared=read(bundle/"summary.json");exe=build/"obj"/("V"+TOP)
+    use_pager=built.get("kv_pager",False)
     check(built["status"]==prepared["status"]=="passed" and sha(exe)==built["executable_sha256"] and
-          built["rtl_sources"]=={p.relative_to(ROOT).as_posix():sha(p) for p in sources()},"Stale batch build")
+          bool(a.map_input)==use_pager and built["rtl_sources"]=={p.relative_to(ROOT).as_posix():sha(p) for p in sources(use_pager)},"Stale batch build or map selection")
     for name,h in prepared["inputs"].items():check(sha(bundle/name)==h,"Changed batch input "+name)
     try:os.link(bundle/"dram_0.bin",out/"dram_0.bin")
     except OSError:shutil.copyfile(bundle/"dram_0.bin",out/"dram_0.bin")
     shutil.copyfile(bundle/(a.arm+".txt"),out/"descriptors.txt")
     job=read(bundle/(a.arm+".json"));expect={(v["step"],v["slot"]):v for v in job["expected"]}
     options=[str(exe),"+dir="+str(out),"+boot","+axi_seed=7440","+axi_stall=10","+axi_lat=8","+nat_wdl=12","+nat_cq=16","+nat_wq=16"]
-    counters=[];numeric=[];passed=False
+    counters=[];numeric=[];physical=[];passed=False;frames=None
     rep.update(arm=a.arm,simulation_command=options,build_sha256=sha(build/"summary.json"),pack_sha256=sha(bundle/"summary.json"))
+    if use_pager:
+        from paged_frame_check import FrameTrial
+        check(a.frame_gold is not None,"Supply the independent physical write replay")
+        qualified=FrameTrial(a.map_input,a.frame_gold,prepared["checkpoint_sha256"])
+        check(qualified.cfg["page_tokens"]==built["page_tokens"],"Wrong page size")
+        if a.page_mode=="mapped":frames=qualified
+        options+=["+mapdir="+str(a.map_input.resolve()),"+page_mode="+str(("raw","linear","mapped").index(a.page_mode)),
+                  "+page_cache="+str(int(a.page_cache))]
+        rep.update(mode=a.page_mode,page_cache=a.page_cache,sharing=qualified.cfg["share"],map_sha256=sha(a.map_input/"map.json"),
+                   active_frame_bytes=qualified.cfg["active_bytes"],frame_golden_sha256=sha(a.frame_gold/"summary.json"))
+    if a.trace_kv_writes:options.append("+kv_writes="+str(out/"kv-writes.txt"))
     save(out/"summary.json",rep)
     proc=subprocess.Popen(options,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     try:
@@ -79,6 +93,9 @@ def run(a,out,rep):
                 if words[0]=="BATCH_CQ":
                     tag,*v=map(int,words[1:]);check(tag==len(counters)+1,"Out-of-order batch CQ")
                     counters.append(dict(zip(("device_service_cycles","npu_cycles","mxu_advances","read_beats","write_beats"),v,strict=True)))
+                elif words[0]=="BATCH_PHYSICAL":
+                    tag,*v=map(int,words[1:]);check(tag==len(physical)+1 and use_pager,"Wrong physical receipt")
+                    physical.append(dict(zip(("read_beats","write_beats","kv_gather_reads","kv_validation_reads","kv_scatter_writes","kv_strobed_bytes"),v,strict=True)))
                 elif words[0]=="BATCH_ROW":
                     tag,s=map(int,words[1:3]);src,dest=[int(w,16) for w in words[3:]]
                     launch=job["launches"][tag-1];i=launch["slots"].index(s);gold=expect[launch["step"],s]
@@ -86,13 +103,17 @@ def run(a,out,rep):
                     numeric.append(dict(tag=tag,slot=s,input=launch["tokens"][i],token=gold["token"]))
                 elif words[0]=="BATCH_CHECK":
                     tag=int(words[1]);launch=job["launches"][tag-1]
+                    if frames:frames.accept(out/f"frames-{tag}.bin",launch["slots"])
                     for s in launch["slots"]:
                         gold=expect[launch["step"],s];logits=out/f"logits-{s}.bin";slot=out/f"slot-{s}.bin"
-                        check(logits.stat().st_size==151936*4 and sha(logits)==gold["logits"] and sha(slot)==gold["slot_sha256"],
+                        contents=frames.slot(s,gold["position"]) if frames else slot.read_bytes()
+                        check(logits.stat().st_size==151936*4 and sha(logits)==gold["logits"] and hashlib.sha256(contents).hexdigest()==gold["slot_sha256"],
                               f"Native logits or full KV differ at tag {tag} slot {s}")
-                        check(extent_bytes(slot.read_bytes(),gold["position"],dict(capacity=512,layers=28,head_dim=128,kv_heads=8))==
+                        check(extent_bytes(contents,gold["position"],dict(capacity=512,layers=28,head_dim=128,kv_heads=8))==
                               gold["effective_kv"],"Valid KV differs")
-                        logits.unlink();slot.unlink()
+                        logits.unlink()
+                        if not frames:slot.unlink()
+                    if frames:(out/f"frames-{tag}.bin").unlink()
                     print(a.arm,tag,len(job["launches"]),counters[-1],flush=True)
                     proc.stdin.write("+");proc.stdin.flush()
                 elif words[0]=="BATCH_RTL_PASS":passed=int(words[1])==len(job["launches"])
@@ -103,20 +124,34 @@ def run(a,out,rep):
     check(total["mxu_advances"]==job["mxu_advances"],"RTL/ISA matrix advance count differs")
     rep.update(counters=counters,total=total,numeric=numeric,matrix_operand_bytes=job["matrix_operand_bytes"],
                issued_int8_macs=job["issued_int8_macs"])
+    if a.trace_kv_writes:rep["kv_writes_sha256"]=sha(out/"kv-writes.txt")
+    if use_pager:
+        check(len(physical)==len(counters),"Missing physical DDR samples")
+        rep["physical"]=physical
+        if frames:rep["physical_frame_hashes"]=frames.hashes
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest="action",required=True)
     b=sub.add_parser("build");b.add_argument("--jobs",type=int,default=4);b.add_argument("--threads",type=int,default=1)
+    b.add_argument("--kv-pager",action="store_true");b.add_argument("--page-tokens",choices=(4,16,64,256),type=int,default=16)
+    b.add_argument("--register-map",action="store_true",help="Register the translated address before sector alignment")
     f=sub.add_parser("pack");f.add_argument("--isa",type=Path,required=True)
     r=sub.add_parser("run");r.add_argument("--build",type=Path,required=True);r.add_argument("--input",type=Path,required=True)
     r.add_argument("--arm",choices=("serial","batch"),required=True)
+    r.add_argument("--trace-kv-writes",action="store_true",help="Record the real matched write address, data and byte enables in KV slots")
+    r.add_argument("--map-input",type=Path);r.add_argument("--frame-gold",type=Path)
+    r.add_argument("--page-mode",choices=("raw","linear","mapped"),default="mapped")
+    r.add_argument("--page-cache",action=argparse.BooleanOptionalAction,default=True)
     for s in (b,f,r):s.add_argument("--output",type=Path,required=True)
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);rep=manifest([Path(__file__)])
     rep.update(action=a.action,status="running",scope="four-context Worker tail, single physical NPU on native RTL")
     save(out/"summary.json",rep)
     try:
-        if a.action=="build":compile_sim(a,out,rep,TOP,sources(),["-CFLAGS","-O3 -march=native"])
+        if a.action=="build":
+            rep.update(kv_pager=a.kv_pager,page_tokens=a.page_tokens,register_map=a.register_map)
+            compile_sim(a,out,rep,TOP,sources(a.kv_pager),["-CFLAGS","-O3 -march=native","-GWITH_PAGER="+str(int(a.kv_pager)),
+                "-GPAGE_TOKENS="+str(a.page_tokens),"-GREGISTER_MAP="+str(int(a.register_map))])
         else:{"pack":pack,"run":run}[a.action](a,out,rep)
         rep["status"]="passed"
     except BaseException as exc:
