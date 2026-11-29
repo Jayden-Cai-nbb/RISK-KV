@@ -1,0 +1,74 @@
+{
+  "status": "passed",
+  "raw_sha256": "c84538bf875d8836c09655f779c2ed6a2064cead0868caa9885d8d3b452add9e",
+  "result": {
+    "cases": {
+      "1": {
+        "nominal": {
+          "cycles": 42170,
+          "scale_return_stall": 0,
+          "weight_stall": 4164,
+          "reads": 66672,
+          "writes": 1024,
+          "scale_capacity": 1,
+          "max_scale_queued": 1,
+          "scale_enqueues": 32768,
+          "scale_dequeues": 32768,
+          "issuer_a_only_blocked": 0,
+          "issuer_a_b_blocked": 0,
+          "scale_bus_backpressure": 0
+        },
+        "asymmetric": {
+          "cycles": 79781,
+          "scale_return_stall": 0,
+          "weight_stall": 40885,
+          "reads": 66672,
+          "writes": 1024,
+          "scale_capacity": 1,
+          "max_scale_queued": 1,
+          "scale_enqueues": 32768,
+          "scale_dequeues": 32768,
+          "issuer_a_only_blocked": 0,
+          "issuer_a_b_blocked": 0,
+          "scale_bus_backpressure": 0
+        }
+      },
+      "4": {
+        "nominal": {
+          "cycles": 42170,
+          "scale_return_stall": 0,
+          "weight_stall": 4164,
+          "reads": 66672,
+          "writes": 1024,
+          "scale_capacity": 4,
+          "max_scale_queued": 1,
+          "scale_enqueues": 32768,
+          "scale_dequeues": 32768,
+          "issuer_a_only_blocked": 0,
+          "issuer_a_b_blocked": 0,
+          "scale_bus_backpressure": 0
+        },
+        "asymmetric": {
+          "cycles": 79781,
+          "scale_return_stall": 0,
+          "weight_stall": 40885,
+          "reads": 66672,
+          "writes": 1024,
+          "scale_capacity": 4,
+          "max_scale_queued": 1,
+          "scale_enqueues": 32768,
+          "scale_dequeues": 32768,
+          "issuer_a_only_blocked": 0,
+          "issuer_a_b_blocked": 0,
+          "scale_bus_backpressure": 0
+        }
+      }
+    },
+    "issued_int8_macs": 16777216,
+    "baseline_summary_sha256": "4e40de9d31ed05218c02e66ff413115d8c5619a89a03c9ff419348fee86f0588",
+    "cycles_saved": {
+      "nominal": 0,
+      "asymmetric": 0
+    }
+  }
+}

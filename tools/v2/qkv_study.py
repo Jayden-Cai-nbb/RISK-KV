@@ -12,7 +12,7 @@ import sys
 
 from common import PROFILE, ROOT, manifest, read, save, sha
 from n0_rtl import compile_sim, rtl_sources, swap_words
-from native_study import adapter,backing
+from native_study import adapter,backing,scale_queue
 from rtl_report import write_csv
 from w1_rtl import check
 
@@ -89,6 +89,13 @@ def build(a,out,r):
             dst=stage/name;dst.write_text(transform(src),encoding="utf-8",newline="\n")
             files[files.index(src)]=dst
         files.append(ROOT/"rtl/v2/rkv_b_fork.sv")
+        if a.scale_queue:
+            src,=[p for p in files if p.name=="otpu_slice.sv"]
+            dst=stage/src.name;dst.write_text(scale_queue(src),encoding="utf8",newline="\n")
+            files[files.index(src)]=dst;files.append(ROOT/"rtl/v2/rkv_scale_queue.sv")
+            flags.append("+define+RKV_SCALE_QUEUE")
+    check(not (a.scale_queue and a.frozen),"Scale queue requires the diagnostic slice")
+    r["scale_queue"]=a.scale_queue
     compile_sim(a,out,r,TOP,[*files,ROOT/f"tb/v2/{TOP}.sv"],flags)
 
 
@@ -98,6 +105,8 @@ def sweep(a,out,r):
     check(p["status"]==b["status"]=="passed" and sha(exe)==b["executable_sha256"] and
           all(sha(package/n)==h for n,h in p["input_hashes"].items()),"Unqualified QKV fixture or executable")
     r.update(build_sha256=sha(build_dir/"summary.json"),input_sha256=sha(package/"summary.json"),jobs=a.jobs,seed=7440)
+    check(bool(b.get("scale_queue"))==(a.scale_slots is not None),"Choose a matching scale queue build")
+    if a.scale_slots is not None:r["scale_slots"]=a.scale_slots
     def one(pair):
         mem,variant=pair;lat,s0,s1,late=CASES[mem];qa,qb,apf,credit,fork,reorder=VARIANTS[variant]
         run=out/(mem+"-"+variant);run.mkdir()
@@ -107,10 +116,18 @@ def sweep(a,out,r):
         flags=[f"+qa={qa}",f"+qb={qb}",f"+apf={apf}",f"+credit={credit}",f"+fork={fork}",f"+reorder={reorder}",
                f"+axi_lat={lat}",f"+stall0={s0}",f"+stall1={s1}",f"+late1={late}","+axi_seed=7440","+axi_stall=10",
                "+nat_wdl=12","+nat_cq=16","+nat_wq=16"]
+        if a.scale_slots is not None:flags.append(f"+scale_slots={a.scale_slots}")
         with (run/"simulation.log").open("w") as log:
             subprocess.run([str(exe),"+dir="+str(run),"+boot",*flags],stdout=log,stderr=subprocess.STDOUT,check=True,timeout=150)
         lines=(run/"simulation.log").read_text().splitlines()
         rec,=[l for l in lines if l.startswith("QKV_RESULT ")];row=dict(zip(FIELDS,map(int,rec.split()[1:]),strict=True))
+        if a.scale_slots is not None:
+            marker,=[l for l in lines if l.startswith("QKV_SCALE ")]
+            extra=dict(zip(("scale_capacity","max_scale_queued","scale_enqueues","scale_dequeues","issuer_a_only_blocked",
+                            "issuer_a_b_blocked","scale_bus_backpressure"),map(int,marker.split()[1:]),strict=True))
+            check(extra["scale_capacity"]==a.scale_slots and 0<extra["max_scale_queued"]<=a.scale_slots and
+                  extra["scale_enqueues"]==extra["scale_dequeues"]>0,"Scale read pending at command retirement")
+            row.update(extra)
         hist=[list(map(int,l.split()[2:])) for l in lines if l.startswith("QKV_OCC ")]
         check(sha(run/"result.f32le")==p["input_hashes"]["gold.f32le"] and row["advances"]==p["mxu_advances"] and
               len(hist)==2 and all(len(x)==65 and sum(x)==row["run"] for x in hist),"Changed projections or queue occupancy")
@@ -131,8 +148,10 @@ if __name__=="__main__":
     cli=argparse.ArgumentParser(description=__doc__);s=cli.add_subparsers(dest="action",required=True)
     p=s.add_parser("prepare");p.add_argument("--fixture",type=Path,required=True)
     b=s.add_parser("build");b.add_argument("--threads",type=int,default=1);b.add_argument("--frozen",action="store_true")
+    b.add_argument("--scale-queue",action="store_true")
     v=s.add_parser("sweep")
     v.add_argument("--memory",choices=CASES,action="append");v.add_argument("--variant",choices=VARIANTS,action="append")
+    v.add_argument("--scale-slots",type=int,choices=(1,4))
     for n in ("build","input"):v.add_argument("--"+n,type=Path,required=True)
     for c in (b,v):c.add_argument("--jobs",type=int,default=4)
     for c in (b,v,p):c.add_argument("--output",type=Path,required=True)

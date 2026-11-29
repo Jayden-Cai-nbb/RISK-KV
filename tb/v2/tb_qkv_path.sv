@@ -28,6 +28,25 @@ module tb_qkv_path;
 `endif
 `define SLICE dut.npu.compute
 `define MXU dut.npu.compute.u_mxu
+`ifdef RKV_SCALE_QUEUE
+    int enqueues=0,dequeues=0,scale_peak=0,a_only=0,a_and_b=0,a_stalled=0;
+    logic [31:0] scale_pending[$];
+    always @(posedge clk)if(!cold_reset)begin
+        if(`SLICE.a_req && `SLICE.a_rdy)begin
+            logic [31:0] expected;
+            if(!scale_pending.size())$fatal(1,"unknown scale request");
+            expected=scale_pending.pop_front();
+            if(expected!==`SLICE.a_addr)$fatal(1,"scale request reordered");
+            dequeues++;
+        end
+        if(`SLICE.mxu_areq && `SLICE.mxu_agnt)begin scale_pending.push_back(`SLICE.mxu_aaddr);enqueues++;end
+        if(`SLICE.scale_level>scale_peak)scale_peak=`SLICE.scale_level;
+        if(`SLICE.a_req && !`SLICE.a_rdy)a_stalled++;
+        if(!`SLICE.srst && !dut.halted && `MXU.want_iss && `MXU.need_a && !`SLICE.mxu_agnt)begin
+            if(`MXU.need_b && !`SLICE.mxu_bgnt)a_and_b++;else a_only++;
+        end
+    end
+`endif
     always @(posedge clk) begin
         ticks++;
         if(isolated || dut.error || ticks>1500000)$fatal(1,"microkernel failed or timed out");
@@ -68,6 +87,10 @@ module tb_qkv_path;
         if(!dut.drained || cq_tag!=1 || cq_status!=0 || dut.memory.read_retired[0]!=backing.n_rd[0] ||
            dut.memory.read_retired[1]!=backing.n_rd[1] || dut.memory.write_retired[0]!=backing.n_wr[0] ||
            dut.memory.write_retired[1]!=backing.n_wr[1])$fatal(1,"QKV unsettled memory");
+`ifdef RKV_SCALE_QUEUE
+        if(scale_pending.size() || `SLICE.scale_level || enqueues!=dequeues)$fatal(1,"unretired scale address");
+        $display("QKV_SCALE %0d %0d %0d %0d %0d %0d %0d",`SLICE.scale_slots,scale_peak,enqueues,dequeues,a_only,a_and_b,a_stalled);
+`endif
         fd=$fopen({dir,"/result.f32le"},"wb");if(!fd)$fatal(1,"QKV output");
         for(int w=0;w<words;w++)$fwrite(fd,"%u",backing.rdw(data_addr/4+w));$fclose(fd);
         $display("QKV_RESULT %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d",
