@@ -1,0 +1,24 @@
+{
+  "status": "elaborated",
+  "scope": "production RTL at the board's native boundary",
+  "raw_sha256": "da4d207568db3c6dced04bb8cf38006a3435549e478682af2768304807127225",
+  "result": {
+    "tool": "Vivado v2019.1 (64-bit)",
+    "firmware_sha256": "e6faafeb9a4e5c50bd11b69b8db2186ef1168710f6e42ce4e1f02dd155dd3d5c",
+    "hierarchy": {
+      "picorv32": "processor/cpu",
+      "rkv_dag_guard": "guard",
+      "rkv_dag_events": "events",
+      "rkv_batch_port": "guard/service",
+      "otpu_slice": "guard/service/engine/npu/compute",
+      "otpu_mxu": "guard/service/engine/npu/compute/u_mxu",
+      "otpu_native_dram": "guard/service/engine/memory/adapter",
+      "rkv_workflow_pmu": "pmu"
+    },
+    "warnings": 382,
+    "critical_warnings": 0,
+    "errors": 0,
+    "core_period_ns": 20,
+    "fast_period_ns": 10
+  }
+}

@@ -24,6 +24,8 @@ python3 -S -B tools/v2/dag_board_evidence.py verify --output evidence/v2/dag-boa
 
 ### 站点操作
 
+当前研发分支用已交付的 64 KiB ROM 在本机 Vivado 2019.1 展开了完整四槽数字服务。层次中实际存在 PicoRV32、DAG 事件、退休监督、四槽派发端口、openTPU slice、MXU、native DDR 适配器和 PMU。2019.1 最初拒绝转置存储体的类型化字符串参数；在独立构建目录中保留相同的 RAM 样式常量后，展开报告为 382 条普通警告、0 条严重警告、0 个错误。此项检查覆盖到 native DDR 边界。实验站继续用 2022.2 执行包含时钟 IP、AXI CDC、MIG 和板卡引脚的整机流程。[完整层次及首次失败记录](../../evidence/v2/dag-board/elaboration.json)
+
 使用与稳定包相同的 Prodigy VU440/J11、64 位 DDR4 模组和 Vivado 2022.2。以下命令生成 `build/vu440-dag/release/rkv-v2-dag4.bit`、配套 `.ltx`、站点绑定草稿和物理审核模板。按通用手册完成器件、DIMM、实际序列号、锁路径、时钟、STA、CDC 与配对探针核验。[器件绑定与物理审核](vu440-handoff.md)
 
 ```bash

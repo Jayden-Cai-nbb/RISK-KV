@@ -1,8 +1,11 @@
 import json
+import hashlib
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
+import zlib
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools/v2"))
@@ -10,13 +13,33 @@ from board_matrix import plan
 from dag_board_accept import run
 from dag_board_kit import ABI,ENTRY,patches,reference
 from dag_board_evidence import verify as verify_preflight
+from dag_board_evidence import verify_elaboration
+from dag_board_readback import RecordedStation
 
 
 class DagBoardTests(unittest.TestCase):
+    def test_replayed_ddr_uses_recorded_physical_addresses_and_output_lane(self):
+        command=dict(tag=2,slots=[1],op=9,binding=0,owners=[dict(input_ids=[31])],accepted=10,available=18,consumed=20)
+        data=b"".join(i.to_bytes(4,"little") for i in range(28));digest=hashlib.sha256(data).hexdigest()
+        tr=SimpleNamespace(commands=[command],numerics=[dict(tag=2,slot=1,slot_sha256=digest,token=31)],
+                           start=[5,0],finish=[1,25,8,12,3,2,30])
+        payload="0 1 20 24 28 100 4000\n"
+        for s in range(4):
+            payload+="4 1 31\n"+"".join(f"{0x1000*(l+1)+0x100*s:x} 4\n" for l in range(28))
+        with TemporaryDirectory() as name:
+            path=Path(name);(path/(digest+".z")).write_bytes(zlib.compress(data))
+            io=RecordedStation(tr,{2:[0x41f80000]},path,payload.encode(),True,2)
+            self.assertEqual(io.memory_read(0x1c100,4),data[-4:])
+            self.assertEqual(io.memory_read(0x28,4),bytes.fromhex("0000f841"))
+            with self.assertRaisesRegex(ValueError,"span"):io.memory_read(0x1c200,4)
+            with self.assertRaisesRegex(ValueError,"output word"):io.memory_read(0x2c,4)
+
     def test_offsite_payload_and_recovered_physical_owners_are_bound_together(self):
         r=verify_preflight(ROOT/"evidence/v2/dag-board")
         self.assertEqual((r["contexts"],r["programs"],r["vendor_ports"]),(4,35,484))
         self.assertEqual((r["rearmed_epoch"],r["rearmed_generation"],r["retry_token"]),(2,2,1372))
+        top=verify_elaboration(ROOT/"evidence/v2/dag-board")
+        self.assertEqual((len(top["hierarchy"]),top["critical_warnings"],top["errors"]),(8,0,0))
 
     def test_malformed_relocation_cannot_overwrite_an_earlier_range(self):
         with TemporaryDirectory() as tmp:
