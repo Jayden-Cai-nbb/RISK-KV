@@ -6,9 +6,9 @@
 | --- | --- |
 | [VU440 实验站交付](docs/v2/vu440-handoff.md) | 稳定 W1 包支持三种恢复路径。增量包在同一 ROM 和位流上选择四行或八行 prefill。[稳定包校验](evidence/v2/vu440-preflight/delivery.json) · [增量包与离线重建回执](evidence/v2/vu440-wide/delivery.json) |
 | [四槽 DAG 板级候选](docs/v2/vu440-dag-handoff.md) | 同一位流运行两条冷图，支持真实工具、条件复核、按任务取消与受控复位。已验证离线镜像和两代恢复。[站点增量包校验](evidence/v2/dag-board/delivery.json) |
-| [四槽物理 KV 读写](docs/experiments/2026-11-29-native-paged.md) | 236,544 笔真实 NPU 写回中的私有追加、已发布前缀与填充字节，含物理页重建和迟到写验证 |
+| [四槽物理 KV 读写](docs/experiments/2026-11-29-native-paged.md) | 四个 Worker 两轮解码的六组原生 RTL 对照。16-token 共享页节省 19.44% 帧容量，较相同页格式的私有组节省 0.166% 服务周期 |
 | [完整冷图计时入口](docs/experiments/2026-11-29-cold-native.md) | 四槽实际 RV32/NPU 运行及基于相同固件的四种调度宽度预测 |
-| [物理 MXU 列数](docs/experiments/2026-11-29-mxu-columns.md) | 首八个 W1 token 在等工作、等 DDR 流量下的四/八列对照及整机预测 |
+| [物理 MXU 列数](docs/experiments/2026-11-29-mxu-columns.md) | 等工作量的首八个 W1 token、四列与八列 VU440 布线、完整 W1 权重地址流与 SRAM 容量扫描 |
 | [空 KV 启动的两条完整图](docs/experiments/2026-11-29-cold-dag.md) | 固件根据真实 Worker 分歧追加第三轮复核，7 个模型任务、14 次输出与独立冷算一致 |
 | [物理分页读端](docs/experiments/2026-11-29-paged-reader.md) | 真实 K/KS/VT/VS 扇区的逐页/extent、共享读、长度裁剪与独立 VU440 布线 |
 | [完整 W1 的宽 prefill](docs/experiments/2026-11-29-prefill-tile.md) | 等算术、等数值的四行与八行 RTL 配对，整机 JCT 减少 7.99%，实际 native 读取减少 41.21% |
