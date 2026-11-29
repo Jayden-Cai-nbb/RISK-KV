@@ -26,6 +26,16 @@ from board_binding import load_profile,managed_predecessor,station_arguments
 
 
 class BoardHandoffTests(unittest.TestCase):
+    def test_station_transfer_set_contains_the_three_qualified_archives(self):
+        evidence=ROOT/"evidence/v2"
+        case=json.loads((evidence/"vu440-preflight/transfer-set.json").read_bytes())
+        originals=[json.loads((evidence/name/"delivery.json").read_bytes()) for name in ("vu440-preflight","vu440-wide","dag-board")]
+        self.assertEqual(case["archives"],[{k:r[k] for k in ("archive","bytes","sha256","source_commit")} for r in originals])
+        self.assertEqual(case["archive_bytes"],sum(r["bytes"] for r in originals))
+        sums="".join(r["sha256"]+"  "+r["archive"]+"\n" for r in originals).encode()
+        self.assertEqual(hashlib.sha256(sums).hexdigest(),case["sha256sums_sha256"])
+        self.assertEqual(hashlib.sha256((ROOT/"docs/v2/vu440-transfer.md").read_bytes()).hexdigest(),case["guide_sha256"])
+
     def test_same_board_rom_consumes_eight_real_tokens_in_both_modes(self):
         result=verify_wide(ROOT/"evidence/v2/vu440-wide")
         a,b=result["runs"].values()
@@ -58,8 +68,8 @@ class BoardHandoffTests(unittest.TestCase):
             self.assertEqual([(r["case"],r["tile_rows"]) for r in rows],[("numeric",4),("numeric",8),("cancel",8),("perf",4),("perf",8)])
             self.assertTrue(all(r["policy"]=="auto" for r in rows))
             stage_platform(root/"base.v");stage_platform(root/"wide.v",8)
-            self.assertNotIn(".MAX_ROWS(8)",(root/"base.v").read_text())
-            self.assertEqual((root/"wide.v").read_text().count(".MAX_ROWS(8)"),1)
+            self.assertNotIn(".MAX_ROWS(8)",(root/"base.v").read_text(encoding="utf8"))
+            self.assertEqual((root/"wide.v").read_text(encoding="utf8").count(".MAX_ROWS(8)"),1)
             same=dict(status="passed",case="perf",policy="auto",work_sha256=work_signature(original),tokens=spec["tokens"],
                       messages=[24,24],read_bytes=64,write_beat_bytes=64,target_serial="rack",core_hz=50000000,
                       clock_measurement=dict(lower_hz=49900000,upper_hz=50100000,estimate_hz=50000000),

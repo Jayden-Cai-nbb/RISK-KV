@@ -2,7 +2,9 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import shlex
 from tempfile import TemporaryDirectory
@@ -13,14 +15,46 @@ from common import ROOT, read, save, sha
 from w1_rtl import check
 
 
+def assemble(archives,out):
+    records=[read(ROOT/"evidence/v2"/study/"delivery.json") for study in ("vu440-preflight","vu440-wide","dag-board")]
+    base=records[0]
+    check(all(r["status"]=="verified" for r in records) and all(r["base_archive_sha256"]==base["sha256"]
+          and r["base_source_commit"]==base["source_commit"] for r in records[1:]),"Supplements do not match the released base")
+    by_name={f.name:f for f in archives}
+    check(set(by_name)=={r["archive"] for r in records},"Supply the three released archives")
+    for r in records:
+        file=by_name[r["archive"]]
+        check(file.stat().st_size==r["bytes"] and sha(file)==r["sha256"],"Source archive differs: "+file.name)
+    out.mkdir(parents=True,exist_ok=False)
+    for r in records:
+        name=r["archive"]
+        try:os.link(by_name[name],out/name)
+        except OSError:shutil.copyfile(by_name[name],out/name)
+        check(sha(out/name)==r["sha256"],"Transferred archive differs: "+name)
+    recheck="".join(r["sha256"]+"  "+r["archive"]+"\n" for r in records)
+    (out/"SHA256SUMS").write_text(recheck,encoding="ascii",newline="\n")
+    shutil.copyfile(ROOT/"docs/v2/vu440-transfer.md",out/"START.md")
+    record=dict(status="verified",archives=[{k:r[k] for k in ("archive","bytes","sha256","source_commit")} for r in records],
+                archive_bytes=sum(r["bytes"] for r in records),sha256sums_sha256=sha(out/"SHA256SUMS"),guide_sha256=sha(out/"START.md"))
+    save(out/"transfer.json",record)
+    print(json.dumps(record,indent=2))
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--kit",type=Path,required=True);p.add_argument("--output",type=Path,required=True)
+    inputs=p.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--kit",type=Path)
+    inputs.add_argument("--assemble",type=Path,nargs=3,metavar=("BASE","WIDE","DAG4"),help="Verify the three releases and assemble a single offline transfer directory")
+    p.add_argument("--output",type=Path,required=True)
     p.add_argument("--branch",default="codex/v2-agent")
     variant=p.add_mutually_exclusive_group()
     variant.add_argument("--wide-delta",type=Path,help="Package the dual-plan W1 supplement against the released stable payload")
     variant.add_argument("--dag-delta",type=Path,help="Package the four-resident-context W1/W2 service against the stable payload")
-    a=p.parse_args();kit=a.kit.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    a=p.parse_args();out=a.output.resolve()
+    if a.assemble:
+        if a.wide_delta or a.dag_delta:p.error("Pass released ZIPs to --assemble")
+        return assemble(a.assemble,out)
+    kit=a.kit.resolve();out.mkdir(parents=True,exist_ok=False)
     check(read(kit/"manifest.json")["schema"]==SCHEMA,"Use the released W1 payload as the base")
     payload=verify(kit);ref="refs/heads/"+a.branch
     git=["git","-C",str(ROOT)]

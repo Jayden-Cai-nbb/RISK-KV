@@ -4,7 +4,7 @@
 
 | 入口 | 当前用途 |
 | --- | --- |
-| [VU440 实验站交付](docs/v2/vu440-handoff.md) | 稳定 W1 包支持三种恢复路径。增量包在同一 ROM 和位流上选择四行或八行 prefill。[稳定包校验](evidence/v2/vu440-preflight/delivery.json) · [增量包与离线重建回执](evidence/v2/vu440-wide/delivery.json) |
+| [VU440 实验站交付](docs/v2/vu440-handoff.md) | 一个离线目录包含稳定 W1、宽 prefill 及四槽 DAG 三个包。站点可逐包核对 SHA-256。[交付清单与版本](evidence/v2/vu440-preflight/transfer-set.json) |
 | [四槽 DAG 板级候选](docs/v2/vu440-dag-handoff.md) | 同一位流运行两条冷图，支持真实工具、条件复核、按任务取消与受控复位。已验证离线镜像和两代恢复。[站点增量包校验](evidence/v2/dag-board/delivery.json) |
 | [四槽物理 KV 读写](docs/experiments/2026-11-29-native-paged.md) | 四个 Worker 两轮解码的六组原生 RTL 对照。16-token 共享页节省 19.44% 帧容量，较相同页格式的私有组节省 0.166% 服务周期 |
 | [完整冷图计时入口](docs/experiments/2026-11-29-cold-native.md) | 四槽实际 RV32/NPU 运行及基于相同固件的四种调度宽度预测 |

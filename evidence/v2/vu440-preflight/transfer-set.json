@@ -1,0 +1,26 @@
+{
+  "status": "verified",
+  "archives": [
+    {
+      "archive": "risk-agent-v2-vu440.zip",
+      "bytes": 1105953977,
+      "sha256": "5f8cd205cd7872bd149e98fa6596b775c684877d8fedb28318879b6c61de013b",
+      "source_commit": "e325ee913dd358e34439db545c87451c7fa9495b"
+    },
+    {
+      "archive": "risk-agent-v2-vu440-wide.zip",
+      "bytes": 813536,
+      "sha256": "bf1e91b720eff69ea54882144a098ae0bae4babe901f075d12c1c0d751ad949c",
+      "source_commit": "ae5502cd1201ae7be968059b13438f98c27d6217"
+    },
+    {
+      "archive": "risk-agent-v2-vu440-dag4.zip",
+      "bytes": 2097817,
+      "sha256": "a45935ad877abe90fcd73819dec4f15b5f1cafacc8a17647888220366b2a5960",
+      "source_commit": "1fd137de8722bdbb05fe9fb6b5ea598df25829e5"
+    }
+  ],
+  "archive_bytes": 1108865330,
+  "sha256sums_sha256": "3c40a28329b8196022b8fadbb7c085a2db9860bde08fe02b4fefd5980c649545",
+  "guide_sha256": "5debd5d9e09af529c9a940799b00d4df662dd4d2e4845963191ea532735a5943"
+}
