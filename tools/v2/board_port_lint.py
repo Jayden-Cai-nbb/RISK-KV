@@ -6,6 +6,7 @@ import subprocess
 
 from common import ROOT, manifest, save, sha
 from board_sources import PLATFORM, PORT, service_filelist, stage_platform
+from mxu_columns import COMPUTE,select as select_columns
 from w1_rtl import check
 
 MODULES=("rkv_m1_host_router","rkv_m1_axi_fabric","rkv_m1_axi_clock_converter")
@@ -34,6 +35,7 @@ def main():
     for s in ("router","fabric","cdc","output"):p.add_argument("--"+s,type=Path,required=True)
     p.add_argument("--board-ip",type=Path,help="Example project's generated sources_1/ip with reviewed MIG clock exports")
     p.add_argument("--max-prefill-rows",choices=(4,8),type=int,default=4)
+    p.add_argument("--mxu-columns",choices=(4,8),type=int,default=4)
     p.add_argument("--personality",choices=("w1","dag4"),default="w1")
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     files=[ROOT/n for f in ("platform/m1/platform.f",service_filelist(a.personality)) for n in (ROOT/f).read_text().splitlines() if n]
@@ -54,6 +56,9 @@ def main():
         info["max_prefill_rows"]=a.max_prefill_rows
         info["bound_platform_sha256"]=sha(bound)
         files[files.index(ROOT/PLATFORM)]=bound
+        files=select_columns(files,out,a.mxu_columns,create=True)
+        compute,=[f for f in files if f.name==COMPUTE.name]
+        info.update(mxu_columns=a.mxu_columns,bound_compute_sha256=sha(compute))
         endpoints=out/"vendor-interfaces.v";interfaces=[]
         for name,path in modules.items():
             stub,n=interface(path,name);interfaces.append(stub);info["interfaces"][name]=dict(source_sha256=sha(path),port_count=n)

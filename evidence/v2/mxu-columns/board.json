@@ -1,0 +1,18 @@
+{
+  "status": "elaborated",
+  "scope": "production top up to the nine vendor IP interfaces",
+  "raw_sha256": "f33645411d8cc5e1b2107f28fac2a47e5c48f9a47df48e2dc414b59ce7bbff1f",
+  "result": {
+    "physical_columns": [
+      4,
+      8
+    ],
+    "row_limit": 8,
+    "vendor_interfaces": 9,
+    "vendor_ports": 484,
+    "joint_kit_sha256": "8bfeeb0d0a8c04700c478401b9364db31cb657990a001c81aebcd8eb6f64a37e",
+    "base_source": "ae5502cd1201ae7be968059b13438f98c27d6217",
+    "original_compute_sha256": "54d8598d65b92710b3b54097d429287dd021afc5a17ba2206dc3003bd9fef609",
+    "candidate_compute_sha256": "145dd832beaa3190f445a2b6d3be467732181f57a114339ab8dcf07573e47726"
+  }
+}
