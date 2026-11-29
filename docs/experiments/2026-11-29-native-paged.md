@@ -29,3 +29,32 @@ python3 -B tools/v2/paged_writeback.py build --output build/page-writer
 python3 -B tools/v2/paged_writeback.py run --build build/page-writer --input build/page-input --trace build/native-writes --gold build/page-gold --output build/page-replay
 python3 -S -B tools/v2/paged_native_report.py verify-stores --output evidence/v2/paged-native
 ```
+
+### 单 NPU 连续执行两轮
+
+同一台 openTPU 从四个真实 Worker 的热检查点执行两轮，每轮的输出直接进入下一轮。各组均执行 5,002,756,096 次 INT8 MAC，核对八份完整 logits 及 28 层 KV，并返回相同的四个 EOS。所有映射组在两轮末尾分别与独立的完整物理帧池逐字节摘要对照。DDR 采用种子 7440、10% 背压、最小读延迟 8 拍。下表记录物理存储侧接受的 64 B 事务。
+
+| 寻址和映射方式 | 两次服务周期 | 物理读 beat | KV 收集读 | 写前核对读 | 物理写 beat |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 连续地址旁路 | 13,053,460 | 21,167,788 | 0 | 0 | 312,520 |
+| 连续地址，用有效长度筛选 | 54,644,501 | 20,552,974 | 1,365,504 | 231,010 | 312,520 |
+| 16-token 私有页 | 85,161,646 | 22,201,389 | 2,557,673 | 687,256 | 312,520 |
+| 16-token 共享页 | 85,020,174 | 22,192,175 | 2,548,686 | 687,029 | 312,520 |
+| 共享页，地址计算插入寄存器 | 92,345,129 | 22,208,778 | 2,564,460 | 687,858 | 312,520 |
+| 共享页，修正反压仲裁并直通整扇区读 | 86,772,623 | 22,269,536 | 2,363,335 | 689,863 | 312,520 |
+
+前四行共用同一可执行文件。物理共享节约 6,623,232 B 活跃帧（19.44%），相对同页格式的私有组只节约 141,472 拍（0.166%）。共享组的服务周期仍为连续旁路的 6.51 倍。该原型在处理分段 KV 时要排空普通访存，维护页权限及写前核对；转置 V 的一个虚拟扇区又可能跨多个物理扇区。连续有效长度筛选虽然减少了读取，串行处理仍拉长了服务窗口。目前竞赛交付继续使用连续布局。[逐命令原生事件、源码快照及数字结果](../../evidence/v2/paged-native/npu.json) · [原始事件归档](../../evidence/v2/paged-native/npu-raw.zip)
+
+后两行来自不同 RTL 版本。早期版本在另一个通道获得页访问权时，可能提前撤回已提出且受反压的普通请求。定向测试保留了首个失败和修复后的握手记录。修正版直通 259,878 笔对齐且留在原通道的读，并在同通道旧读排空后本地完成 845,824 笔纯填充读。不同版本间 5,572,506 拍的差额包含仲裁改动。[仲裁首错与修复](../../evidence/v2/paged-native/admission.json)
+
+在相同源码的 VU440 独立布线对照下，给早期地址转换插入寄存器，20 ns 约束的寄存器间 setup 余量从 −3.728 ns 提至 +1.286 ns。修正仲裁后，登记地址的基础版使用 11,476 LUT、7 DSP；开启双口读直通后为 13,204 LUT、17 DSP，寄存器间 setup 为 +1.108 / +1.037 ns，hold 为 +0.053 / +0.055 ns。四个模块在零外部延迟约束下的全局最差 hold 均为 −0.196 ns。[布局布线报告与综合参数](../../evidence/v2/paged-native/npu-area.json)
+
+上游 QST 写队列实际保留了字节使能，却为每个部分写先填读原数据，再对 native 端口发出全使能写。候选适配器将聚合后的使能直接送至支持字节写的 native 目标。48 笔别名、拆分握手和后续读取的定向实测中，填读从 48 降为 0，使能字节从 3,072 降为 54，内存及相邻字节一致。[两种真实适配器的定向测试](../../tb/v2/tb_native_sw_mask.sv)
+
+```bash
+python3 -S -B tools/v2/paged_npu_report.py verify --output evidence/v2/paged-native
+python3 -S -B tools/v2/paged_npu_report.py verify-area --output evidence/v2/paged-native
+python3 -B tools/v2/agent_batch_rtl.py build --kv-pager --register-map --fast-reads --output build/page-batch
+python3 -B tools/v2/agent_batch_rtl.py run --build build/page-batch --arm batch --input build/four-pack \
+  --map-input build/page-input --frame-gold build/page-gold --page-mode mapped --output build/page-batch-run
+```

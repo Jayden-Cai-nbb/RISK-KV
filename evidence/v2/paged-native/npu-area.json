@@ -1,0 +1,79 @@
+{
+  "status": "routed",
+  "scope": "paired native bridge on VU440, 20 ns, zero external IO delays",
+  "raw_sha256": "fa95dc36220816fe0f1cb3c7ab66eaa37b430f3eb77cceee2c5af27668b93d68",
+  "result": {
+    "register_translation": {
+      "early": {
+        "bram_tiles": 0,
+        "dsps": 7,
+        "hold_ns": "-0.196",
+        "luts": 12867,
+        "part": "xcvu440-flga2892-1-c",
+        "period_ns": "20.000",
+        "reg_hold_ns": "0.055",
+        "reg_setup_ns": "-3.728",
+        "registers": 6360,
+        "setup_ns": "-3.728",
+        "tool": "2019.1",
+        "variant": "pager16"
+      },
+      "early_pipe": {
+        "bram_tiles": 0,
+        "dsps": 7,
+        "hold_ns": "-0.196",
+        "luts": 11477,
+        "part": "xcvu440-flga2892-1-c",
+        "period_ns": "20.000",
+        "reg_hold_ns": "0.053",
+        "reg_setup_ns": "1.286",
+        "registers": 6413,
+        "setup_ns": "1.286",
+        "tool": "2019.1",
+        "variant": "pager16pipe"
+      },
+      "delta": {
+        "luts": -1390,
+        "registers": 53,
+        "bram_tiles": 0,
+        "dsps": 0
+      }
+    },
+    "fast_reads": {
+      "fixed_pipe": {
+        "bram_tiles": 0,
+        "dsps": 7,
+        "hold_ns": "-0.196",
+        "luts": 11476,
+        "part": "xcvu440-flga2892-1-c",
+        "period_ns": "20.000",
+        "reg_hold_ns": "0.053",
+        "reg_setup_ns": "1.108",
+        "registers": 6417,
+        "setup_ns": "1.108",
+        "tool": "2019.1",
+        "variant": "pager16pipe"
+      },
+      "fixed_fast": {
+        "bram_tiles": 0,
+        "dsps": 17,
+        "hold_ns": "-0.196",
+        "luts": 13204,
+        "part": "xcvu440-flga2892-1-c",
+        "period_ns": "20.000",
+        "reg_hold_ns": "0.055",
+        "reg_setup_ns": "1.037",
+        "registers": 6481,
+        "setup_ns": "1.037",
+        "tool": "2019.1",
+        "variant": "pager16fast"
+      },
+      "delta": {
+        "luts": 1728,
+        "registers": 64,
+        "bram_tiles": 0,
+        "dsps": 10
+      }
+    }
+  }
+}

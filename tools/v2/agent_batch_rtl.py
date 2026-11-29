@@ -10,6 +10,7 @@ import subprocess
 from common import ROOT, manifest, read, save, sha
 from n0_rtl import compile_sim, rtl_sources, swap_words
 from w1_rtl import check, extent_bytes
+from native_sw_mask import files as mask_files,source_hashes
 
 TOP="tb_agent_batch"
 
@@ -62,14 +63,14 @@ def run(a,out,rep):
     built=read(build/"summary.json");prepared=read(bundle/"summary.json");exe=build/"obj"/("V"+TOP)
     use_pager=built.get("kv_pager",False)
     check(built["status"]==prepared["status"]=="passed" and sha(exe)==built["executable_sha256"] and
-          bool(a.map_input)==use_pager and built["rtl_sources"]=={p.relative_to(ROOT).as_posix():sha(p) for p in sources(use_pager)},"Stale batch build or map selection")
+          bool(a.map_input)==use_pager and built["rtl_sources"]==source_hashes(mask_files(sources(use_pager),build,built.get("masked_sw",False)),build),"Stale batch build or map selection")
     for name,h in prepared["inputs"].items():check(sha(bundle/name)==h,"Changed batch input "+name)
     try:os.link(bundle/"dram_0.bin",out/"dram_0.bin")
     except OSError:shutil.copyfile(bundle/"dram_0.bin",out/"dram_0.bin")
     shutil.copyfile(bundle/(a.arm+".txt"),out/"descriptors.txt")
     job=read(bundle/(a.arm+".json"));expect={(v["step"],v["slot"]):v for v in job["expected"]}
     options=[str(exe),"+dir="+str(out),"+boot","+axi_seed=7440","+axi_stall=10","+axi_lat=8","+nat_wdl=12","+nat_cq=16","+nat_wq=16"]
-    counters=[];numeric=[];physical=[];passed=False;frames=None
+    counters=[];numeric=[];physical=[];fast_reads=[];passed=False;frames=None
     rep.update(arm=a.arm,simulation_command=options,build_sha256=sha(build/"summary.json"),pack_sha256=sha(bundle/"summary.json"))
     if use_pager:
         from paged_frame_check import FrameTrial
@@ -96,6 +97,9 @@ def run(a,out,rep):
                 elif words[0]=="BATCH_PHYSICAL":
                     tag,*v=map(int,words[1:]);check(tag==len(physical)+1 and use_pager,"Wrong physical receipt")
                     physical.append(dict(zip(("read_beats","write_beats","kv_gather_reads","kv_validation_reads","kv_scatter_writes","kv_strobed_bytes"),v,strict=True)))
+                elif words[0]=="BATCH_FAST":
+                    tag,forward,zero=map(int,words[1:]);check(tag==len(fast_reads)+1,"Missing fast-read sample")
+                    fast_reads.append(dict(forwarded=forward,padding=zero))
                 elif words[0]=="BATCH_ROW":
                     tag,s=map(int,words[1:3]);src,dest=[int(w,16) for w in words[3:]]
                     launch=job["launches"][tag-1];i=launch["slots"].index(s);gold=expect[launch["step"],s]
@@ -128,6 +132,8 @@ def run(a,out,rep):
     if use_pager:
         check(len(physical)==len(counters),"Missing physical DDR samples")
         rep["physical"]=physical
+        if built.get("fast_reads"):
+            check(len(fast_reads)==len(counters),"Missing native probe");rep["fast_reads"]=fast_reads
         if frames:rep["physical_frame_hashes"]=frames.hashes
 
 
@@ -136,6 +142,8 @@ def main():
     b=sub.add_parser("build");b.add_argument("--jobs",type=int,default=4);b.add_argument("--threads",type=int,default=1)
     b.add_argument("--kv-pager",action="store_true");b.add_argument("--page-tokens",choices=(4,16,64,256),type=int,default=16)
     b.add_argument("--register-map",action="store_true",help="Register the translated address before sector alignment")
+    b.add_argument("--fast-reads",action="store_true",help="Forward same-channel unfragmented sectors and complete ordered all-padding reads locally")
+    b.add_argument("--masked-sw",action="store_true",help="Submit QST gather byte enables directly to a byte-masked native target")
     f=sub.add_parser("pack");f.add_argument("--isa",type=Path,required=True)
     r=sub.add_parser("run");r.add_argument("--build",type=Path,required=True);r.add_argument("--input",type=Path,required=True)
     r.add_argument("--arm",choices=("serial","batch"),required=True)
@@ -149,9 +157,9 @@ def main():
     save(out/"summary.json",rep)
     try:
         if a.action=="build":
-            rep.update(kv_pager=a.kv_pager,page_tokens=a.page_tokens,register_map=a.register_map)
-            compile_sim(a,out,rep,TOP,sources(a.kv_pager),["-CFLAGS","-O3 -march=native","-GWITH_PAGER="+str(int(a.kv_pager)),
-                "-GPAGE_TOKENS="+str(a.page_tokens),"-GREGISTER_MAP="+str(int(a.register_map))])
+            rep.update(kv_pager=a.kv_pager,page_tokens=a.page_tokens,register_map=a.register_map,fast_reads=a.fast_reads,masked_sw=a.masked_sw)
+            compile_sim(a,out,rep,TOP,mask_files(sources(a.kv_pager),out,a.masked_sw,create=True),["-CFLAGS","-O3 -march=native","-GWITH_PAGER="+str(int(a.kv_pager)),
+                "-GPAGE_TOKENS="+str(a.page_tokens),"-GREGISTER_MAP="+str(int(a.register_map)),"-GFAST_READS="+str(int(a.fast_reads))])
         else:{"pack":pack,"run":run}[a.action](a,out,rep)
         rep["status"]="passed"
     except BaseException as exc:

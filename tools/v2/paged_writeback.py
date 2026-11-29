@@ -52,6 +52,7 @@ if __name__=="__main__":
     b=s.add_parser("build");b.add_argument("--page-tokens",type=int,choices=(4,16,64,256),default=16)
     b.add_argument("--jobs",type=int,default=3);b.add_argument("--threads",type=int,default=1)
     probe=s.add_parser("native-protocol");probe.add_argument("--jobs",type=int,default=2);probe.add_argument("--threads",type=int,default=1)
+    probe.add_argument("--fast-reads",action="store_true")
     for sub in (b,probe):sub.add_argument("--register-map",action="store_true")
     v=s.add_parser("run");v.add_argument("--faults",action="store_true")
     for k in ("input","build","trace","gold"):v.add_argument("--"+k,type=Path,required=True)
@@ -67,9 +68,11 @@ if __name__=="__main__":
             top="tb_native_kv_pager"
             r["register_map"]=a.register_map
             exe=compile_sim(a,out,r,top,[FILES[0],ROOT/"rtl/v2/rkv_native_kv_pager.sv",ROOT/f"tb/v2/{top}.sv"],
-                            ["-GREGISTER_MAP="+str(int(a.register_map))])
+                            ["-GREGISTER_MAP="+str(int(a.register_map)),"-GFAST_READS="+str(int(a.fast_reads))])
             with (out/"simulation.log").open("w") as log:subprocess.run([str(exe)],stdout=log,stderr=subprocess.STDOUT,check=True,timeout=60)
-            check("NATIVE_KV_PAGER_PASS 1 1 1 2 127" in (out/"simulation.log").read_text().splitlines(),"Missing native page handshake result")
+            lines=(out/"simulation.log").read_text().splitlines()
+            check(("NATIVE_KV_PAGER_PASS 1 1 1 4 127" if a.fast_reads else "NATIVE_KV_PAGER_PASS 1 1 1 2 127") in lines and
+                  (not a.fast_reads or "NATIVE_FAST_READ_PASS 1 1 4" in lines),"Missing native page handshake or fast-read result")
             r["log_sha256"]=sha(out/"simulation.log")
         else:run(a,out,r)
         r["status"]="passed"

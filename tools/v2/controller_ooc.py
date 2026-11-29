@@ -11,7 +11,7 @@ from common import ROOT,PROFILE,manifest,read,save,sha
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("variant",choices=["dispatch","flat","strided","native16","native32","page16","extent16","context4","context8",
-                                      "pager16","pager16pipe","mxu4","mxu8"])
+                                      "pager16","pager16pipe","pager16fast","mxu4","mxu8"])
     p.add_argument("--vivado",default="vivado")
     p.add_argument("--reader-source",type=Path,help="Exact saved reader revision for a matched OOC experiment")
     p.add_argument("--output",type=Path,required=True)

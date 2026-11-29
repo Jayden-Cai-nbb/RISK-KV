@@ -3,7 +3,7 @@
 // transactions and finish any split command/data handshake. Only the virtual
 // sector completion is visible to the NPU's native retirement counters.
 module rkv_native_kv_pager #(
-    parameter int P=16,REGISTER_MAP=0,parameter logic [31:0] FIRST_KV=32'h011ac400,LAYER_STRIDE=32'h01356000,
+    parameter int P=16,REGISTER_MAP=0,FAST_READS=0,parameter logic [31:0] FIRST_KV=32'h011ac400,LAYER_STRIDE=32'h01356000,
     parameter logic [31:0] POOL_BASE=32'h60000000
 )(
     input logic clk,cold_reset,input logic [1:0] mode,input logic cache_enable,input logic [3:0] active_writers,
@@ -40,6 +40,9 @@ module rkv_native_kv_pager #(
     logic [1:0][24:0] beat_addr;
     logic [1:0][511:0] data_q;logic [1:0][63:0] mask_q;
     route_t routes[2];
+    logic [1:0][1:0] probe_slot;logic [1:0][7:0] probe_group;logic [1:0][17:0] probe_offset;
+    logic [1:0] probe_zero,probe_one,probed,zero_read,direct_read,zero_return,direct_read_take;
+    logic [1:0][31:0] probe_address,forward_address;
     logic [1:0][15:0] direct_reads,direct_writes,previous_done,done_delta;
     logic [31:0] generations[4],page_tag;
     logic owner,turn,selected,child_channel,child_write,child_cmd_sent,child_data_sent,child_error;
@@ -59,15 +62,18 @@ module rkv_native_kv_pager #(
     assign cfg_ready=idle && walker_cfg_ready;
     assign cfg_error=walker_error;
     for(genvar c=0;c<2;c++)begin
+        assign probe_slot[c]=routes[c].slot;assign probe_group[c]=routes[c].group_id;assign probe_offset[c]=routes[c].offset;
         assign done_delta[c]=m_wdone[c]-previous_done[c];
-        assign wanted[c]=cmd_full[c] && routes[c].kv && mode!=0 && (!is_write[c] || data_full[c]);
+        assign wanted[c]=cmd_full[c] && routes[c].kv && mode!=0 && (is_write[c] ? data_full[c] :
+                         (!FAST_READS || (probed[c] && !zero_read[c] && !direct_read[c])));
+        assign direct_read_take[c]=direct_read[c] && phase==DIRECT && m_cvalid[c] && m_cready[c];
     end
     assign selected=wanted[turn] ? turn : !turn;
     wire take_page=phase==DIRECT && |wanted && no_physical && cmd_sent==0 && data_sent==0 && offered==0 && !fault;
     assign logical_done=(walker_response && walker_ack && walker_status==0) ? (2'b01<<owner) : 0;
     assign walker_ack=phase==PAGE_ACTIVE && walker_response && walker_slot==routes[owner].slot &&
                       walker_gen==generations[routes[owner].slot] && walker_tag==page_tag && child==CHILD_IDLE;
-    rkv_paged_reader #(.P(P),.WRITE_CAPABLE(1),.REGISTER_MAP(REGISTER_MAP)) walk(.clk,.cold_reset,
+    rkv_paged_reader #(.P(P),.WRITE_CAPABLE(1),.REGISTER_MAP(REGISTER_MAP),.PROBE_READS(FAST_READS)) walk(.clk,.cold_reset,
         .cfg_valid(cfg_valid && configure_idle),.cfg_ready(walker_cfg_ready),.cfg_error(walker_error),.cfg_op,.cfg_slot,.cfg_gen,
         .cfg_floor,.cfg_length,.cfg_page,.cfg_frame,.cfg_private,
         .cmd_valid(phase==PAGE_ISSUE),.cmd_ready(walker_ready),.mapped(mode==2),.cache_enable,.trim_linear(1'b1),
@@ -77,18 +83,22 @@ module rkv_native_kv_pager #(
         .rsp_valid(walker_response),.rsp_slot(walker_slot),.rsp_status(walker_status),.rsp_gen(walker_gen),.rsp_tag(walker_tag),.rsp_data(walker_data),
         .ack_valid(walker_ack),.ack_slot(routes[owner].slot),.ack_gen(generations[routes[owner].slot]),.ack_tag(page_tag),.ack_take(),
         .mem_req_valid(req_valid),.mem_req_ready(req_ready),.mem_req_addr(req_addr),.mem_req_write(req_write),.mem_req_wdata(req_wdata),
-        .mem_req_wstrb(req_strobes),.mem_rsp_valid(child==CHILD_RETURN),.mem_rsp_error(child_error),.mem_rsp_data(child_rdata),.mem_rsp_ready(return_ready));
+        .mem_req_wstrb(req_strobes),.mem_rsp_valid(child==CHILD_RETURN),.mem_rsp_error(child_error),.mem_rsp_data(child_rdata),.mem_rsp_ready(return_ready),
+        .probe_slot,.probe_group,.probe_offset,.probe_zero,.probe_one,.probe_address);
     assign req_ready=phase==PAGE_ACTIVE && child==CHILD_IDLE && !fault;
     wire [31:0] physical_addr=(mode==2) ? POOL_BASE+req_addr : linear(beat_addr[owner],owner);
 
     always_comb begin
         m_cvalid=0;m_wvalid=0;m_cwe=0;m_caddr=beat_addr;m_wdata=data_q;m_wmask=mask_q;
-        ordinary_done=0;s_rvalid=0;s_rdata=m_rdata;
+        ordinary_done=0;zero_return=0;s_rvalid=0;s_rdata=m_rdata;
         if(phase==DIRECT)begin
             for(int c=0;c<2;c++)s_rvalid[c]=m_rvalid[c] && direct_reads[c]!=0 && !fault;
             for(int c=0;c<2;c++)begin
-                if(cmd_full[c] && (!routes[c].kv || mode==0) && (!is_write[c] || data_full[c]) &&
+                if(FAST_READS && cmd_full[c] && zero_read[c] && !fault && direct_reads[c]==0 && !m_rvalid[c])begin
+                    s_rvalid[c]=1;s_rdata[c]='0;ordinary_done[c]=1;zero_return[c]=1;
+                end else if(cmd_full[c] && (!routes[c].kv || mode==0 || direct_read[c]) && (!is_write[c] || data_full[c]) &&
                    (!fault || offered[c] || cmd_sent[c] || data_sent[c]) && (wanted==0 || offered[c] || cmd_sent[c] || data_sent[c]))begin
+                    if(direct_read[c])m_caddr[c]=forward_address[c][31:7];
                     m_cwe[c]=is_write[c];m_cvalid[c]=!cmd_sent[c];m_wvalid[c]=is_write[c] && !data_sent[c];
                     ordinary_done[c]=(cmd_sent[c] || (m_cvalid[c] && m_cready[c])) &&
                         (!is_write[c] || data_sent[c] || (m_wvalid[c] && m_wready[c]));
@@ -109,12 +119,20 @@ module rkv_native_kv_pager #(
     always_ff @(posedge clk)begin
         if(cold_reset)begin
             phase<=DIRECT;child<=CHILD_IDLE;cmd_full<=0;data_full<=0;cmd_sent<=0;data_sent<=0;offered<=0;direct_reads<='0;direct_writes<='0;
-            previous_done<='0;s_wdone<='0;owner<=0;turn<=0;page_tag<=0;fault<=0;is_write<=0;
+            previous_done<='0;s_wdone<='0;owner<=0;turn<=0;page_tag<=0;fault<=0;is_write<=0;probed<=0;zero_read<=0;direct_read<=0;
             for(int s=0;s<4;s++)generations[s]<=0;
         end else begin
             previous_done<=m_wdone;
             if(cfg_valid && cfg_ready && !cfg_error && cfg_op==0)generations[cfg_slot]<=cfg_gen;
             for(int c=0;c<2;c++)begin
+                if(FAST_READS && cmd_full[c] && routes[c].kv && !is_write[c] && mode!=0 && !probed[c])begin
+                    logic [31:0] phys;
+                    phys=mode==2 ? POOL_BASE+probe_address[c] : linear(beat_addr[c],1'(c));
+                    probed[c]<=1;zero_read[c]<=probe_zero[c];
+                    // Direct forwarding retains native return order only on the original channel.
+                    direct_read[c]<=probe_one[c] && !phys[31] && phys[5:0]==0 && ((phys[6] ^ (^phys[31:7]))==1'(c));
+                    forward_address[c]<=phys;
+                end
                 if(phase==DIRECT)begin
                     direct_reads[c]<=direct_reads[c]+16'(m_cvalid[c] && m_cready[c] && !m_cwe[c])-16'(m_rvalid[c]);
                     direct_writes[c]<=direct_writes[c]+16'(m_cvalid[c] && m_cready[c] && m_cwe[c])-done_delta[c];
@@ -132,6 +150,7 @@ module rkv_native_kv_pager #(
                     route_t dest;
                     dest=locate(linear(s_caddr[c],1'(c)));
                     cmd_full[c]<=1;is_write[c]<=s_cwe[c];beat_addr[c]<=s_caddr[c];routes[c]<=dest;
+                    probed[c]<=0;zero_read[c]<=0;direct_read[c]<=0;
                     if(linear(s_caddr[c],1'(c))>=POOL_BASE || mode==3 || (dest.kv && s_cwe[c] && !active_writers[dest.slot]))fault<=1;
                 end
                 if(s_wvalid[c] && s_wready[c])begin data_full[c]<=1;data_q[c]<=s_wdata[c];mask_q[c]<=s_wmask[c];end

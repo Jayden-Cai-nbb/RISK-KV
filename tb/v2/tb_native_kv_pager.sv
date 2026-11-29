@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_native_kv_pager #(parameter int REGISTER_MAP=0);
+module tb_native_kv_pager #(parameter int REGISTER_MAP=0,FAST_READS=0);
     bit clk;always #1 clk=~clk;
     logic cold_reset=1,cache_enable=1,cfg_valid=0,cfg_ready,cfg_error,cfg_private=1,idle,fault;
     logic [1:0] mode=2,cfg_op,cfg_slot=0;logic [3:0] active_writers=1;
@@ -8,7 +8,7 @@ module tb_native_kv_pager #(parameter int REGISTER_MAP=0);
     logic [1:0][24:0] s_caddr;logic [1:0][511:0] s_wdata,s_rdata;logic [1:0][63:0] s_wmask;logic [1:0][15:0] s_wdone;
     logic [1:0] m_cvalid,m_cwe,m_wvalid,m_cready=3,m_wready=3,m_rvalid=0;
     logic [1:0][24:0] m_caddr;logic [1:0][511:0] m_wdata,m_rdata;logic [1:0][63:0] m_wmask;logic [1:0][15:0] m_wdone=0;
-    rkv_native_kv_pager #(.REGISTER_MAP(REGISTER_MAP)) dut(.*);
+    rkv_native_kv_pager #(.REGISTER_MAP(REGISTER_MAP),.FAST_READS(FAST_READS)) dut(.*);
     localparam int VIRTUAL=32'h011ac400,PHYSICAL=32'h60000000+5*946176,ORDINARY=32'h00004040;
     localparam logic [511:0] VALUE={16{32'h89abcdef}};
     function automatic bit ch(input int a);return a[6]^(^a[31:7]);endfunction
@@ -29,7 +29,7 @@ module tb_native_kv_pager #(parameter int REGISTER_MAP=0);
         do @(posedge clk);while(!s_wready[c]);
         @(negedge clk);s_wvalid[c]=0;
     endtask
-    int ordinary=0,physical_w=0,physical_r=0,write_data=0,response_count=0,cycles=0;
+    int ordinary=0,physical_w=0,physical_r=0,write_data=0,response_count=0,cycles=0,fast=0,zero=0;
     always @(posedge clk)begin
         cycles++;if(cycles>5000)$fatal(1,"native ownership watchdog");
         for(int c=0;c<2;c++)begin
@@ -37,6 +37,7 @@ module tb_native_kv_pager #(parameter int REGISTER_MAP=0);
                 if(addr(c)==ORDINARY && !m_cwe[c])ordinary++;
                 else if(addr(c)==PHYSICAL && m_cwe[c])physical_w++;
                 else if(addr(c)==PHYSICAL && !m_cwe[c])physical_r++;
+                else if(FAST_READS && addr(c)==32'h60000000+7*946176 && !m_cwe[c])fast++;
                 else $fatal(1,"unowned physical command %h",addr(c));
             end
             if(m_wvalid[c] && m_wready[c])begin
@@ -45,9 +46,12 @@ module tb_native_kv_pager #(parameter int REGISTER_MAP=0);
             end
             if(s_rvalid[c])begin
                 if((response_count==0 && (c!=ch(ORDINARY) || s_rdata[c]!=512'd17)) ||
-                   (response_count==1 && (c!=ch(VIRTUAL) || s_rdata[c]!=VALUE)) || response_count>1)$fatal(1,"wrong return owner");
+                   (response_count==1 && (c!=ch(VIRTUAL) || s_rdata[c]!=VALUE)) ||
+                   (response_count==2 && (!FAST_READS || c!=ch(VIRTUAL) || s_rdata[c]!=101)) ||
+                   (response_count==3 && (!FAST_READS || c!=ch(VIRTUAL) || s_rdata[c]!='0)) || response_count>3)$fatal(1,"wrong return owner");
                 response_count++;
             end
+            if(dut.zero_return[c])zero++;
         end
     end
     initial begin
@@ -71,6 +75,15 @@ module tb_native_kv_pager #(parameter int REGISTER_MAP=0);
         repeat(23)begin @(negedge clk);if(cfg_ready || response_count!=1 || fault)$fatal(1,"read still owns page");end
         cfg_valid=0;m_rdata[ch(PHYSICAL)]=VALUE;m_rvalid[ch(PHYSICAL)]=1;
         @(posedge clk);@(negedge clk);m_rvalid=0;wait(response_count==2);wait(idle);
+        if(FAST_READS)begin
+            cfg_frame=7;config_map(1);command(VIRTUAL,0);wait(fast==1);
+            command(VIRTUAL+192,0);
+            repeat(17)begin @(negedge clk);if(response_count!=2 || zero || cfg_ready)$fatal(1,"padding overtook an older physical read");end
+            m_rdata[ch(VIRTUAL)]=101;m_rvalid[ch(VIRTUAL)]=1;@(posedge clk);@(negedge clk);m_rvalid=0;
+            wait(response_count==4);wait(idle);
+            if(fast!=1 || zero!=1 || fault)$fatal(1,"wrong direct or padding return");
+            $display("NATIVE_FAST_READ_PASS %0d %0d %0d",fast,zero,response_count);
+        end
         cfg_gen=2;cfg_length=0;config_map(0);
         command(32'h60000000,0);wait(fault);repeat(5)@(negedge clk);
         if(physical_r!=1 || physical_w!=1 || write_data!=1 || ordinary!=1 || |s_cready || cfg_ready)$fatal(1,"physical bypass or duplicate retirement");

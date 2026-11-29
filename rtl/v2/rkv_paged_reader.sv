@@ -1,6 +1,6 @@
 // K/KS/VT/VS sector access. The page owner supplies pinned mappings and a private
 // append interval. One command owns its children through storage retirement and ACK.
-module rkv_paged_reader #(parameter int P=16,LINES=8,EXTENTS=0,MAX_EXTENTS=8,WRITE_CAPABLE=0,REGISTER_MAP=0)(
+module rkv_paged_reader #(parameter int P=16,LINES=8,EXTENTS=0,MAX_EXTENTS=8,WRITE_CAPABLE=0,REGISTER_MAP=0,PROBE_READS=0)(
     input logic clk,cold_reset,
     input logic cfg_valid,output logic cfg_ready,cfg_error,input logic [1:0] cfg_op,cfg_slot,
     input logic [31:0] cfg_gen,input logic [9:0] cfg_length,cfg_frame,input logic [6:0] cfg_page,
@@ -14,7 +14,9 @@ module rkv_paged_reader #(parameter int P=16,LINES=8,EXTENTS=0,MAX_EXTENTS=8,WRI
     output logic [511:0] rsp_data,input logic ack_valid,input logic [1:0] ack_slot,input logic [31:0] ack_gen,ack_tag,
     output logic ack_take,mem_req_valid,input logic mem_req_ready,output logic [31:0] mem_req_addr,
     input logic mem_rsp_valid,mem_rsp_error,input logic [511:0] mem_rsp_data,output logic mem_rsp_ready,
-    output logic mem_req_write,output logic [511:0] mem_req_wdata,output logic [63:0] mem_req_wstrb
+    output logic mem_req_write,output logic [511:0] mem_req_wdata,output logic [63:0] mem_req_wstrb,
+    input logic [1:0][1:0] probe_slot,input logic [1:0][7:0] probe_group,input logic [1:0][17:0] probe_offset,
+    output logic [1:0] probe_zero,probe_one,output logic [1:0][31:0] probe_address
 );
     localparam int CAP=512,D=128,GROUPS=224,NP=CAP/P,REC=CAP*(2*D+8),PAGE_REC=P*(2*D+8);
     initial if(P<4 || P>256 || 256%P!=0 || (P&(P-1))!=0 || LINES<2 || (LINES&(LINES-1))!=0)
@@ -63,46 +65,61 @@ module rkv_paged_reader #(parameter int P=16,LINES=8,EXTENTS=0,MAX_EXTENTS=8,WRI
     assign cancel_take=running && cancel_valid && !cancelled && cancel_gen==rsp_gen && cancel_tag==rsp_tag && cancel_slot==rsp_slot;
     assign mem_req_valid=phase==REQUEST;assign mem_rsp_ready=phase==RETURN_DATA;
     function automatic int unsigned smaller(input int unsigned a,b);return a<b ? a : b;endfunction
-    always_comb begin
+    function automatic fragment_t describe(input logic [1:0] slot,input logic [7:0] grp,input logic [17:0] base,
+        input logic [6:0] index_in_beat,input bit mapped_layout,clip,writing);
+        fragment_t f;
         int unsigned off,pos,lane,local_at,limit,valid_bytes,local_limit,page,frame,width,byte_in_pos;
         logic found;
-        off=32'(base_offset)+32'(cursor);limit=64-32'(cursor);width=4;byte_in_pos=off%4;
+        off=32'(base)+32'(index_in_beat);limit=64-32'(index_in_beat);width=4;byte_in_pos=off%4;
         if(off<CAP*D)begin
             pos=off/D;lane=off%D;local_at=(pos%P)*D+lane;
             width=D;byte_in_pos=lane;
-            local_limit=(P-pos%P)*D-lane;valid_bytes=(32'(lengths[rsp_slot])-pos)*D-lane;
+            local_limit=(P-pos%P)*D-lane;valid_bytes=(32'(lengths[slot])-pos)*D-lane;
         end else if(off<CAP*(D+4))begin
             off-=CAP*D;pos=off/4;lane=off%4;local_at=P*D+(pos%P)*4+lane;
-            local_limit=(P-pos%P)*4-lane;valid_bytes=(32'(lengths[rsp_slot])-pos)*4-lane;
+            local_limit=(P-pos%P)*4-lane;valid_bytes=(32'(lengths[slot])-pos)*4-lane;
         end else if(off<CAP*(2*D+4))begin
             off-=CAP*(D+4);pos=(off/(256*D))*256+off%256;lane=(off/256)%D;
             width=1;byte_in_pos=0;
-            local_at=P*(D+4)+lane*P+pos%P;local_limit=P-pos%P;valid_bytes=32'(lengths[rsp_slot])-pos;
+            local_at=P*(D+4)+lane*P+pos%P;local_limit=P-pos%P;valid_bytes=32'(lengths[slot])-pos;
         end else begin
             off-=CAP*(2*D+4);pos=off/4;lane=off%4;local_at=P*(2*D+4)+(pos%P)*4+lane;
-            local_limit=(P-pos%P)*4-lane;valid_bytes=(32'(lengths[rsp_slot])-pos)*4-lane;
+            local_limit=(P-pos%P)*4-lane;valid_bytes=(32'(lengths[slot])-pos)*4-lane;
         end
-        page=pos/P;decoded.exclusive_frame=!use_map;
+        page=pos/P;f.exclusive_frame=!mapped_layout;
         if(EXTENTS)begin
             frame=0;found=0;
-            for(int i=0;i<MAX_EXTENTS;i++)if(i<extent_used[rsp_slot] && page>=extent_start[rsp_slot][i] && page<extent_end[rsp_slot][i]) begin
-                frame=32'(extent_frame[rsp_slot][i])+page-32'(extent_start[rsp_slot][i]);found=1;
-                decoded.exclusive_frame=!use_map || private_extent[rsp_slot][i];
+            for(int i=0;i<MAX_EXTENTS;i++)if(i<extent_used[slot] && page>=extent_start[slot][i] && page<extent_end[slot][i]) begin
+                frame=32'(extent_frame[slot][i])+page-32'(extent_start[slot][i]);found=1;
+                f.exclusive_frame=!mapped_layout || private_extent[slot][i];
             end
-        end else begin frame=32'(frames[rsp_slot][page%NP]);found=present[rsp_slot][page%NP];
-            decoded.exclusive_frame=!use_map || private_page[rsp_slot][page%NP];end
-        decoded.pad=use_length && pos>=lengths[rsp_slot];decoded.missing=use_map && !decoded.pad && !found;
-        if(use_map)begin
-            decoded.address=frame*GROUPS*PAGE_REC+32'(group_id)*PAGE_REC+local_at;
-            limit=smaller(limit,smaller(64-decoded.address%64,smaller(local_limit,valid_bytes)));
+        end else begin frame=32'(frames[slot][page%NP]);found=present[slot][page%NP];
+            f.exclusive_frame=!mapped_layout || private_page[slot][page%NP];end
+        f.pad=clip && pos>=lengths[slot];f.missing=mapped_layout && !f.pad && !found;
+        if(mapped_layout)begin
+            f.address=frame*GROUPS*PAGE_REC+32'(grp)*PAGE_REC+local_at;
+            limit=smaller(limit,smaller(64-f.address%64,smaller(local_limit,valid_bytes)));
         end else begin
-            decoded.address=32'h40000000+32'(rsp_slot)*32'h02000000+32'(group_id)*REC+32'(base_offset)+32'(cursor);
-            if(use_length)limit=smaller(limit,valid_bytes);
+            f.address=32'h40000000+32'(slot)*32'h02000000+32'(grp)*REC+32'(base)+32'(index_in_beat);
+            if(clip)limit=smaller(limit,valid_bytes);
         end
-        decoded.old_position=pos<floors[rsp_slot];
-        if(WRITE_CAPABLE && store && decoded.old_position)limit=smaller(limit,(32'(floors[rsp_slot])-pos)*width-byte_in_pos);
-        if(decoded.pad)limit=64-32'(cursor);
-        decoded.bytes=7'(limit);
+        f.old_position=pos<floors[slot];
+        if(WRITE_CAPABLE && writing && f.old_position)limit=smaller(limit,(32'(floors[slot])-pos)*width-byte_in_pos);
+        if(f.pad)limit=64-32'(index_in_beat);
+        f.bytes=7'(limit);
+        return f;
+    endfunction
+    always_comb decoded=describe(rsp_slot,group_id,base_offset,cursor,use_map,use_length,store);
+    for(genvar port=0;port<2;port++)begin: g_probe
+        if(PROBE_READS)begin
+            fragment_t query;
+            always_comb begin
+                query=describe(probe_slot[port],probe_group[port],probe_offset[port],0,mapped,1,0);
+                probe_zero[port]=generations[probe_slot[port]]!=0 && query.pad;
+                probe_one[port]=generations[probe_slot[port]]!=0 && !query.pad && !query.missing && query.bytes==64 && query.address[5:0]==0;
+                probe_address[port]=query.address;
+            end
+        end else begin assign probe_zero[port]=0;assign probe_one[port]=0;assign probe_address[port]=0;end
     end
     always_comb begin
         hit=0;hit_index='0;
