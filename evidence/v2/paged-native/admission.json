@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "first_failure": "ordinary VALID withdrawn during page admission",
+  "fix": "keep the physical grant until the originally presented command and data handshakes finish",
+  "held_ordinary_cycles": 4,
+  "late_write_hold_cycles": 127,
+  "raw_sha256": "a5933ac000d0a5e0a09ccfcf281dc08064694389c1551523339f25f90ac6b9a7",
+  "rtl_sha256": "92e94674829d845702042c5daf714e51df0d0e2280199b0196a9dde94b7a90c5"
+}
