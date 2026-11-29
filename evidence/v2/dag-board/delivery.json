@@ -1,0 +1,62 @@
+{
+  "status": "verified",
+  "archive": "risk-agent-v2-vu440-dag4.zip",
+  "bytes": 2097817,
+  "sha256": "a45935ad877abe90fcd73819dec4f15b5f1cafacc8a17647888220366b2a5960",
+  "source_commit": "1fd137de8722bdbb05fe9fb6b5ea598df25829e5",
+  "branch": "codex/v2-agent",
+  "kit_sha256": "c31ca7a10f0ec86334fad4a05c1b30a35eb1726fbd6892b55202b9dfdde2a388",
+  "base_source_commit": "e325ee913dd358e34439db545c87451c7fa9495b",
+  "base_archive_sha256": "5f8cd205cd7872bd149e98fa6596b775c684877d8fedb28318879b6c61de013b",
+  "overlay_sha256": "fce22ac48b219c257499a6d1c8b4f34f09cc4cf6e4feb18dca6347e287099633",
+  "expanded_native_sha256": "097bda213bc65306cb48cdb24dcd03576e32447fddafa853853b4ef2e39269bf",
+  "personality": "dag4",
+  "patch_bytes": 8159516,
+  "dag_board_sha256": "a4a53a6cbbe8e8d8694302d7b1f788b6c185055c4299ca4a85e5d2e21e1cd974",
+  "independent_builds": 2,
+  "clean_checkout": {
+    "revision": "1fd137de8722bdbb05fe9fb6b5ea598df25829e5",
+    "tests_passed": 61,
+    "joint_manifest_sha256": "f7212ce5f699549d63cf4479f933e1bf1c49c818dce979a3c5114a53e1c87ee9",
+    "preflight": "offline_preflight_passed",
+    "verified_payload": {
+      "status": "verified",
+      "contexts": 4,
+      "programs": 35,
+      "tool_events": 4,
+      "model_tasks": 7,
+      "generated_tokens": 14,
+      "rom_bytes": 65536,
+      "ddr_bytes": 1362410240,
+      "hardware_actions": []
+    },
+    "planned_cases": [
+      {
+        "name": "numeric-1",
+        "case": "numeric",
+        "rows": 1
+      },
+      {
+        "name": "numeric-4",
+        "case": "numeric",
+        "rows": 4
+      },
+      {
+        "name": "retry-4",
+        "case": "retry",
+        "rows": 4
+      },
+      {
+        "name": "perf-1",
+        "case": "perf",
+        "rows": 1
+      },
+      {
+        "name": "perf-4",
+        "case": "perf",
+        "rows": 4
+      }
+    ],
+    "hardware_actions": []
+  }
+}
