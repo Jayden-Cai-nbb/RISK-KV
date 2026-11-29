@@ -9,6 +9,7 @@ import sys
 from board_kit import verify
 from board_sources import PORT, service_filelist,stage_platform
 from common import ROOT, read, save, sha
+from mxu_columns import COMPUTE,select as select_columns
 from w1_rtl import check
 
 
@@ -24,6 +25,7 @@ def stage(report,out,name,script,*options):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("action",choices=("preflight","build"))
     p.add_argument("--kit",type=Path,required=True);p.add_argument("--vivado",type=Path,required=True)
+    p.add_argument("--mxu-columns",type=int,choices=(4,8),default=4,help="Physical MXU columns in the produced bitstream")
     p.add_argument("--check-cdc",action="store_true",help="Run the three-phase native/Xilinx CDC regression on the station-generated IP")
     p.add_argument("--output",type=Path,required=True);a=p.parse_args()
     kit=a.kit.resolve();viv=a.vivado.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
@@ -37,6 +39,8 @@ def main():
         check(all((ROOT/f).is_file() and not f.startswith("tb/") for f in files),"Invalid production source list")
         report["rtl_sources"]={f:sha(ROOT/f) for f in files}
         report["rtl_sources"][PORT]=sha(ROOT/PORT)
+        compute,=select_columns([COMPUTE],out,a.mxu_columns,create=True)
+        report.update(mxu_columns=a.mxu_columns,bound_compute_sha256=sha(compute))
         stage_platform(out/"rkv_m1_platform.v",meta.get("max_prefill_rows",4),kind)
         report["bound_platform_sha256"]=sha(out/"rkv_m1_platform.v")
         stage(report,out,"pins","tools/m1/prodigy_pin_plan.py","--pins",ROOT/"platform/m1/prodigy/j11-pins.json",
@@ -52,19 +56,22 @@ def main():
                       "--vivado",viv,"--output",out/"cdc-check")
             stage(report,out,"implement","tools/m1/board_build.py","--design","v2","--ddr-example",inputs["ddr_example"],
                   "--ddr-input",inputs["ddr_input"],"--clocked-work",inputs["clocked_work"],"--firmware",kit,
-                  "--vivado",viv,"--output",out/"route")
+                  "--vivado",viv,"--mxu-columns",a.mxu_columns,"--output",out/"route")
             for name,script in (("physical","board_review"),("image","board_bit")):
                 stage(report,out,name,"tools/m1/"+script+".py","--build",out/"route","--vivado",viv,"--output",out/name)
             identity=read(out/"route/experiment-identity.json")["experiment_id"]
             route=read(out/"route/summary.json");bits=read(out/"image/summary.json")
             check(route["design"]=="rkv-v2-board" and route["kit_manifest_sha256"]==report["kit_sha256"] and
+                  route["mxu_columns"]==a.mxu_columns and route["bound_compute_sha256"]==report["bound_compute_sha256"] and
                   bits["status"]=="paired_bit_generated_not_program_qualified","Incomplete V2 implementation")
             release=out/"release";release.mkdir()
             binding=read(ROOT/"configs/v2/vu440-station.json")
+            binding.update(mxu_columns=a.mxu_columns,bound_compute_sha256=report["bound_compute_sha256"])
             binding.update(vivado=str(viv),personality=kind,experiment_id=identity,firmware_sha256=route["deployed_hex_sha256"],
                            session_script=str(ROOT/"platform/m1/prodigy/board_session.tcl"),vivado_version="2022.2")
             for ext in ("bit","ltx"):
-                old=out/"image"/("rkv-m1-board."+ext);new=release/("rkv-v2-"+kind+"."+ext)
+                name=kind if a.mxu_columns==4 else kind+"-mxu8"
+                old=out/"image"/("rkv-m1-board."+ext);new=release/("rkv-v2-"+name+"."+ext)
                 check(sha(old)==bits["artifacts"][old.name],"Changed paired bit or debug probes")
                 shutil.copyfile(old,new);binding[ext]=str(new);binding[ext+"_sha256"]=sha(new)
             save(release/"station.json",binding)

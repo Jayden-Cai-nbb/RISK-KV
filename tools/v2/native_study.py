@@ -9,6 +9,24 @@ def edit(text,old,new,count=1):
     return text.replace(old,new)
 
 
+def scale_queue(src):
+    old="""  assign a_rdy_i = !a_req || a_rdy;
+  always_ff @(posedge clk) begin : pa_reg
+    if (sys_rst) a_req <= 1'b0;
+    else if (a_rdy_i) a_req <= mxu_areq;
+    if (a_rdy_i && mxu_areq) a_addr <= mxu_aaddr;
+  end : pa_reg"""
+    new="""  int scale_slots=1;
+  logic [2:0] scale_level;
+  initial begin
+    void'($value$plusargs("scale_slots=%d",scale_slots));
+    if(scale_slots!=1 && scale_slots!=4)$fatal(1,"unsupported scale queue capacity");
+  end
+  rkv_scale_queue scale_queue(.clk,.sys_rst,.limit(3'(scale_slots)),.in_valid(mxu_areq),.in_ready(a_rdy_i),
+    .in_addr(mxu_aaddr),.out_valid(a_req),.out_ready(a_rdy),.out_addr(a_addr),.level(scale_level));"""
+    return edit(src.read_text(),old,new)
+
+
 def adapter(src):
     # Physical arrays are sized for the largest build. The guarded queue limits
     # vary logical credit only; physical area comes from separate real routed OOC builds.

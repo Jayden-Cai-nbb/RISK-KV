@@ -12,9 +12,25 @@ from w1_operators import profile as operator_profile
 from common import read
 from mxu_columns_report import verify_forecast as verify_columns,verify_area as verify_column_area
 from weight_residency import analyze as weight_dse
+from mxu_board import verify as verify_board_columns,physical_pair
 
 
 class FourWorkerBatchTests(unittest.TestCase):
+    def test_two_placed_arrays_need_independent_qualified_images_and_matched_physical_work(self):
+        evidence=verify_board_columns(ROOT/"evidence/v2/mxu-columns")
+        self.assertEqual((evidence["vendor_interfaces"],evidence["vendor_ports"]),(9,484))
+        arms=[]
+        for width,key in ((4,"original_compute_sha256"),(8,"candidate_compute_sha256")):
+            p=dict(status="passed",case="perf",mxu_columns=width,tile_rows=8,policy="auto",commands=42,
+                   bit_sha256=str(width)*64,ltx_sha256=str(width)*64,experiment_id=width,incarnation=f"{width}-perf",
+                   target_serial="unit-test",firmware_sha256="f"*64,work_sha256="a"*64,tokens=[24],messages=[9],
+                   bound_compute_sha256=evidence[key],kit_sha256=evidence["joint_kit_sha256"],core_hz=50000000,
+                   pmu=dict(device_cycles=1000-width,write_beats=2,retired_writes=2),read_bytes=512,write_beat_bytes=128,
+                   device_seconds=.01,device_seconds_bounds=[.009,.011],clock_measurement=dict(lower_hz=49999900,upper_hz=50000100))
+            arms.append((p,dict(p,case="numeric",incarnation=f"{width}-numeric",checkpoints=list(range(9)))))
+        self.assertEqual(physical_pair(arms,evidence)["saved_cycles"],4)
+        arms[1][0]["pmu"]["retired_writes"]=1
+        with self.assertRaisesRegex(ValueError,"unsettled"):physical_pair(arms,evidence)
     def test_eight_physical_columns_preserve_the_pilot_payload_and_full_graph_arithmetic(self):
         d=verify_columns(ROOT/"evidence/v2/mxu-columns")
         self.assertEqual(d["pilot"][0]["c4_read_bytes"],d["pilot"][0]["c8_read_bytes"])

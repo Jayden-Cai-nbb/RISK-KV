@@ -59,9 +59,12 @@ python3 -S -B tools/v2/paged_native_report.py verify-stores --output evidence/v2
 
 同一 VU440 分页桥的配置对照为 13,204 → 14,450 LUT、6,481 → 6,614 FF，均使用 17 DSP。20 ns 约束下，寄存器间 setup 分别为 +1.037、+2.400 ns，hold 均为正。完整布局布线及首次工具读取临时文件失败的现场随结果归档。[原始握手与两份布线报告](../../evidence/v2/paged-native/leases-raw.zip)
 
+对实际四槽、每槽 32 页的配置状态机，Yosys 时间归纳证明了任意两个不同虚拟表项共享同一物理帧时均为只读。监视器在冷复位时任意选择两个表项，证明输入允许任意配置、地址、代际与权限。另取得三个只读引用共存的可达波形，以及关闭硬件检查后外部配置可以产生写别名的对照波形。证明覆盖配置状态，流水中真实物理写的退休由上述 127 拍试验独立检验。[归纳、可达波形及求解器输入](../../evidence/v2/paged-native/leases-formal.json)
+
 ```bash
 python3 -S -B tools/v2/paged_npu_report.py verify --output evidence/v2/paged-native
 python3 -S -B tools/v2/paged_npu_report.py verify-area --output evidence/v2/paged-native
+python3 -S -B tools/v2/page_lease_report.py verify-formal --output evidence/v2/paged-native
 python3 -B tools/v2/agent_batch_rtl.py build --kv-pager --register-map --fast-reads --output build/page-batch
 python3 -B tools/v2/agent_batch_rtl.py run --build build/page-batch --arm batch --input build/four-pack \
   --map-input build/page-input --frame-gold build/page-gold --page-mode mapped --output build/page-batch-run

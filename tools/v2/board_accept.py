@@ -199,6 +199,8 @@ def main():
     from board_binding import load_profile
     cfg=load_profile(a.platform);out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     report={k:cfg[k] for k in ("bit_sha256","ltx_sha256","firmware_sha256","experiment_id","target_serial","core_hz")}
+    if "mxu_columns" in cfg:
+        report.update(mxu_columns=cfg["mxu_columns"],bound_compute_sha256=cfg["bound_compute_sha256"])
     report.update(status="running",policy=a.policy,case=a.case,tile_rows=a.tile_rows,kit_sha256=sha(a.kit/"manifest.json"))
     save(out/"summary.json",report);io=None
     try:

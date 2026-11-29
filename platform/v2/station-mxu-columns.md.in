@@ -1,0 +1,25 @@
+# VU440 物理列数研究补充包
+
+先按稳定包和宽 prefill 包的说明生成 `RISK-Agent-wide/build/joint`。将本补充包解压到同级 `mxu8/`。在它们的父目录执行以下命令。
+
+```bash
+set -eu
+(cd mxu8 && sha256sum -c SHA256SUMS)
+git clone --no-hardlinks RISK-Agent-wide RISK-Agent-columns
+git -C RISK-Agent-columns bundle verify ../mxu8/source.bundle
+git -C RISK-Agent-columns fetch ../mxu8/source.bundle refs/heads/codex/v2-agent
+git -C RISK-Agent-columns merge --ff-only FETCH_HEAD
+cd RISK-Agent-columns
+python3 -S -B tools/v2/mxu_columns_report.py verify --output evidence/v2/mxu-columns
+python3 -S -B tools/v2/mxu_board.py verify --output evidence/v2/mxu-columns
+python3 -S -B tools/v2/board_station.py preflight --mxu-columns 8 --kit ../RISK-Agent-wide/build/joint \
+  --vivado /opt/Xilinx/Vivado/2022.2/bin/vivado --output build/columns8-preflight
+```
+
+在有器件支持和实现许可的站点，分别用 `board_station.py build --check-cdc --mxu-columns 4` 和 `--mxu-columns 8` 构建两个独立输出目录。两组使用相同的联合负载和 DDR 镜像，各自生成站点绑定、bit 和 ltx。每种物理实现均按手册完成 STA、CDC、DDR 资格检查和同位流四行/八行 prefill 验收。跨物理列数的研究取各实现的八行结果，记录两个位流身份及实际时钟。证明数值、命中策略、退休条件、工作量和输入一致后比较设备周期。完整站点操作见源码中的 `docs/v2/vu440-handoff.md`。
+
+```bash
+python3 -S -B tools/v2/mxu_board.py compare-station \
+  --build4 build/columns4 --build8 build/columns8 \
+  --cols4 results/columns4-prefill --cols8 results/columns8-prefill --output results/physical-columns
+```

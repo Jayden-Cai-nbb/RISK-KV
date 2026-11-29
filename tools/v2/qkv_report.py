@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-from common import read, save, sha
+from common import ROOT,read,save,sha
 from qkv_study import CASES,FIELDS,VARIANTS
-from rtl_report import add,receipt,write_csv
+from rtl_report import add,numeric_log,receipt,write_csv
 from w1_rtl import check
 
 
@@ -75,10 +75,71 @@ def collect(a):
          comparisons=data,archive_sha256=sha(out/"raw.zip"),csv_sha256=sha(out/"cases.csv")));print(data)
 
 
+def scale_result(z,out):
+    prior=read(out/"summary.json")
+    check(prior["archive_sha256"]==sha(out/"raw.zip"),"Changed historical QKV control")
+    with ZipFile(out/"raw.zip") as original:old_rows,_=analyze(original)
+    baseline={(r["memory"],r["variant"]):r for r in old_rows}
+    b=json.loads(z.read("build/summary.json"));f=json.loads(z.read("input/summary.json"))
+    for member,key in (("slice.sv","generated/otpu_slice.sv"),("queue.sv","rtl/v2/rkv_scale_queue.sv"),("observer.sv","tb/v2/tb_qkv_path.sv")):
+        check(hashlib.sha256(z.read(member)).hexdigest()==b["rtl_sources"][key],"Different scale queue implementation")
+    fields=("scale_capacity","max_scale_queued","scale_enqueues","scale_dequeues","issuer_a_only_blocked","issuer_a_b_blocked","scale_bus_backpressure")
+    points={}
+    for slots in (1,4):
+        arm=str(slots);r=json.loads(z.read(arm+"/summary.json"))
+        check(r["scale_slots"]==slots and b["scale_queue"] and r["input_sha256"]==f["original_summary_sha256"] and
+              r["build_sha256"]==b["original_summary_sha256"] and r["seed"]==7440 and r["cases"]==2,"Unmatched scale experiment")
+        points[arm]={}
+        for row in r["results"]:
+            mem=row["memory"];ref=baseline[mem,"d16"]
+            lines=[l.split() for l in z.read(f"{arm}/{mem}.log").decode().splitlines()]
+            observed,=[dict(zip(FIELDS,map(int,l[1:]),strict=True)) for l in lines if l[0]=="QKV_RESULT"]
+            port,=[dict(zip(fields,map(int,l[1:]),strict=True)) for l in lines if l[0]=="QKV_SCALE"]
+            check(all(row[k]==v for k,v in {**observed,**port}.items()) and row["variant"]=="d16" and
+                  all(row[k]==ref[k] for k in ("qa","qb","apf","reorder","fork","stall0","stall1","latency","extra_latency1","numeric_sha256")) and
+                  row["numeric_sha256"]==f["input_hashes"]["gold.f32le"]==hashlib.sha256(z.read("gold.f32le")).hexdigest(),
+                  "Wrong scale issue, native memory conditions or numerical payload")
+            check(row["advances"]==f["mxu_advances"] and row["scale_enqueues"]==row["scale_dequeues"]>0 and
+                  (slots!=1 or all(row[k]==ref[k] for k in FIELDS)),"One-entry queue differs from the frozen port or lost a request")
+            points[arm][mem]=dict(cycles=row["cycles"],scale_return_stall=row["scale_wait"],weight_stall=row["chunk_wait"],
+                                  reads=row["read_beats"],writes=row["write_beats"],**port)
+        check(set(points[arm])=={"nominal","asymmetric"},"Wrong scale queue memory sweep")
+    return dict(cases=points,issued_int8_macs=f["int8_macs"],baseline_summary_sha256=sha(out/"summary.json"),
+                cycles_saved={k:points["1"][k]["cycles"]-points["4"][k]["cycles"] for k in points["1"]})
+
+
+def scale(a):
+    out=a.evidence
+    with ZipFile(out/"scale-raw.zip","x") as z:
+        receipt(z,"input",a.input);receipt(z,"build",a.build)
+        for member,path in (("slice.sv",a.build/"generated/otpu_slice.sv"),("queue.sv",ROOT/"rtl/v2/rkv_scale_queue.sv"),
+                            ("observer.sv",ROOT/"tb/v2/tb_qkv_path.sv"),("gold.f32le",a.input/"gold.f32le")):
+            add(z,member,path.read_bytes())
+        for slots,folder in ((1,a.one),(4,a.four)):
+            r=receipt(z,str(slots),folder)
+            for row in r["results"]:
+                mem=row["memory"];trial=folder/(mem+"-d16")
+                check(sha(trial/"result.f32le")==row["numeric_sha256"],"Changed projection output")
+                numeric_log(z,f"{slots}/{mem}.log",trial/"simulation.log",("QKV_",))
+    with ZipFile(out/"scale-raw.zip") as z:result=scale_result(z,out)
+    save(out/"scale.json",dict(status="passed",raw_sha256=sha(out/"scale-raw.zip"),result=result))
+    return result
+
+
+def verify_scale(out):
+    r=read(out/"scale.json");check(r["raw_sha256"]==sha(out/"scale-raw.zip"),"Changed separate-scale-queue evidence")
+    with ZipFile(out/"scale-raw.zip") as z:result=scale_result(z,out)
+    check(result==r["result"],"Changed scale queue attribution");return result
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="action",required=True)
     c=s.add_parser("collect");v=s.add_parser("verify")
     for n in ("input","original","study","build","original-build","protocol","output"):c.add_argument("--"+n,type=Path,required=True)
-    v.add_argument("--evidence",type=Path,required=True);a=p.parse_args()
+    extra=s.add_parser("scale");vr=s.add_parser("verify-scale")
+    for k in ("input","build","one","four"):extra.add_argument("--"+k,type=Path,required=True)
+    for sub in (v,extra,vr):sub.add_argument("--evidence",type=Path,required=True)
+    a=p.parse_args()
     if a.action=="collect":collect(a)
-    else:print(verify(a.evidence))
+    elif a.action=="verify":print(verify(a.evidence))
+    else:print((scale(a) if a.action=="scale" else verify_scale(a.evidence))["cycles_saved"])
