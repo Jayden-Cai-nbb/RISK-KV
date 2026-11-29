@@ -1,0 +1,150 @@
+{
+  "scope": "instruction-order, cold matrix-only SRAM DSE; every command checked against actual MXU payload",
+  "w1_sha256": "08a52272c31645a22f7c15f3525a60dd4775668cc9247b82b230eef13c359382",
+  "runs": {
+    "tile4": [
+      {
+        "sram_bytes": 131072,
+        "tile_bytes": 131072,
+        "demand_bytes": 30000021504,
+        "pinned_saved_bytes": 8519680,
+        "lru_saved_bytes": 0,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 30000021504,
+        "pinned_fraction_of_native_reads": 0.00026113299486165906
+      },
+      {
+        "sram_bytes": 524288,
+        "tile_bytes": 131072,
+        "demand_bytes": 30000021504,
+        "pinned_saved_bytes": 34078720,
+        "lru_saved_bytes": 0,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 30000021504,
+        "pinned_fraction_of_native_reads": 0.0010445319794466362
+      },
+      {
+        "sram_bytes": 2097152,
+        "tile_bytes": 131072,
+        "demand_bytes": 30000021504,
+        "pinned_saved_bytes": 136314880,
+        "lru_saved_bytes": 0,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 30000021504,
+        "pinned_fraction_of_native_reads": 0.004178127917786545
+      },
+      {
+        "sram_bytes": 8388608,
+        "tile_bytes": 131072,
+        "demand_bytes": 30000021504,
+        "pinned_saved_bytes": 545259520,
+        "lru_saved_bytes": 0,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 30000021504,
+        "pinned_fraction_of_native_reads": 0.01671251167114618
+      },
+      {
+        "sram_bytes": 524288,
+        "tile_bytes": 524288,
+        "demand_bytes": 30000021504,
+        "pinned_saved_bytes": 34078720,
+        "lru_saved_bytes": -11626610688,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 41626632192,
+        "pinned_fraction_of_native_reads": 0.0010445319794466362
+      },
+      {
+        "sram_bytes": 2097152,
+        "tile_bytes": 524288,
+        "demand_bytes": 30000021504,
+        "pinned_saved_bytes": 136314880,
+        "lru_saved_bytes": 0,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 30000021504,
+        "pinned_fraction_of_native_reads": 0.004178127917786545
+      },
+      {
+        "sram_bytes": 8388608,
+        "tile_bytes": 524288,
+        "demand_bytes": 30000021504,
+        "pinned_saved_bytes": 545259520,
+        "lru_saved_bytes": 0,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 30000021504,
+        "pinned_fraction_of_native_reads": 0.01671251167114618
+      }
+    ],
+    "tile8": [
+      {
+        "sram_bytes": 131072,
+        "tile_bytes": 131072,
+        "demand_bytes": 16787963904,
+        "pinned_saved_bytes": 4587520,
+        "lru_saved_bytes": 0,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 16787963904,
+        "pinned_fraction_of_native_reads": 0.00023915535559925746
+      },
+      {
+        "sram_bytes": 524288,
+        "tile_bytes": 131072,
+        "demand_bytes": 16787963904,
+        "pinned_saved_bytes": 18350080,
+        "lru_saved_bytes": 0,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 16787963904,
+        "pinned_fraction_of_native_reads": 0.0009566214223970298
+      },
+      {
+        "sram_bytes": 2097152,
+        "tile_bytes": 131072,
+        "demand_bytes": 16787963904,
+        "pinned_saved_bytes": 73400320,
+        "lru_saved_bytes": 0,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 16787963904,
+        "pinned_fraction_of_native_reads": 0.0038264856895881194
+      },
+      {
+        "sram_bytes": 8388608,
+        "tile_bytes": 131072,
+        "demand_bytes": 16787963904,
+        "pinned_saved_bytes": 293601280,
+        "lru_saved_bytes": 0,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 16787963904,
+        "pinned_fraction_of_native_reads": 0.015305942758352478
+      },
+      {
+        "sram_bytes": 524288,
+        "tile_bytes": 524288,
+        "demand_bytes": 16787963904,
+        "pinned_saved_bytes": 18350080,
+        "lru_saved_bytes": -6341787648,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 23129751552,
+        "pinned_fraction_of_native_reads": 0.0009566214223970298
+      },
+      {
+        "sram_bytes": 2097152,
+        "tile_bytes": 524288,
+        "demand_bytes": 16787963904,
+        "pinned_saved_bytes": 73400320,
+        "lru_saved_bytes": 0,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 16787963904,
+        "pinned_fraction_of_native_reads": 0.0038264856895881194
+      },
+      {
+        "sram_bytes": 8388608,
+        "tile_bytes": 524288,
+        "demand_bytes": 16787963904,
+        "pinned_saved_bytes": 293601280,
+        "lru_saved_bytes": 0,
+        "lru_cross_command_hit_bytes": 0,
+        "lru_filled_bytes": 16787963904,
+        "pinned_fraction_of_native_reads": 0.015305942758352478
+      }
+    ]
+  }
+}

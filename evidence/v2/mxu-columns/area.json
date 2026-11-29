@@ -1,0 +1,41 @@
+{
+  "status": "routed",
+  "scope": "actual standalone MXU with production VU440 generics and zero external I/O delays",
+  "raw_sha256": "3c0eb3140a515189a5583a084073a461bc97871185c53e47347fb800d6ae1adb",
+  "result": {
+    "cols4": {
+      "bram_tiles": 32,
+      "dsps": 58,
+      "hold_ns": "-0.165",
+      "luts": 73854,
+      "part": "xcvu440-flga2892-1-c",
+      "period_ns": "20.000",
+      "reg_hold_ns": "0.040",
+      "reg_setup_ns": "7.914",
+      "registers": 49816,
+      "setup_ns": "7.914",
+      "tool": "2019.1",
+      "variant": "mxu4"
+    },
+    "cols8": {
+      "bram_tiles": 45.5,
+      "dsps": 90,
+      "hold_ns": "-0.165",
+      "luts": 135300,
+      "part": "xcvu440-flga2892-1-c",
+      "period_ns": "20.000",
+      "reg_hold_ns": "0.041",
+      "reg_setup_ns": "4.981",
+      "registers": 90415,
+      "setup_ns": "4.981",
+      "tool": "2019.1",
+      "variant": "mxu8"
+    },
+    "delta": {
+      "luts": 61446,
+      "registers": 40599,
+      "bram_tiles": 13.5,
+      "dsps": 32
+    }
+  }
+}

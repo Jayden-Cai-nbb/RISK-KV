@@ -11,6 +11,11 @@ switch -- $variant {
     strided  {set top rkv_kv_copy; lappend args -generic ENABLE_2D=1}
     page16   {set top rkv_paged_reader; lappend args -generic EXTENTS=0}
     extent16 {set top rkv_paged_reader; lappend args -generic EXTENTS=1}
+    mxu4 - mxu8 {
+        set top otpu_mxu
+        set f [open mxu-generics.txt r];set generics [string trim [read $f]];close $f
+        lappend args -generic $generics
+    }
     context4 - context8 {
         set top rkv_context_control
         lappend args -generic MAX_ROWS=[string range $variant 7 end]
@@ -22,7 +27,7 @@ switch -- $variant {
     }
     default  {error "unknown variant $variant"}
 }
-if {$top eq "otpu_native_dram"} {
+if {$top eq "otpu_native_dram" || $top eq "otpu_mxu"} {
     set ram [file join $root vendor openTPU rtl tech generic otpu_tech_ram.sv]
     if {[string match "2019.1*" [version -short]]} {
         # 2019.1 rejects typed string parameters. The untyped literal has
@@ -33,7 +38,11 @@ if {$top eq "otpu_native_dram"} {
         set fh [open $ram w];fconfigure $fh -translation lf;puts -nonewline $fh $text;close $fh
     }
     read_verilog -sv $ram
-    read_verilog -sv [file join $root vendor openTPU rtl mem otpu_native_dram.sv]
+    if {$top eq "otpu_mxu"} {
+        foreach f {top/otpu_pkg.sv vpu/otpu_fp.sv vpu/otpu_fpipe.sv tech/generic/otpu_tech_dsp.sv mxu/otpu_mxu.sv} {
+            read_verilog -sv [file join $root vendor openTPU rtl $f]
+        }
+    } else {read_verilog -sv [file join $root vendor openTPU rtl mem otpu_native_dram.sv]}
 } elseif {$top eq "rkv_paged_reader" && [file exists reader-source.sv]} {
     read_verilog -sv [file normalize reader-source.sv]
 } else {
