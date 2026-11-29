@@ -10,7 +10,8 @@ module tb_paged_reader #(parameter int P=16,EXTENTS=0);
     logic mem_rsp_valid=0,mem_rsp_ready,mem_rsp_error=0;
     logic [511:0] rsp_data,mem_rsp_data;
     rkv_paged_reader #(.P(P),.EXTENTS(EXTENTS)) dut(.cfg_floor('0),.cfg_private(1'b0),.cmd_write(1'b0),.cmd_wdata('0),.cmd_wstrb('0),
-        .mem_req_write(),.mem_req_wdata(),.mem_req_wstrb(),.*);
+        .mem_req_write(),.mem_req_wdata(),.mem_req_wstrb(),.probe_slot('0),.probe_group('0),.probe_offset('0),
+        .probe_zero(),.probe_one(),.probe_address(),.*);
     logic [511:0] memory[int unsigned];logic [31:0] lfsr=7440,address;
     int tick=0,due,issued=0,retired=0,hits=0,pads=0;
     bit pending=0,hold_response=0,reseed=0;

@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Input binding takes place only between drained descriptors. Its first token
 // comes from the trace; subsequent inputs are read from the NPU's own output.
-module tb_agent_batch #(parameter int WITH_PAGER=0,PAGE_TOKENS=16,REGISTER_MAP=0);
+module tb_agent_batch #(parameter int WITH_PAGER=0,PAGE_TOKENS=16,REGISTER_MAP=0,FAST_READS=0);
     import rkv_m1_layout_pkg::*;
     bit clk,clk_f;
     initial forever begin #5 clk_f=0;#5 begin clk=~clk;clk_f=1;end end
@@ -27,9 +27,9 @@ module tb_agent_batch #(parameter int WITH_PAGER=0,PAGE_TOKENS=16,REGISTER_MAP=0
     int page_mode=0,pool_at,pool_size,warm[4],cache_policy=1;
     logic cfg_valid=0,cfg_ready,cfg_error,cfg_private,page_idle;
     logic [1:0] cfg_op,cfg_slot;logic [9:0] cfg_length,cfg_floor,cfg_frame;logic [6:0] cfg_page;
-    longint unsigned gather_reads=0,validate_reads=0,scatter_writes=0,scatter_bytes=0,up_reads[2],up_writes[2];
+    longint unsigned gather_reads=0,validate_reads=0,scatter_writes=0,scatter_bytes=0,up_reads[2],up_writes[2],direct_pages=0,zero_pages=0;
     if(WITH_PAGER)begin: g_pager
-        rkv_native_kv_pager #(.P(PAGE_TOKENS),.REGISTER_MAP(REGISTER_MAP)) pager(.clk,.cold_reset,.mode(2'(page_mode)),.cache_enable(1'(cache_policy)),.active_writers(active),
+        rkv_native_kv_pager #(.P(PAGE_TOKENS),.REGISTER_MAP(REGISTER_MAP),.FAST_READS(FAST_READS)) pager(.clk,.cold_reset,.mode(2'(page_mode)),.cache_enable(1'(cache_policy)),.active_writers(active),
             .cfg_valid,.cfg_ready,.cfg_error,.cfg_op,.cfg_slot,.cfg_gen(32'd1),.cfg_floor,.cfg_length,.cfg_frame,.cfg_page,.cfg_private,.idle(page_idle),.fault(platform_error),
             .s_cvalid(n_cvalid),.s_cwe(n_cwe),.s_caddr(n_caddr),.s_cready(n_cready),.s_wvalid(n_wvalid),.s_wready(n_wready),
             .s_wdata(n_wdata),.s_wmask(n_wmask),.s_wdone(n_wdone),.s_rdata(n_rdata),.s_rvalid(n_rvalid),
@@ -40,6 +40,8 @@ module tb_agent_batch #(parameter int WITH_PAGER=0,PAGE_TOKENS=16,REGISTER_MAP=0
             else if(pager.is_write[pager.owner])validate_reads<=validate_reads+1;
             else gather_reads<=gather_reads+1;
         end
+        always @(posedge clk)begin direct_pages<=direct_pages+64'($countones(pager.direct_read_take));
+            zero_pages<=zero_pages+64'($countones(pager.zero_return));end
     end else begin
         assign {p_cv,p_we,p_addr,p_wv,p_data,p_mask}={n_cvalid,n_cwe,n_caddr,n_wvalid,n_wdata,n_wmask};
         assign {n_cready,n_wready,n_rvalid,n_rdata,n_wdone}={p_cr,p_wr,p_rv,p_rd,p_done};
@@ -127,7 +129,7 @@ module tb_agent_batch #(parameter int WITH_PAGER=0,PAGE_TOKENS=16,REGISTER_MAP=0
     endtask
     initial begin
         int fd,step,step_bits,code,insns,s,t;
-        longint unsigned t0,r0,w0,p0,n0,pr0,pw0,g0,v0,sw0,sb0;
+        longint unsigned t0,r0,w0,p0,n0,pr0,pw0,g0,v0,sw0,sb0,dp0,z0;
         string dir;
         if(!$value$plusargs("dir=%s",dir)) $fatal(1,"missing trial dir");
         fd=$fopen({dir,"/descriptors.txt"},"r");
@@ -154,7 +156,7 @@ module tb_agent_batch #(parameter int WITH_PAGER=0,PAGE_TOKENS=16,REGISTER_MAP=0
             @(posedge clk);if(!cmd_ready) $fatal(1,"dropped descriptor");
             t0=tick;r0=up_reads[0]+up_reads[1];w0=up_writes[0]+up_writes[1];p0=pops;n0=run;
             pr0=backing.n_rd[0]+backing.n_rd[1];pw0=backing.n_wr[0]+backing.n_wr[1];
-            g0=gather_reads;v0=validate_reads;sw0=scatter_writes;sb0=scatter_bytes;
+            g0=gather_reads;v0=validate_reads;sw0=scatter_writes;sb0=scatter_bytes;dp0=direct_pages;z0=zero_pages;
             @(negedge clk);cmd_valid=0;wait(cq_valid);@(posedge clk);
             if(cq_status!=0 || cq_tag!=t || !dut.drained || !page_idle ||
                dut.memory.write_retired[0]!=up_writes[0] || dut.memory.write_retired[1]!=up_writes[1] ||
@@ -164,6 +166,7 @@ module tb_agent_batch #(parameter int WITH_PAGER=0,PAGE_TOKENS=16,REGISTER_MAP=0
             if(WITH_PAGER)begin
                 $display("BATCH_PHYSICAL %0d %0d %0d %0d %0d %0d %0d",t,backing.n_rd[0]+backing.n_rd[1]-pr0,
                     backing.n_wr[0]+backing.n_wr[1]-pw0,gather_reads-g0,validate_reads-v0,scatter_writes-sw0,scatter_bytes-sb0);
+                if(FAST_READS)$display("BATCH_FAST %0d %0d %0d",t,direct_pages-dp0,zero_pages-z0);
                 if(page_mode==2)begin
                     int f=$fopen($sformatf("%s/frames-%0d.bin",dir,t),"wb");if(!f)$fatal(1,"physical frame dump");
                     for(int w=0;w<pool_size/4;w++)$fwrite(f,"%u",backing.rdw(pool_at/4+w));

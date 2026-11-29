@@ -14,7 +14,8 @@ module tb_paged_writeback #(parameter int P=16,REGISTER_MAP=0);
     logic cancel_valid=0,cancel_take,rsp_valid,ack_valid=0,ack_take;
     logic mem_req_valid,mem_req_ready,mem_req_write,mem_rsp_valid=0,mem_rsp_ready,mem_rsp_error=0;
     logic [31:0] mem_req_addr;
-    rkv_paged_reader #(.P(P),.WRITE_CAPABLE(1),.REGISTER_MAP(REGISTER_MAP)) dut(.*);
+    rkv_paged_reader #(.P(P),.WRITE_CAPABLE(1),.REGISTER_MAP(REGISTER_MAP)) dut(.probe_slot('0),.probe_group('0),.probe_offset('0),
+        .probe_zero(),.probe_one(),.probe_address(),.*);
     localparam int REC=135168;
     logic [31:0] ram[1<<25];
     int tick=0,num_bytes,first,stride,slot_bytes,warm[4],maps[4][512],tag=0;

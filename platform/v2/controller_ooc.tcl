@@ -13,6 +13,7 @@ switch -- $variant {
     extent16 {set top rkv_paged_reader; lappend args -generic EXTENTS=1}
     pager16  {set top rkv_native_kv_pager; lappend args -generic P=16}
     pager16pipe {set top rkv_native_kv_pager; lappend args -generic REGISTER_MAP=1}
+    pager16fast {set top rkv_native_kv_pager; lappend args -generic {REGISTER_MAP=1 FAST_READS=1}}
     context4 - context8 {
         set top rkv_context_control
         lappend args -generic MAX_ROWS=[string range $variant 7 end]

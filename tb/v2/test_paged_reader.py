@@ -8,9 +8,16 @@ from page_reader_report import verify
 from page_granularity import verify as verify_granularity
 from page_area import verify as verify_area
 from paged_native_report import verify_stores
+from paged_npu_report import verify as verify_npu
 
 
 class PageReaderTests(unittest.TestCase):
+    def test_native_paged_batch_preserves_both_rounds_and_measures_physical_transactions(self):
+        r=verify_npu(ROOT/"evidence/v2/paged-native")
+        self.assertEqual(r["issued_int8_macs"],5002756096)
+        self.assertEqual(r["physical_capacity_saved_bytes"],6623232)
+        self.assertEqual(r["runs"]["fast"]["physical"]["kv_strobed_bytes"],473088)
+
     def test_physical_writes_preserve_every_published_byte_of_the_real_native_trace(self):
         result=verify_stores(ROOT/"evidence/v2/paged-native")
         self.assertEqual(result["counts"]["append"]*32,result["counts"]["strobed"])

@@ -1,0 +1,217 @@
+{
+  "status": "passed",
+  "scope": "warm four-Worker two-step batch, native RTL, no host scheduling window",
+  "raw_sha256": "599243954e878be1979a0c598c891a19b991f72e22606a320eceb495a169f71a",
+  "result": {
+    "runs": {
+      "raw": {
+        "cycles": 13053460,
+        "npu_cycles": 13052942,
+        "mxu_advances": 10229760,
+        "physical": {
+          "read_beats": 21167788,
+          "write_beats": 312520,
+          "kv_gather_reads": 0,
+          "kv_validation_reads": 0,
+          "kv_scatter_writes": 0,
+          "kv_strobed_bytes": 0
+        },
+        "physical_read_bytes": 1354738432,
+        "physical_write_beat_bytes": 20001280,
+        "mapped_frame_bytes": null,
+        "fast": {},
+        "command_counters": [
+          {
+            "device_service_cycles": 6526985,
+            "npu_cycles": 6526472,
+            "mxu_advances": 5114880,
+            "read_beats": 10584328,
+            "write_beats": 156260
+          },
+          {
+            "device_service_cycles": 6526475,
+            "npu_cycles": 6526470,
+            "mxu_advances": 5114880,
+            "read_beats": 10583460,
+            "write_beats": 156260
+          }
+        ]
+      },
+      "linear": {
+        "cycles": 54644501,
+        "npu_cycles": 54643983,
+        "mxu_advances": 10229760,
+        "physical": {
+          "read_beats": 20552974,
+          "write_beats": 312520,
+          "kv_gather_reads": 1365504,
+          "kv_validation_reads": 231010,
+          "kv_scatter_writes": 236544,
+          "kv_strobed_bytes": 473088
+        },
+        "physical_read_bytes": 1315390336,
+        "physical_write_beat_bytes": 20001280,
+        "mapped_frame_bytes": null,
+        "fast": {},
+        "command_counters": [
+          {
+            "device_service_cycles": 27307619,
+            "npu_cycles": 27307106,
+            "mxu_advances": 5114880,
+            "read_beats": 10584328,
+            "write_beats": 156260
+          },
+          {
+            "device_service_cycles": 27336882,
+            "npu_cycles": 27336877,
+            "mxu_advances": 5114880,
+            "read_beats": 10583460,
+            "write_beats": 156260
+          }
+        ]
+      },
+      "private": {
+        "cycles": 85161646,
+        "npu_cycles": 85161128,
+        "mxu_advances": 10229760,
+        "physical": {
+          "read_beats": 22201389,
+          "write_beats": 312520,
+          "kv_gather_reads": 2557673,
+          "kv_validation_reads": 687256,
+          "kv_scatter_writes": 236544,
+          "kv_strobed_bytes": 473088
+        },
+        "physical_read_bytes": 1420888896,
+        "physical_write_beat_bytes": 20001280,
+        "mapped_frame_bytes": 34062336,
+        "fast": {},
+        "command_counters": [
+          {
+            "device_service_cycles": 42607566,
+            "npu_cycles": 42607053,
+            "mxu_advances": 5114880,
+            "read_beats": 10584328,
+            "write_beats": 156260
+          },
+          {
+            "device_service_cycles": 42554080,
+            "npu_cycles": 42554075,
+            "mxu_advances": 5114880,
+            "read_beats": 10583460,
+            "write_beats": 156260
+          }
+        ]
+      },
+      "shared": {
+        "cycles": 85020174,
+        "npu_cycles": 85019656,
+        "mxu_advances": 10229760,
+        "physical": {
+          "read_beats": 22192175,
+          "write_beats": 312520,
+          "kv_gather_reads": 2548686,
+          "kv_validation_reads": 687029,
+          "kv_scatter_writes": 236544,
+          "kv_strobed_bytes": 473088
+        },
+        "physical_read_bytes": 1420299200,
+        "physical_write_beat_bytes": 20001280,
+        "mapped_frame_bytes": 27439104,
+        "fast": {},
+        "command_counters": [
+          {
+            "device_service_cycles": 42473735,
+            "npu_cycles": 42473222,
+            "mxu_advances": 5114880,
+            "read_beats": 10584328,
+            "write_beats": 156260
+          },
+          {
+            "device_service_cycles": 42546439,
+            "npu_cycles": 42546434,
+            "mxu_advances": 5114880,
+            "read_beats": 10583460,
+            "write_beats": 156260
+          }
+        ]
+      },
+      "registered": {
+        "cycles": 92345129,
+        "npu_cycles": 92344611,
+        "mxu_advances": 10229760,
+        "physical": {
+          "read_beats": 22208778,
+          "write_beats": 312520,
+          "kv_gather_reads": 2564460,
+          "kv_validation_reads": 687858,
+          "kv_scatter_writes": 236544,
+          "kv_strobed_bytes": 473088
+        },
+        "physical_read_bytes": 1421361792,
+        "physical_write_beat_bytes": 20001280,
+        "mapped_frame_bytes": 27439104,
+        "fast": {},
+        "command_counters": [
+          {
+            "device_service_cycles": 46195370,
+            "npu_cycles": 46194857,
+            "mxu_advances": 5114880,
+            "read_beats": 10584328,
+            "write_beats": 156260
+          },
+          {
+            "device_service_cycles": 46149759,
+            "npu_cycles": 46149754,
+            "mxu_advances": 5114880,
+            "read_beats": 10583460,
+            "write_beats": 156260
+          }
+        ]
+      },
+      "fast": {
+        "cycles": 86772623,
+        "npu_cycles": 86772105,
+        "mxu_advances": 10229760,
+        "physical": {
+          "read_beats": 22269536,
+          "write_beats": 312520,
+          "kv_gather_reads": 2363335,
+          "kv_validation_reads": 689863,
+          "kv_scatter_writes": 236544,
+          "kv_strobed_bytes": 473088
+        },
+        "physical_read_bytes": 1425250304,
+        "physical_write_beat_bytes": 20001280,
+        "mapped_frame_bytes": 27439104,
+        "fast": {
+          "forwarded": 259878,
+          "padding": 845824
+        },
+        "command_counters": [
+          {
+            "device_service_cycles": 43357190,
+            "npu_cycles": 43356677,
+            "mxu_advances": 5114880,
+            "read_beats": 10584328,
+            "write_beats": 156260
+          },
+          {
+            "device_service_cycles": 43415433,
+            "npu_cycles": 43415428,
+            "mxu_advances": 5114880,
+            "read_beats": 10583460,
+            "write_beats": 156260
+          }
+        ]
+      }
+    },
+    "issued_int8_macs": 5002756096,
+    "matrix_operand_bytes": 1191968768,
+    "physical_capacity_saved_bytes": 6623232,
+    "legacy_shared_saved_cycles": 141472,
+    "legacy_protocol_witness": "a5933ac000d0a5e0a09ccfcf281dc08064694389c1551523339f25f90ac6b9a7",
+    "seed": 7440,
+    "stall_percent": 10
+  }
+}
