@@ -36,7 +36,7 @@ module rkv_native_kv_pager #(
     typedef enum logic [1:0] {DIRECT,PAGE_ISSUE,PAGE_ACTIVE} phase_t;
     typedef enum logic [1:0] {CHILD_IDLE,CHILD_SEND,CHILD_WAIT,CHILD_RETURN} child_t;
     phase_t phase;child_t child;
-    logic [1:0] cmd_full,data_full,is_write,cmd_sent,data_sent,ordinary_done,logical_done,wanted;
+    logic [1:0] cmd_full,data_full,is_write,cmd_sent,data_sent,offered,ordinary_done,logical_done,wanted;
     logic [1:0][24:0] beat_addr;
     logic [1:0][511:0] data_q;logic [1:0][63:0] mask_q;
     route_t routes[2];
@@ -63,7 +63,7 @@ module rkv_native_kv_pager #(
         assign wanted[c]=cmd_full[c] && routes[c].kv && mode!=0 && (!is_write[c] || data_full[c]);
     end
     assign selected=wanted[turn] ? turn : !turn;
-    wire take_page=phase==DIRECT && |wanted && no_physical && cmd_sent==0 && data_sent==0 && !fault;
+    wire take_page=phase==DIRECT && |wanted && no_physical && cmd_sent==0 && data_sent==0 && offered==0 && !fault;
     assign logical_done=(walker_response && walker_ack && walker_status==0) ? (2'b01<<owner) : 0;
     assign walker_ack=phase==PAGE_ACTIVE && walker_response && walker_slot==routes[owner].slot &&
                       walker_gen==generations[routes[owner].slot] && walker_tag==page_tag && child==CHILD_IDLE;
@@ -88,7 +88,7 @@ module rkv_native_kv_pager #(
             for(int c=0;c<2;c++)s_rvalid[c]=m_rvalid[c] && direct_reads[c]!=0 && !fault;
             for(int c=0;c<2;c++)begin
                 if(cmd_full[c] && (!routes[c].kv || mode==0) && (!is_write[c] || data_full[c]) &&
-                   (!fault || cmd_sent[c] || data_sent[c]) && (wanted==0 || cmd_sent[c] || data_sent[c]))begin
+                   (!fault || offered[c] || cmd_sent[c] || data_sent[c]) && (wanted==0 || offered[c] || cmd_sent[c] || data_sent[c]))begin
                     m_cwe[c]=is_write[c];m_cvalid[c]=!cmd_sent[c];m_wvalid[c]=is_write[c] && !data_sent[c];
                     ordinary_done[c]=(cmd_sent[c] || (m_cvalid[c] && m_cready[c])) &&
                         (!is_write[c] || data_sent[c] || (m_wvalid[c] && m_wready[c]));
@@ -108,7 +108,7 @@ module rkv_native_kv_pager #(
 
     always_ff @(posedge clk)begin
         if(cold_reset)begin
-            phase<=DIRECT;child<=CHILD_IDLE;cmd_full<=0;data_full<=0;cmd_sent<=0;data_sent<=0;direct_reads<='0;direct_writes<='0;
+            phase<=DIRECT;child<=CHILD_IDLE;cmd_full<=0;data_full<=0;cmd_sent<=0;data_sent<=0;offered<=0;direct_reads<='0;direct_writes<='0;
             previous_done<='0;s_wdone<='0;owner<=0;turn<=0;page_tag<=0;fault<=0;is_write<=0;
             for(int s=0;s<4;s++)generations[s]<=0;
         end else begin
@@ -122,9 +122,10 @@ module rkv_native_kv_pager #(
                     if((m_rvalid[c] && direct_reads[c]==0) || done_delta[c]>direct_writes[c])fault<=1;
                     if(m_cvalid[c] && m_cready[c])cmd_sent[c]<=1;
                     if(m_wvalid[c] && m_wready[c])data_sent[c]<=1;
+                    if((m_cvalid[c] && !m_cready[c]) || (m_wvalid[c] && !m_wready[c]))offered[c]<=1;
                 end
                 if(ordinary_done[c] || logical_done[c])begin
-                    cmd_full[c]<=0;cmd_sent[c]<=0;data_sent[c]<=0;
+                    cmd_full[c]<=0;cmd_sent[c]<=0;data_sent[c]<=0;offered[c]<=0;
                     if(is_write[c])data_full[c]<=0;
                 end
                 if(s_cready[c] && s_cvalid[c])begin

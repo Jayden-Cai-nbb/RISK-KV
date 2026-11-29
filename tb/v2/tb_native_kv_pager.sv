@@ -9,7 +9,7 @@ module tb_native_kv_pager #(parameter int REGISTER_MAP=0);
     logic [1:0] m_cvalid,m_cwe,m_wvalid,m_cready=3,m_wready=3,m_rvalid=0;
     logic [1:0][24:0] m_caddr;logic [1:0][511:0] m_wdata,m_rdata;logic [1:0][63:0] m_wmask;logic [1:0][15:0] m_wdone=0;
     rkv_native_kv_pager #(.REGISTER_MAP(REGISTER_MAP)) dut(.*);
-    localparam int VIRTUAL=32'h011ac400,PHYSICAL=32'h60000000+5*946176,ORDINARY=32'h00004000;
+    localparam int VIRTUAL=32'h011ac400,PHYSICAL=32'h60000000+5*946176,ORDINARY=32'h00004040;
     localparam logic [511:0] VALUE={16{32'h89abcdef}};
     function automatic bit ch(input int a);return a[6]^(^a[31:7]);endfunction
     function automatic int addr(input int c);return {m_caddr[c],(1'(c)^(^m_caddr[c])),6'd0};endfunction
@@ -52,8 +52,12 @@ module tb_native_kv_pager #(parameter int REGISTER_MAP=0);
     end
     initial begin
         repeat(4)@(negedge clk);cold_reset=0;config_map(0);config_map(1);
-        command(ORDINARY,0);wait(ordinary==1);
-        data(VIRTUAL);command(VIRTUAL,1);cfg_valid=1;
+        m_cready=0;command(ORDINARY,0);wait(m_cvalid[ch(ORDINARY)]);
+        data(VIRTUAL);command(VIRTUAL,1);
+        repeat(4)begin @(negedge clk);
+            if(!m_cvalid[ch(ORDINARY)] || addr(ch(ORDINARY))!=ORDINARY)$fatal(1,"ordinary VALID withdrawn during page admission");
+        end
+        m_cready=3;wait(ordinary==1);@(negedge clk);cfg_valid=1;
         repeat(19)begin @(negedge clk);if(cfg_ready || physical_w || write_data || |s_wdone || fault)$fatal(1,"lost prior ordinary read");end
         cfg_valid=0;m_rdata[ch(ORDINARY)]=17;m_rvalid[ch(ORDINARY)]=1;
         @(posedge clk);@(negedge clk);m_rvalid=0;m_cready=0;
