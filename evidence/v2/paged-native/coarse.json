@@ -1,0 +1,84 @@
+{
+  "status": "passed",
+  "scope": "Matched 16/256-token page comparison on four warm Workers, two actual native steps each.",
+  "raw_sha256": "2b57e3395d2c7e5bd1785049f65a5bfb417278da1f000bf3b553ac8fcbb2fda0",
+  "result": {
+    "page16": {
+      "cycles": 68766230,
+      "npu_cycles": 68765712,
+      "mxu_advances": 10229760,
+      "physical": {
+        "read_beats": 21342399,
+        "write_beats": 312520,
+        "kv_gather_reads": 2126061,
+        "kv_validation_reads": 0,
+        "kv_scatter_writes": 236544,
+        "kv_strobed_bytes": 473088
+      },
+      "physical_read_bytes": 1365913536,
+      "physical_write_beat_bytes": 20001280,
+      "mapped_frame_bytes": 27439104,
+      "fast": {
+        "forwarded": 259878,
+        "padding": 845824
+      },
+      "command_counters": [
+        {
+          "device_service_cycles": 34403424,
+          "npu_cycles": 34402911,
+          "mxu_advances": 5114880,
+          "read_beats": 10467848,
+          "write_beats": 156260
+        },
+        {
+          "device_service_cycles": 34362806,
+          "npu_cycles": 34362801,
+          "mxu_advances": 5114880,
+          "read_beats": 10466980,
+          "write_beats": 156260
+        }
+      ]
+    },
+    "page256": {
+      "cycles": 40107849,
+      "npu_cycles": 40107326,
+      "mxu_advances": 10229760,
+      "physical": {
+        "read_beats": 20089004,
+        "write_beats": 312520,
+        "kv_gather_reads": 696124,
+        "kv_validation_reads": 0,
+        "kv_scatter_writes": 236544,
+        "kv_strobed_bytes": 473088
+      },
+      "physical_read_bytes": 1285696256,
+      "physical_write_beat_bytes": 20001280,
+      "mapped_frame_bytes": 60555264,
+      "fast": {
+        "forwarded": 436420,
+        "padding": 845824
+      },
+      "command_counters": [
+        {
+          "device_service_cycles": 20046608,
+          "npu_cycles": 20046090,
+          "mxu_advances": 5114880,
+          "read_beats": 10467848,
+          "write_beats": 156260
+        },
+        {
+          "device_service_cycles": 20061241,
+          "npu_cycles": 20061236,
+          "mxu_advances": 5114880,
+          "read_beats": 10466980,
+          "write_beats": 156260
+        }
+      ]
+    },
+    "enabled_writes": 236544,
+    "issued_int8_macs": 5002756096,
+    "shared_frames_256": 0,
+    "service_saved_percent": 41.67507946851238,
+    "active_bytes_ratio": 2.206896551724138
+  }
+}

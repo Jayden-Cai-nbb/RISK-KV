@@ -1,0 +1,72 @@
+{
+  "status": "interrupted",
+  "scope": "Five interrupted native traces. W1 only: first W1 tool release through publication at sink 10.",
+  "raw_sha256": "f5b35e9883d772db050ac21d2593fc2afde5b83ffc448a74663f8cd9ad0b85f3",
+  "result": {
+    "runs": {
+      "rows1": {
+        "retired": 190,
+        "last_consumed": 982780822,
+        "outstanding_tag": 191,
+        "checked_rows": 12,
+        "w1": {
+          "first_tool": 187648,
+          "published": 884455944,
+          "cycles": 884268296,
+          "tokens": [
+            24
+          ]
+        },
+        "events_sha256": "0246bf45fca6dd4b85a7130ac8199b3184432693f4c8f585b97fc7bebdc0127e"
+      },
+      "rows4": {
+        "retired": 193,
+        "last_consumed": 997142600,
+        "outstanding_tag": 194,
+        "checked_rows": 12,
+        "w1": {
+          "first_tool": 187648,
+          "published": 852622277,
+          "cycles": 852434629,
+          "tokens": [
+            24
+          ]
+        },
+        "events_sha256": "7ed949a608d2b88daa5995af6ef099dec75f5d71f6969648ecd616b81d1fdc45"
+      },
+      "board": {
+        "retired": 147,
+        "last_consumed": 759179350,
+        "outstanding_tag": 148,
+        "checked_rows": 9,
+        "w1": null,
+        "events_sha256": "f25d67f105554c0267d4e73a9db1f8c5e3471b9069c29b2c44e9ddaaf376def2"
+      },
+      "baseline": {
+        "retired": 137,
+        "last_consumed": 706196056,
+        "outstanding_tag": 138,
+        "checked_rows": 4,
+        "w1": null,
+        "events_sha256": "0b23d6503f2a2cc52ebbdaa792c396380ad591904680f618ebc8fb0481e51dba"
+      },
+      "combined": {
+        "retired": 141,
+        "last_consumed": 729441043,
+        "outstanding_tag": 142,
+        "checked_rows": 7,
+        "w1": {
+          "first_tool": 187689,
+          "published": 431016956,
+          "cycles": 430829267,
+          "tokens": [
+            24
+          ]
+        },
+        "events_sha256": "cd6b9ae66a05b8efc333cc39b6672c958f87f738f3514028ccc19c3ed073fed4"
+      }
+    },
+    "w1_saved_cycles": 31833667,
+    "w1_saved_percent": 3.6000009436050164
+  }
+}

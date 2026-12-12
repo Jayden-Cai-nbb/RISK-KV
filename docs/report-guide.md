@@ -1,8 +1,25 @@
-# 技术报告写作材料
+# RISK-Agent V2 报告材料入口
 
-建议题目：**RISK-KV：面向共享前缀推理的RISC-V协同KV生命周期管理与FPGA验证**。
+**RISK-Agent：面向端侧多智能体协同推理的 RISC-V 软硬件协同架构设计**
 
-## 章节与材料对应
+先按研究问题找到原始配对，再由结论编号定位配置、窗口、原始字段及来源摘要。
+
+|用途|入口|
+|---|---|
+|最新归档|[五组中断状态与完成窗口](status.md) · [分页对照](experiments/2026-11-29-native-paged.md) · [冷图实测边界](experiments/2026-11-29-cold-native.md)|
+|章节与设计选择|[八章取材大纲](report/outline.md) · [三项贡献和机制取舍](report/contributions.md)|
+|核对结论|[结论账本](report/claims.csv) · [实验口径](report/methodology.md) · [五组研究问题](report/results.md)|
+|取表与制图|[性能](report/tables/performance.csv) · [资源](report/tables/resources.csv) · [正确性](report/tables/correctness.csv) · [五张源码图](report/figures/README.md)|
+|复验与引文|[复核命令](report/reproduction.md) · [软件与模型版本](report/references.bib) · [相关研究条目](references.bib)|
+|板级证据|[M1 实物](board-validation.md) · [V2 站点交付](v2/vu440-handoff.md) · [四槽数字服务综合](../evidence/v2/dag-board/service-synthesis.json)|
+
+原始证据沿用仓库原路径。历史 M1 图和板级材料保留在下方，引用时标明代际。
+
+## M1 历史材料
+
+M1 阶段题目：**RISK-KV：面向共享前缀推理的RISC-V协同KV生命周期管理与FPGA验证**。
+
+### M1 章节与材料对应
 
 | 章节 | 论述重点 | 材料 |
 | --- | --- | --- |
@@ -16,13 +33,13 @@
 
 新增实物实验章节可直接引用[2026-11-08板上验证](board-validation.md)，各批次及异常事件原件见`evidence/board-20261108/`。
 
-## 图表使用
+### M1 图表使用
 
 `docs/figures/`提供SVG、PDF及Graphviz源文件。系统图是源码级职责抽象，生命周期图是业务状态抽象；图件来源清单绑定源文件摘要。验证分层图明确当前成果与下一关口。
 
 结果表应逐项标注：配置、样本数、输入身份、比较范围、统计方法和证据编号。仿真周期与请求字节不换算为实测DDR带宽或端到端加速。独立DDR结论标明位流身份，最终整机单独评价。
 
-## 结论写法
+### M1 结论口径
 
 用具体机制和可复核结果描述设计贡献，例如“成功完成消费后推进逻辑进度”“取消后整区清理并恢复服务”。性能采用实测值；未来方向采用研究问题与验收条件。实验性时钟和固定工作负载作为实验条件集中说明。
 

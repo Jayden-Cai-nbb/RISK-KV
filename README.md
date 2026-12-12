@@ -1,5 +1,9 @@
 # RISK-Agent 2.0
 
+**[报告取材入口](docs/report-guide.md)** · [结论与证据索引](docs/report/claims.csv) · [性能、资源与正确性表](docs/report/results.md)
+
+12 月 13 日归档了四槽数字服务的综合报告、分页读直通和字节掩码对照，以及 256-token 粗页结果。五组原生冷图仿真已中断。逐槽与四行组均已发布 W1 消息，首个 W1 工具事件到发布的时间缩短 3.60%。完整 W1/W2 联合完成时间仍缺实测。[研发状态与归档入口](docs/status.md)
+
 本项目在 RISK-KV M1 的基础上研究单设备、多智能体的推理与 KV 管理。MAServeBench 可在本地运行真实 Qwen3-0.6B，保存应用 DAG 与完整 token。V2 的 PicoRV32 固件、openTPU 计算和跨槽 KV 恢复共用一套存储仲裁与退休路径。完整 W1 的设备 PMU 在 RTL 上测得冷算 403,515,972 个周期，恢复驻留前缀后为 332,416,146 个周期，降低 17.62%。取消组在旧写退休和整槽清理完成后成功重新分配，三组均返回答案 `9`。
 
 | 入口 | 当前用途 |
@@ -7,7 +11,7 @@
 | [VU440 实验站交付](docs/v2/vu440-handoff.md) | 一个离线目录包含稳定 W1、宽 prefill 及四槽 DAG 三个包。站点可逐包核对 SHA-256。[交付清单与版本](evidence/v2/vu440-preflight/transfer-set.json) |
 | [四槽 DAG 板级候选](docs/v2/vu440-dag-handoff.md) | 同一位流运行两条冷图，支持真实工具、条件复核、按任务取消与受控复位。已验证离线镜像和两代恢复。[站点增量包校验](evidence/v2/dag-board/delivery.json) |
 | [四槽物理 KV 读写](docs/experiments/2026-11-29-native-paged.md) | 四个 Worker 两轮解码的六组原生 RTL 对照。16-token 共享页节省 19.44% 帧容量，较相同页格式的私有组节省 0.166% 服务周期 |
-| [完整冷图计时入口](docs/experiments/2026-11-29-cold-native.md) | 四槽实际 RV32/NPU 运行及基于相同固件的四种调度宽度预测 |
+| [冷图计时与中断边界](docs/experiments/2026-11-29-cold-native.md) | 四槽 RV32/NPU 实际发布窗口、五组命令记录及四种调度宽度的模型预测 |
 | [W6 FPGA 资源选型](docs/experiments/2026-11-29-placement.md) | 实际 BF16、原生 INT8 对两个预算的选型及四槽任务描述符。两个 Worker 在高预算下共同选错，结果和复核依据均保留 |
 | [完整 W1 物理 MXU 列数配对](docs/experiments/2026-11-29-mxu-columns.md) | 固定八行计划、固件和 DDR 流量，四列到八列使 42 条命令的设备 JCT 从 305,860,628 降至 214,638,024 拍（−29.82%），另有独立布线与 SRAM 扫描 |
 | [空 KV 启动的两条完整图](docs/experiments/2026-11-29-cold-dag.md) | 固件根据真实 Worker 分歧追加第三轮复核，7 个模型任务、14 次输出与独立冷算一致 |

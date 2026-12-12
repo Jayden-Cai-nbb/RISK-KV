@@ -1,0 +1,169 @@
+{
+  "status": "passed",
+  "scope": "same warm four-Worker native RTL and corrected registered physical map",
+  "raw_sha256": "7b2bb5fd94951a08b53706943a354bfdd64e531da562a12d133627c5d597c5e1",
+  "result": {
+    "arms": {
+      "registered": {
+        "cycles": 91514401,
+        "npu_cycles": 91513883,
+        "mxu_advances": 10229760,
+        "physical": {
+          "read_beats": 22159154,
+          "write_beats": 312520,
+          "kv_gather_reads": 2514674,
+          "kv_validation_reads": 688020,
+          "kv_scatter_writes": 236544,
+          "kv_strobed_bytes": 473088
+        },
+        "physical_read_bytes": 1418185856,
+        "physical_write_beat_bytes": 20001280,
+        "mapped_frame_bytes": 27439104,
+        "fast": {},
+        "command_counters": [
+          {
+            "device_service_cycles": 45703027,
+            "npu_cycles": 45702514,
+            "mxu_advances": 5114880,
+            "read_beats": 10584328,
+            "write_beats": 156260
+          },
+          {
+            "device_service_cycles": 45811374,
+            "npu_cycles": 45811369,
+            "mxu_advances": 5114880,
+            "read_beats": 10583460,
+            "write_beats": 156260
+          }
+        ]
+      },
+      "fast": {
+        "cycles": 86772623,
+        "npu_cycles": 86772105,
+        "mxu_advances": 10229760,
+        "physical": {
+          "read_beats": 22269536,
+          "write_beats": 312520,
+          "kv_gather_reads": 2363335,
+          "kv_validation_reads": 689863,
+          "kv_scatter_writes": 236544,
+          "kv_strobed_bytes": 473088
+        },
+        "physical_read_bytes": 1425250304,
+        "physical_write_beat_bytes": 20001280,
+        "mapped_frame_bytes": 27439104,
+        "fast": {
+          "forwarded": 259878,
+          "padding": 845824
+        },
+        "command_counters": [
+          {
+            "device_service_cycles": 43357190,
+            "npu_cycles": 43356677,
+            "mxu_advances": 5114880,
+            "read_beats": 10584328,
+            "write_beats": 156260
+          },
+          {
+            "device_service_cycles": 43415433,
+            "npu_cycles": 43415428,
+            "mxu_advances": 5114880,
+            "read_beats": 10583460,
+            "write_beats": 156260
+          }
+        ]
+      },
+      "masked": {
+        "cycles": 68766230,
+        "npu_cycles": 68765712,
+        "mxu_advances": 10229760,
+        "physical": {
+          "read_beats": 21342399,
+          "write_beats": 312520,
+          "kv_gather_reads": 2126061,
+          "kv_validation_reads": 0,
+          "kv_scatter_writes": 236544,
+          "kv_strobed_bytes": 473088
+        },
+        "physical_read_bytes": 1365913536,
+        "physical_write_beat_bytes": 20001280,
+        "mapped_frame_bytes": 27439104,
+        "fast": {
+          "forwarded": 259878,
+          "padding": 845824
+        },
+        "command_counters": [
+          {
+            "device_service_cycles": 34403424,
+            "npu_cycles": 34402911,
+            "mxu_advances": 5114880,
+            "read_beats": 10467848,
+            "write_beats": 156260
+          },
+          {
+            "device_service_cycles": 34362806,
+            "npu_cycles": 34362801,
+            "mxu_advances": 5114880,
+            "read_beats": 10466980,
+            "write_beats": 156260
+          }
+        ]
+      }
+    },
+    "issued_int8_macs": 5002756096,
+    "store_fields": {
+      "KS": {
+        "beats": 1792,
+        "strobed": 7168,
+        "append": 7168,
+        "published_collateral": 0,
+        "padding_collateral": 0,
+        "full_strobe_beats": 0
+      },
+      "K": {
+        "beats": 3584,
+        "strobed": 229376,
+        "append": 229376,
+        "published_collateral": 0,
+        "padding_collateral": 0,
+        "full_strobe_beats": 3584
+      },
+      "VS": {
+        "beats": 1792,
+        "strobed": 7168,
+        "append": 7168,
+        "published_collateral": 0,
+        "padding_collateral": 0,
+        "full_strobe_beats": 0
+      },
+      "VT": {
+        "beats": 229376,
+        "strobed": 229376,
+        "append": 229376,
+        "published_collateral": 0,
+        "padding_collateral": 0,
+        "full_strobe_beats": 0
+      }
+    },
+    "store_counts": {
+      "beats": 236544,
+      "strobed": 473088,
+      "append": 473088,
+      "published_collateral": 0,
+      "padding_collateral": 0,
+      "full_strobe_beats": 3584
+    },
+    "direct_reads": {
+      "cycles_saved": 4741778,
+      "service_saved_percent": 5.18145553944018,
+      "physical_read_bytes_saved": -7064448,
+      "write_validation_reads_saved": -1843
+    },
+    "native_strobes": {
+      "cycles_saved": 18006393,
+      "service_saved_percent": 20.751237403529913,
+      "physical_read_bytes_saved": 59336768,
+      "write_validation_reads_saved": 689863
+    }
+  }
+}

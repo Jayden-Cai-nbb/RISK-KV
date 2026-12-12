@@ -37,7 +37,7 @@ def counters(lines, marker, fields):
     return [dict(zip(fields, values[1:], strict=True)) for values in rows]
 
 
-def native_case(z, stores, pack, job, label, build_name, mode, group, *, fast_reads=None, masked_store_counts=None):
+def native_case(z, stores, pack, job, label, build_name, mode, group, *, fast_reads=None, masked_store_counts=None, page_tokens=16):
     run = blob(z, label + "/summary.json")
     build = blob(z, "build/" + build_name + "/summary.json")
     cfg = blob(stores, group + "/map.json")
@@ -49,7 +49,7 @@ def native_case(z, stores, pack, job, label, build_name, mode, group, *, fast_re
           run["frame_golden_sha256"] == gold["original_summary_sha256"] and
           (run["mode"], run["sharing"], run["page_cache"]) == (mode, cfg["share"], True), "Changed physical map or mode")
     expected_fast=build_name=="fast" if fast_reads is None else fast_reads
-    check(build["kv_pager"] and build["page_tokens"] == cfg["page_tokens"] == 16 and
+    check(build["kv_pager"] and build["page_tokens"] == cfg["page_tokens"] == page_tokens and
           bool(build.get("register_map")) == (build_name != "legacy") and bool(build.get("fast_reads")) == expected_fast,
           "Incorrect elaboration")
     for f in RTL:
