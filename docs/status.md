@@ -1,5 +1,7 @@
 # 当前状态与继续位置
 
+**[开发交接与固定版本](v2/research-handoff.md)** · [原生四行集成计划、对照组和退出条件](v2/next-experiments.md)
+
 ## 2026-12-13 共享乘加与多模型验证
 
 [报告](experiments/2026-12-13-balance.md) · [重建步骤](v2/balance.md) · [操作点](../evidence/v2/balance/operators.csv) · [八臂总线扫描](../evidence/v2/balance/bus.csv)

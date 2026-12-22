@@ -1,5 +1,9 @@
 # RISK-Agent 2.0
 
+**[接手开发从这里开始](docs/v2/research-handoff.md)** · [下一阶段实验与验收](docs/v2/next-experiments.md) · [当前研发状态](docs/status.md)
+
+V2 研发使用 `codex/v2-agent` 分支，`main` 保留 M1。首次接手可在无 GPU 环境核对两轮实验，下一项任务是验证 V 读掩码在四行原生 NPU 上的实际收益。
+
 **[最新研究 · 权重与 KV 的瓶颈迁移](docs/experiments/2026-12-13-balance.md)** · [实验手册](docs/v2/balance.md) · [共享乘加通路](rtl/v2/rkv_pv_stream.sv) · [完整证据](evidence/v2/balance/summary.json)
 
 三个真实模型的 GPU 测量显示，批内 KV 载荷与投影权重之比可以用来初筛瓶颈，15 个预先冻结的留出形状中符合 12 个。128 个 DSP 的共享 RTL 已在原生 ISA 回放中接收实际操作数并返回计算结果。两组负载的 P×V 命令周期相对带预取原页下降 26.52% / 27.20%。该数字仅覆盖模块窗口。现有四行 NPU 和板级交付不变。
