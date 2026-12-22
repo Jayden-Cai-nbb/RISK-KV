@@ -1,0 +1,486 @@
+{
+  "git_commit": "d076e9464e50a3b1e870cb163a0d5597f18ba297",
+  "command": [
+    "python",
+    "tools/v2/frontier.py",
+    "--input",
+    "build/frontier/clean-fetch",
+    "--download",
+    "--output",
+    "build/frontier/dse4"
+  ],
+  "python": "3.14.0",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "sources": {
+    "tools/v2/frontier.py": "dbe324f0f4bbfa81a9510a8d22a3ca2fbf6b0d5ed2aaba4d9bce62011b57a467",
+    "tools/v2/frontier_sim.py": "6d5c06b54f7d603cb837f873361d8423887dd28a883757d24ae411a845aef192",
+    "tools/v2/frontier_traces.py": "dee98cc0610bbbb2437ab2060bb1f060759e0e27bf2d726c7a3eec039f6e52d1",
+    "tools/v2/common.py": "a1f416ec9546153aac17063f2afdfd41cd9ad29088d302b1ec6d77ad81767a54",
+    "tools/v2/replay.py": "73c69199937b010f50760c85d6f1b27654a028f6d9f8de184b55c348a4fe279b"
+  },
+  "results": {
+    "raw": {
+      "toolagent": {
+        "url": "https://raw.githubusercontent.com/kvcache-ai/Mooncake/e6b51fa73d506b91af3c5ee1973975d238deb0b1/FAST25-release/traces/toolagent_trace.jsonl",
+        "sha256": "48a2db1a13d3bc05e6330140c64f604ba366df20d3c9e128b5c35a01c1fa5f71"
+      },
+      "conversation": {
+        "url": "https://raw.githubusercontent.com/kvcache-ai/Mooncake/e6b51fa73d506b91af3c5ee1973975d238deb0b1/FAST25-release/traces/conversation_trace.jsonl",
+        "sha256": "b8cbb061a85206d729d91cdc2981f43c9e0d99209dce588d3af5f7934408b9df"
+      },
+      "coding": {
+        "url": "https://github.com/uw-syfi/TraceLab/releases/download/v2026-06-08-syfi-trace/syfi_coding_trace.jsonl.gz",
+        "sha256": "9d265eae69a31cae203848bea936f018148eed7ca8bf56050c5abe96da0b4e6b"
+      }
+    },
+    "frozen_sha256": "44e7b5ccb8d6c25473c87c50532bf492045bf0c27c3cb3f245abca7634566425",
+    "gpu_sha256": "2c33846a0582e69ff394ada4f06500b0c1dd9a01cf800c2725078af5869ab5f3",
+    "pair_sha256": "a9b60de23c86e11582a1cea3ab98a03d72e25442f5ef58e8515702cdb79a377c",
+    "cut_sha256": "85798387c4195a720242e512128fb218d3eb2ab73f1bd5889df1b6d31d43a84b",
+    "kv_bytes_per_token": 114688,
+    "domain_tokens": 8192,
+    "validation": {
+      "points": [
+        {
+          "prefix": 0,
+          "suffix": 640,
+          "actual_ms": 18.643775939941406,
+          "model_ms": 18.307751576105755,
+          "abs_pct": 1.8023407110132172
+        },
+        {
+          "prefix": 0,
+          "suffix": 2560,
+          "actual_ms": 74.53155517578125,
+          "model_ms": 81.16909090677898,
+          "abs_pct": 8.905671853140884
+        },
+        {
+          "prefix": 0,
+          "suffix": 2176,
+          "actual_ms": 61.24127960205078,
+          "model_ms": 62.50611130396525,
+          "abs_pct": 2.0653253983806463
+        },
+        {
+          "prefix": 0,
+          "suffix": 4096,
+          "actual_ms": 136.9105224609375,
+          "model_ms": 155.82100931803387,
+          "abs_pct": 13.81229617503783
+        },
+        {
+          "prefix": 0,
+          "suffix": 108,
+          "actual_ms": 5.579872131347656,
+          "model_ms": 5.421093384424846,
+          "abs_pct": 2.8455624642506283
+        },
+        {
+          "prefix": 0,
+          "suffix": 1536,
+          "actual_ms": 39.74758529663086,
+          "model_ms": 42.475166638692215,
+          "abs_pct": 6.862256717498139
+        },
+        {
+          "prefix": 0,
+          "suffix": 6144,
+          "actual_ms": 230.80636596679688,
+          "model_ms": 255.35690053304037,
+          "abs_pct": 10.636853304893368
+        },
+        {
+          "prefix": 1024,
+          "suffix": 256,
+          "actual_ms": 10.479328155517578,
+          "model_ms": 10.143445438808865,
+          "abs_pct": 3.2051932311315645
+        },
+        {
+          "prefix": 4096,
+          "suffix": 768,
+          "actual_ms": 32.51359939575195,
+          "model_ms": 36.079281912909615,
+          "abs_pct": 10.966741866246688
+        },
+        {
+          "prefix": 3072,
+          "suffix": 1,
+          "actual_ms": 4.607999801635742,
+          "model_ms": 4.695136070251465,
+          "abs_pct": 1.8909781329589315
+        }
+      ],
+      "abs_pct": {
+        "p50": 3.2051932311315645,
+        "p90": 10.966741866246688,
+        "p95": 13.81229617503783,
+        "p99": 13.81229617503783
+      },
+      "device_paths": [
+        {
+          "workflow": "gpu/W1",
+          "mode": "serial",
+          "model_ms": 28.076338658198004,
+          "actual_ms": 30.558591842651367,
+          "error_pct": -8.122930523875848
+        },
+        {
+          "workflow": "gpu/W1",
+          "mode": "alias",
+          "model_ms": 27.30233359226397,
+          "actual_ms": 29.485151290893555,
+          "error_pct": -7.403108354759381
+        },
+        {
+          "workflow": "gpu/W2",
+          "mode": "serial",
+          "model_ms": 29.343482375322353,
+          "actual_ms": 32.73427200317383,
+          "error_pct": -10.358530739656324
+        },
+        {
+          "workflow": "gpu/W2",
+          "mode": "alias",
+          "model_ms": 28.370407618129065,
+          "actual_ms": 31.195680618286133,
+          "error_pct": -9.056615993500595
+        },
+        {
+          "workflow": "grounded/W1",
+          "mode": "serial",
+          "model_ms": 29.065044068154837,
+          "actual_ms": 32.88227081298828,
+          "error_pct": -11.608768647832147
+        },
+        {
+          "workflow": "grounded/W1",
+          "mode": "alias",
+          "model_ms": 27.693721834682428,
+          "actual_ms": 30.61676788330078,
+          "error_pct": -9.547206484237226
+        },
+        {
+          "workflow": "grounded/W2",
+          "mode": "serial",
+          "model_ms": 30.76541783767087,
+          "actual_ms": 33.366241455078125,
+          "error_pct": -7.794775509578489
+        },
+        {
+          "workflow": "grounded/W2",
+          "mode": "alias",
+          "model_ms": 28.979231075041405,
+          "actual_ms": 31.42563247680664,
+          "error_pct": -7.784732426851793
+        }
+      ],
+      "path_abs_pct": {
+        "p50": 8.122930523875848,
+        "p90": 11.608768647832147,
+        "p95": 11.608768647832147,
+        "p99": 11.608768647832147
+      }
+    },
+    "local": {
+      "gpu": {
+        "graphs": 4,
+        "tool": 5,
+        "llm": 20,
+        "prompt": 2240,
+        "output": 418,
+        "tool_ms": {
+          "p50": 2.6054,
+          "p90": 3.6431,
+          "p95": 3.6431,
+          "p99": 3.6431
+        }
+      },
+      "grounded": {
+        "graphs": 3,
+        "tool": 5,
+        "llm": 8,
+        "prompt": 1010,
+        "output": 20,
+        "tool_ms": {
+          "p50": 2.6168,
+          "p90": 4.3572,
+          "p95": 4.3572,
+          "p99": 4.3572
+        }
+      },
+      "gsm32": {
+        "graphs": 30,
+        "llm": 60,
+        "prompt": 6210,
+        "output": 649,
+        "tool": 30,
+        "tool_ms": {
+          "p50": 0.2264,
+          "p90": 0.2986,
+          "p95": 0.3487,
+          "p99": 0.4538
+        }
+      },
+      "gsm128": {
+        "graphs": 30,
+        "llm": 90,
+        "prompt": 17631,
+        "output": 6486,
+        "tool_ms": null
+      }
+    },
+    "coding": {
+      "claude": {
+        "rounds": 140338,
+        "tools": 142388,
+        "valid": 140338,
+        "cached": 27276213126,
+        "total": 28466201684,
+        "prompt": {
+          "p50": 133062,
+          "p90": 483289,
+          "p95": 677479,
+          "p99": 922508
+        },
+        "output": {
+          "p50": 252,
+          "p90": 1671,
+          "p95": 2887,
+          "p99": 6572
+        },
+        "times": {
+          "p50": 125,
+          "p90": 14555,
+          "p95": 59171,
+          "p99": 309519
+        },
+        "reported_prefix_fraction": 0.9581964404239833,
+        "prompt_count": 140338,
+        "output_count": 140338,
+        "times_count": 141824
+      },
+      "codex": {
+        "rounds": 216823,
+        "tools": 290122,
+        "valid": 216811,
+        "cached": 25286634240,
+        "total": 26432158935,
+        "prompt": {
+          "p50": 120492,
+          "p90": 204317,
+          "p95": 217542,
+          "p99": 233060
+        },
+        "output": {
+          "p50": 184,
+          "p90": 939,
+          "p95": 1466,
+          "p99": 3508
+        },
+        "times": {
+          "p50": 237,
+          "p90": 5175,
+          "p95": 30001,
+          "p99": 120002
+        },
+        "reported_prefix_fraction": 0.9566617052425801,
+        "prompt_count": 216811,
+        "output_count": 216823,
+        "times_count": 290081
+      }
+    },
+    "toolagent": {
+      "all": {
+        "calls": 23608,
+        "prompt_tokens": 202940084,
+        "output_tokens": 4299817,
+        "prompt": {
+          "p50": 6346,
+          "p90": 16810,
+          "p95": 26114,
+          "p99": 61671
+        },
+        "output": {
+          "p50": 30,
+          "p90": 507,
+          "p95": 600,
+          "p99": 898
+        },
+        "span_ms": 3536999,
+        "unique_blocks": 159983,
+        "ever_seen_fraction": 0.5703244707437886,
+        "unique_gib": 8749.0703125
+      },
+      "simulated": {
+        "calls": 18326,
+        "prompt_tokens": 90084388,
+        "output_tokens": 2281544,
+        "prompt": {
+          "p50": 6167,
+          "p90": 7121,
+          "p95": 7356,
+          "p99": 7814
+        },
+        "output": {
+          "p50": 24,
+          "p90": 446,
+          "p95": 545,
+          "p99": 772
+        },
+        "span_ms": 3536999,
+        "unique_blocks": 28574,
+        "ever_seen_fraction": 0.793771635546883,
+        "unique_gib": 1562.640625
+      },
+      "all_lengths_retention": [
+        {
+          "mib": 512,
+          "policy": "lru",
+          "hit_fraction": 0.12403392914728467,
+          "inserted_gib": 7103.0859375
+        },
+        {
+          "mib": 512,
+          "policy": "second",
+          "hit_fraction": 0.20026119630461964,
+          "inserted_gib": 860.125
+        },
+        {
+          "mib": 4096,
+          "policy": "lru",
+          "hit_fraction": 0.2975673943251152,
+          "inserted_gib": 13109.7421875
+        },
+        {
+          "mib": 4096,
+          "policy": "second",
+          "hit_fraction": 0.3517797302183042,
+          "inserted_gib": 3.609375
+        },
+        {
+          "mib": 65536,
+          "policy": "lru",
+          "hit_fraction": 0.35296549892036116,
+          "inserted_gib": 13460.6171875
+        },
+        {
+          "mib": 65536,
+          "policy": "second",
+          "hit_fraction": 0.37035340933435307,
+          "inserted_gib": 191.0234375
+        },
+        {
+          "mib": 262144,
+          "policy": "lru",
+          "hit_fraction": 0.4055177586306705,
+          "inserted_gib": 12321.4765625
+        },
+        {
+          "mib": 262144,
+          "policy": "second",
+          "hit_fraction": 0.4337365308274929,
+          "inserted_gib": 1511.34375
+        }
+      ],
+      "arrival_groups": 1180
+    },
+    "conversation": {
+      "all": {
+        "calls": 12031,
+        "prompt_tokens": 144793823,
+        "output_tokens": 4122048,
+        "prompt": {
+          "p50": 6909,
+          "p90": 27367,
+          "p95": 39552,
+          "p99": 85401
+        },
+        "output": {
+          "p50": 350,
+          "p90": 597,
+          "p95": 698,
+          "p99": 1120
+        },
+        "span_ms": 3536999,
+        "unique_blocks": 170899,
+        "ever_seen_fraction": 0.373379905854133,
+        "unique_gib": 9346.0390625
+      },
+      "simulated": {
+        "calls": 6461,
+        "prompt_tokens": 20890636,
+        "output_tokens": 2097539,
+        "prompt": {
+          "p50": 2650,
+          "p90": 6554,
+          "p95": 7135,
+          "p99": 7767
+        },
+        "output": {
+          "p50": 331,
+          "p90": 590,
+          "p95": 679,
+          "p99": 960
+        },
+        "span_ms": 3536999,
+        "unique_blocks": 21484,
+        "ever_seen_fraction": 0.3867945427798369,
+        "unique_gib": 1174.90625
+      },
+      "all_lengths_retention": [
+        {
+          "mib": 512,
+          "policy": "lru",
+          "hit_fraction": 0.04253883123177154,
+          "inserted_gib": 3870.3984375
+        },
+        {
+          "mib": 512,
+          "policy": "second",
+          "hit_fraction": 0.042535295169325006,
+          "inserted_gib": 0.0546875
+        },
+        {
+          "mib": 4096,
+          "policy": "lru",
+          "hit_fraction": 0.04259894429336257,
+          "inserted_gib": 12641.1796875
+        },
+        {
+          "mib": 4096,
+          "policy": "second",
+          "hit_fraction": 0.045544484311323144,
+          "inserted_gib": 2.6796875
+        },
+        {
+          "mib": 65536,
+          "policy": "lru",
+          "hit_fraction": 0.046835147104307064,
+          "inserted_gib": 14396.265625
+        },
+        {
+          "mib": 65536,
+          "policy": "second",
+          "hit_fraction": 0.0703252099366145,
+          "inserted_gib": 170.2421875
+        },
+        {
+          "mib": 262144,
+          "policy": "lru",
+          "hit_fraction": 0.11078483644982562,
+          "inserted_gib": 13407.2421875
+        },
+        {
+          "mib": 262144,
+          "policy": "second",
+          "hit_fraction": 0.15800187829835807,
+          "inserted_gib": 1449.7109375
+        }
+      ],
+      "arrival_groups": 1180
+    },
+    "rows": 144
+  }
+}

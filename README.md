@@ -1,5 +1,25 @@
 # RISK-Agent 2.0
 
+**[最新研究 · 权重与 KV 的瓶颈迁移](docs/experiments/2026-12-13-balance.md)** · [实验手册](docs/v2/balance.md) · [共享乘加通路](rtl/v2/rkv_pv_stream.sv) · [完整证据](evidence/v2/balance/summary.json)
+
+三个真实模型的 GPU 测量显示，批内 KV 载荷与投影权重之比可以用来初筛瓶颈，15 个预先冻结的留出形状中符合 12 个。128 个 DSP 的共享 RTL 已在原生 ISA 回放中接收实际操作数并返回计算结果。两组负载的 P×V 命令周期相对带预取原页下降 26.52% / 27.20%。该数字仅覆盖模块窗口。现有四行 NPU 和板级交付不变。
+
+```bash
+python -B -X utf8 tools/v2/balance_report.py --verify evidence/v2/balance
+python -B -X utf8 -m unittest discover -s tb/v2 -p test_balance.py -v
+```
+
+**[哪些推理问题值得做成硬件](docs/experiments/2026-12-13-frontier.md)** · [复现实验](docs/v2/frontier.md) · [144 个服务配置](evidence/v2/frontier/sweep.csv)
+
+在 Qwen3-0.6B 的 RTX 5070 设备实验中，注意力可节省时间超过线性投影的区间，从单请求的 8K–16K 历史 token 移至四请求的每行 2K–4K。四个真实短图中，Worker 合批相比串行原地复用减少 16.78%–22.84% 的模型设备时间。原生 VT 追加和读转置已有独立 RTL 与综合数据，尚未接入整机。M1 和现有 V2 交付路径保持不变。
+
+无需 GPU 即可复核归档，或下载已锁定的公开轨迹重做服务回放。
+
+```bash
+python -B -X utf8 -m unittest discover -s tb/v2 -p test_frontier.py -v
+python -B -X utf8 tools/v2/frontier.py --download --verify evidence/v2/frontier
+```
+
 **[报告取材入口](docs/report-guide.md)** · [结论与证据索引](docs/report/claims.csv) · [性能、资源与正确性表](docs/report/results.md)
 
 12 月 13 日归档了四槽数字服务的综合报告、分页读直通和字节掩码对照，以及 256-token 粗页结果。五组原生冷图仿真已中断。逐槽与四行组均已发布 W1 消息，首个 W1 工具事件到发布的时间缩短 3.60%。完整 W1/W2 联合完成时间仍缺实测。[研发状态与归档入口](docs/status.md)

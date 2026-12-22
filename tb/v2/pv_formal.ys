@@ -1,0 +1,11 @@
+read_verilog -formal -sv rtl/v2/rkv_pv_stream.sv tb/v2/pv_formal.sv
+prep -top pv_formal -flatten
+async2sync
+chformal -lower
+memory_map
+opt -full
+check -assert
+sat -seq 52 -verify -prove-asserts -set-init-zero -dump_vcd build/pv-first-failure.vcd
+sat -seq 52 -set-init-zero -set-at 52 saw_success 1 -show saw_success
+sat -seq 52 -set-init-zero -set-at 52 saw_cancel 1 -show saw_cancel
+sat -seq 52 -set-init-zero -set-at 52 saw_fault 1 -show saw_fault

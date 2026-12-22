@@ -1,0 +1,36 @@
+{
+  "git_commit": "d076e9464e50a3b1e870cb163a0d5597f18ba297",
+  "command": [
+    "python3",
+    "tools/v2/balance_cpu.py",
+    "--capture",
+    "build/balance/capture1",
+    "--output",
+    "build/balance/avx4"
+  ],
+  "python": "3.14.4",
+  "platform": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "sources": {
+    "tb/v2/pv_avx.cpp": "f5571d055db1cf886aed86ea23db38441ec50ea54537a419ac10cff7d528ee98",
+    "tb/v2/pv_cases.hpp": "fa62e062cabb23b80a1d1d6a74e45e4f44cc92d99f4fa5907685ada18bef8274",
+    "tools/v2/balance_cpu.py": "e522c020f30054895ed3ae48f72fa7e3ea53c4b8f8e1e9bfa19e31050987095b",
+    "tools/v2/balance_vectors.py": "a548962945cd8fda39d480998b48cefad533c90eeb20f6922ffc605aaca8cb3e",
+    "tools/v2/common.py": "a1f416ec9546153aac17063f2afdfd41cd9ad29088d302b1ec6d77ad81767a54"
+  },
+  "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "flags": [
+    "g++",
+    "-O3",
+    "-std=c++17",
+    "-mavx2",
+    "-Wall",
+    "-Wextra",
+    "-Werror"
+  ],
+  "processor": "AMD Ryzen 7 9700X 8-Core Processor",
+  "core": 15,
+  "input": "02b01dba7ddcab74a75f3304ba488bcc992c9995edeaf5d5250fcde9cf5a4027",
+  "executable": "f4baee9809270a62688200a737dae30cfe46c153636a450399667ab311512b7d",
+  "table": "d810b5cfb7d00dbaf3f97b65231f90c7cd849084a2adc6cfd40867669e95cda2",
+  "result": "PASS 128 cases x 15 repeats, 4 arms"
+}

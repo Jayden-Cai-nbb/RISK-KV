@@ -24,3 +24,13 @@ openTPU 工作树的 MXU 有四处代码标识符 `mk` 改为 `rkv_max_sort_key`
 原创实现主要包括KV生命周期控制、执行/清理/退休管理、RISC-V服务固件、平台适配及验证工具。模型算法、完整计算引擎、处理器及已有共享attention方法归属各原作者。
 
 项目原创部分尚未指定开源许可证，著作权由各贡献者保留。公开仓库用于项目展示与协作；第三方文件继续适用其原有许可证。模型、工具和板卡手册通过各自发布渠道取得。
+
+## 2026-12 推理研究数据与工具
+
+[Mooncake FAST'25](https://github.com/kvcache-ai/Mooncake/tree/e6b51fa73d506b91af3c5ee1973975d238deb0b1/FAST25-release) 的工具和对话轨迹来自 Qin 等人的公开发布。[SyFI TraceLab](https://github.com/uw-syfi/TraceLab/releases/tag/v2026-06-08-syfi-trace) 的 2026-06-08 编码助手快照由 Kan Zhu 等人发布，数据使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。本项目按来源汇总前缀、长度和有效工具耗时，另对 Mooncake 进行长度筛选和缓存模拟。只归档派生统计与校验摘要，不重新分发原始轨迹，不做身份还原。[来源和变换说明](docs/v2/frontier.md)
+
+设备实验调用 PyTorch、Transformers、Triton 和 cuDNN，RTL 使用 Icarus Verilog、Yosys 与 ABC，图表使用 Matplotlib。依赖版本见[复现手册](docs/v2/frontier.md)，仓库不附带新工具安装包。
+
+## 投影与 KV 数据通路对照
+
+[Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) 和 [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) 的模型卡标注 Apache-2.0。版本与 SHA-256 见[附加模型清单](configs/v2/balance-models.json)。[LongBench](https://huggingface.co/datasets/zai-org/LongBench/tree/5e628be450b7e67fb7ae6e201bd6d8f7056f7672) 的 Qasper、LCC、RepoBench-P、HotpotQA 和 MultiFieldQA 按原数据集条款使用。仓库不分发新模型权重或 LongBench 文本，仅保存下标、摘要、设备采样和结果标识。原生衍生向量来自仓库已有 Qwen3 检查点和 openTPU 算术路径。[实验手册](docs/v2/balance.md)

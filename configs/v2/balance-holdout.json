@@ -1,0 +1,111 @@
+{
+  "rule": "one BF16 scan per projected weight and one per valid KV element; predict attention when B*L*kv_bytes_per_token >= weight_bytes",
+  "target": "larger independent saved device time on the faster uncompressed graph",
+  "cases": [
+    {
+      "model": "q25",
+      "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "calibration_sha256": "2ada9b75bc682b551fd901f584ec2170e168c94104fc6f328210a64d28b03fef",
+      "weight_bytes": 987922432,
+      "kv_bytes_per_token": 12288,
+      "batch": 8,
+      "grid": [
+        {
+          "tokens": 8192,
+          "prediction": "linear",
+          "rho": 0.8151514146406182
+        },
+        {
+          "tokens": 10240,
+          "prediction": "attention",
+          "rho": 1.0189392683007727
+        },
+        {
+          "tokens": 12288,
+          "prediction": "attention",
+          "rho": 1.2227271219609275
+        },
+        {
+          "tokens": 16384,
+          "prediction": "attention",
+          "rho": 1.6303028292812365
+        },
+        {
+          "tokens": 24576,
+          "prediction": "attention",
+          "rho": 2.445454243921855
+        }
+      ]
+    },
+    {
+      "model": "q3",
+      "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+      "calibration_sha256": "d608bf834b8e2078460ef462903fc10c7c14feea8c93abda43b48cf6f48bf23b",
+      "weight_bytes": 1191968768,
+      "kv_bytes_per_token": 114688,
+      "batch": 1,
+      "grid": [
+        {
+          "tokens": 9216,
+          "prediction": "linear",
+          "rho": 0.8867385089069716
+        },
+        {
+          "tokens": 10240,
+          "prediction": "linear",
+          "rho": 0.9852650098966351
+        },
+        {
+          "tokens": 12288,
+          "prediction": "attention",
+          "rho": 1.1823180118759622
+        },
+        {
+          "tokens": 16384,
+          "prediction": "attention",
+          "rho": 1.5764240158346163
+        }
+      ]
+    },
+    {
+      "model": "smol",
+      "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+      "calibration_sha256": "cbe7b0dcc129ed59e945f950736541a49c73394f33f8e757982e97f9e2429785",
+      "weight_bytes": 268959744,
+      "kv_bytes_per_token": 23040,
+      "batch": 3,
+      "grid": [
+        {
+          "tokens": 2048,
+          "prediction": "linear",
+          "rho": 0.5263157894736842
+        },
+        {
+          "tokens": 3584,
+          "prediction": "linear",
+          "rho": 0.9210526315789473
+        },
+        {
+          "tokens": 4096,
+          "prediction": "attention",
+          "rho": 1.0526315789473684
+        },
+        {
+          "tokens": 5120,
+          "prediction": "attention",
+          "rho": 1.3157894736842106
+        },
+        {
+          "tokens": 7168,
+          "prediction": "attention",
+          "rho": 1.8421052631578947
+        },
+        {
+          "tokens": 8192,
+          "prediction": "attention",
+          "rho": 2.1052631578947367
+        }
+      ]
+    }
+  ]
+}

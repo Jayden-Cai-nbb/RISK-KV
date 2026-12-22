@@ -1,0 +1,121 @@
+{
+  "git_commit": "d076e9464e50a3b1e870cb163a0d5597f18ba297",
+  "command": [
+    "python",
+    "tools/v2/frontier_rtl.py",
+    "--native",
+    "build/frontier/native3",
+    "--output",
+    "build/frontier/rtl4"
+  ],
+  "python": "3.14.4",
+  "platform": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "sources": {
+    "rtl/v2/rkv_vt_pack.sv": "d838bded5c2b9181cea18dea8dcf07b79fecc628b4e355b6f08b2ab81f4ff616",
+    "tb/v2/tb_vt_pack.sv": "b5e35fa7c144f7398100258e62c3fe3cee74a55a6ead5799c7cf8984cfd8d956",
+    "rtl/v2/rkv_vt_tile.sv": "6243cd491c066a06fe55b2b2a581dc677f34b95209ab4cb63c509284803a50eb",
+    "tb/v2/tb_vt_tile.sv": "da6f584679311915ce3414aa8a36a4743ad7b68ef3efa53e722637223e48e64e",
+    "tools/v2/frontier_rtl.py": "149aa2083a425bf9e637b5fceb8a98787f19c500f726d7330e194fa572f338d3",
+    "tools/v2/common.py": "a1f416ec9546153aac17063f2afdfd41cd9ad29088d302b1ec6d77ad81767a54"
+  },
+  "fixture_sha256": "b170c840e4ea95cafc1a105c7716cae3b63743929c5d3afc71b5d5ae318235ed",
+  "tile_sha256": "f4e80b398222e82a526315c9c84bed7e06bb609a3135add6b5c4bdc7430b19e7",
+  "arms": [
+    {
+      "unit": "tile",
+      "bank_bit": 0,
+      "cycles": 2040,
+      "inputs": 550,
+      "outputs": 1024,
+      "cells": {
+        "CARRY4": 178,
+        "FDRE": 16,
+        "INV": 7,
+        "LUT2": 83,
+        "LUT3": 1538,
+        "LUT4": 2,
+        "LUT5": 644,
+        "LUT6": 2177,
+        "MUXF7": 1,
+        "RAM64M8": 128
+      },
+      "lut": 4444,
+      "ff": 16
+    },
+    {
+      "unit": "pack",
+      "bank_bit": 6,
+      "lines": 1,
+      "cycles": 305940,
+      "bytes": 229376,
+      "writes": 7144,
+      "immediate": 951,
+      "late": 2,
+      "cells": {
+        "FDRE": 609,
+        "LUT2": 19,
+        "LUT3": 66,
+        "LUT4": 8,
+        "LUT5": 5,
+        "LUT6": 157,
+        "MUXF7": 102,
+        "MUXF8": 19
+      },
+      "lut": 255,
+      "ff": 609
+    },
+    {
+      "unit": "pack",
+      "bank_bit": 6,
+      "lines": 2,
+      "cycles": 306000,
+      "bytes": 229376,
+      "writes": 7144,
+      "immediate": 965,
+      "late": 2,
+      "cells": {
+        "FDRE": 1213,
+        "INV": 1,
+        "LUT1": 1,
+        "LUT2": 33,
+        "LUT3": 678,
+        "LUT4": 93,
+        "LUT5": 4,
+        "LUT6": 502,
+        "MUXF7": 385,
+        "MUXF8": 184,
+        "MUXF9": 81
+      },
+      "lut": 1311,
+      "ff": 1213
+    },
+    {
+      "unit": "pack",
+      "bank_bit": 10,
+      "lines": 2,
+      "cycles": 281343,
+      "bytes": 229376,
+      "writes": 3584,
+      "immediate": 465,
+      "late": 2,
+      "cells": {
+        "FDRE": 1213,
+        "INV": 1,
+        "LUT1": 1,
+        "LUT2": 33,
+        "LUT3": 678,
+        "LUT4": 93,
+        "LUT5": 4,
+        "LUT6": 502,
+        "MUXF7": 385,
+        "MUXF8": 184,
+        "MUXF9": 81
+      },
+      "lut": 1311,
+      "ff": 1213
+    }
+  ],
+  "scope": "standalone Xilinx xcu mapping without pads, clock tree, placement or routing",
+  "iverilog": "Icarus Verilog version 12.0 (stable) ()",
+  "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)"
+}

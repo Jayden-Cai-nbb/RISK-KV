@@ -1,0 +1,122 @@
+{
+  "completion_race": {
+    "rtl_sha256": "290c0361afc4facb323c5b57d7a1f70217eac8f7751d0d66175b3e48201fdc00",
+    "testbench_sha256": "939efd6b8a02a7dad0c1aeebea0e3e8c89f32991fad8833df8d287183370a5dc",
+    "input_sha256": "02b01dba7ddcab74a75f3304ba488bcc992c9995edeaf5d5250fcde9cf5a4027",
+    "vector": "64 channels, ZERO_SKIP=1, SHARED=1, CQ ready with error",
+    "first_error": "FAIL tag=281 Successful CQ transfer raced with memory error"
+  },
+  "quant_tie": {
+    "failure": {
+      "command": [
+        "python",
+        "tools/v2/balance_gpu.py",
+        "--qwen",
+        "../RISC-KV-current/models/Qwen3-0.6B-hf",
+        "--model",
+        "q3",
+        "--fp16",
+        "--output",
+        "build/balance/q3fp3.json"
+      ],
+      "status": "failed",
+      "error": "ValueError('KV append mismatch')",
+      "sources": {
+        "tools/v2/common.py": "a1f416ec9546153aac17063f2afdfd41cd9ad29088d302b1ec6d77ad81767a54",
+        "tools/v2/frontier_gpu.py": "cbdf84cea48a02fd4397bd6f3a8238b159e050ddf3520ed08099d1303b101125",
+        "tools/v2/frontier_cut.py": "961f4a4d925ecb0483584e06fe206cab02037756409a62b43384e338c1b39b43",
+        "tools/v2/balance_gqa.py": "8f95cf1420858f0a5a2b7522fb985125545e4730734ebb3a2ffb1b8edcad2c61",
+        "tools/v2/balance_gpu.py": "1b64f9650b84d8112e0de5855fcf8ad6a08eab0ea006129f896edc8306b2ebd7",
+        "configs/v2/balance-models.json": "028a4790420fbf56bfa9c335baebca049fe84f6bbe9ec75435cd810547f2cc13",
+        "evidence/v2/first-round/traces.zip": "44e7b5ccb8d6c25473c87c50532bf492045bf0c27c3cb3f245abca7634566425"
+      }
+    },
+    "seed": 7440,
+    "model": "q3",
+    "precision": "float16",
+    "dim": 128,
+    "kv_heads": 8,
+    "batch": 2,
+    "position": 512,
+    "operand": "value",
+    "normalized": -63.5,
+    "original": -63,
+    "expected": -64,
+    "corrected": -64
+  },
+  "kv_quality": {
+    "failure": {
+      "command": [
+        "python",
+        "tools/v2/balance_gpu.py",
+        "--qwen",
+        "../RISC-KV-current/models/Qwen3-0.6B-hf",
+        "--model",
+        "q25",
+        "--output",
+        "build/balance/q25bf1.json"
+      ],
+      "status": "failed",
+      "error": "ValueError('Investigate divergent real prompt')",
+      "sources": {
+        "tools/v2/common.py": "a1f416ec9546153aac17063f2afdfd41cd9ad29088d302b1ec6d77ad81767a54",
+        "tools/v2/frontier_gpu.py": "cbdf84cea48a02fd4397bd6f3a8238b159e050ddf3520ed08099d1303b101125",
+        "tools/v2/frontier_cut.py": "961f4a4d925ecb0483584e06fe206cab02037756409a62b43384e338c1b39b43",
+        "tools/v2/balance_gqa.py": "190135ca08d31274faba3988c1cb388f80c78e00cf384b3c4d32bf2fc1848ae4",
+        "tools/v2/balance_gpu.py": "ec63ee27469e52f280fa42e816c97469835bf414abf52fa64397be42dedfee3c",
+        "configs/v2/balance-models.json": "028a4790420fbf56bfa9c335baebca049fe84f6bbe9ec75435cd810547f2cc13",
+        "evidence/v2/first-round/traces.zip": "44e7b5ccb8d6c25473c87c50532bf492045bf0c27c3cb3f245abca7634566425"
+      }
+    },
+    "first": "grounded/W2",
+    "reason": "Per-token KV8 logit direction changed. Split key/value checks are recorded in devices.zip."
+  },
+  "harness": [
+    {
+      "command": [
+        "python",
+        "tools/v2/balance_gpu.py",
+        "--qwen",
+        "../RISC-KV-current/models/Qwen3-0.6B-hf",
+        "--model",
+        "q25",
+        "--output",
+        "build/balance/q25bf2.json"
+      ],
+      "status": "failed",
+      "error": "AttributeError(\"'Decode' object has no attribute 'b'\")",
+      "sources": {
+        "tools/v2/common.py": "a1f416ec9546153aac17063f2afdfd41cd9ad29088d302b1ec6d77ad81767a54",
+        "tools/v2/frontier_gpu.py": "cbdf84cea48a02fd4397bd6f3a8238b159e050ddf3520ed08099d1303b101125",
+        "tools/v2/frontier_cut.py": "961f4a4d925ecb0483584e06fe206cab02037756409a62b43384e338c1b39b43",
+        "tools/v2/balance_gqa.py": "8f95cf1420858f0a5a2b7522fb985125545e4730734ebb3a2ffb1b8edcad2c61",
+        "tools/v2/balance_gpu.py": "5a85e04a99e195b42d2f075cdb48b62371c954b1b45257c80e5e8140f1174d0e",
+        "configs/v2/balance-models.json": "028a4790420fbf56bfa9c335baebca049fe84f6bbe9ec75435cd810547f2cc13",
+        "evidence/v2/first-round/traces.zip": "44e7b5ccb8d6c25473c87c50532bf492045bf0c27c3cb3f245abca7634566425"
+      }
+    },
+    {
+      "command": [
+        "python",
+        "tools/v2/balance_gpu.py",
+        "--qwen",
+        "../RISC-KV-current/models/Qwen3-0.6B-hf",
+        "--model",
+        "q25",
+        "--output",
+        "build/balance/q25bf3.json"
+      ],
+      "status": "failed",
+      "error": "TypeError(\"'NoneType' object is not subscriptable\")",
+      "sources": {
+        "tools/v2/common.py": "a1f416ec9546153aac17063f2afdfd41cd9ad29088d302b1ec6d77ad81767a54",
+        "tools/v2/frontier_gpu.py": "cbdf84cea48a02fd4397bd6f3a8238b159e050ddf3520ed08099d1303b101125",
+        "tools/v2/frontier_cut.py": "961f4a4d925ecb0483584e06fe206cab02037756409a62b43384e338c1b39b43",
+        "tools/v2/balance_gqa.py": "8f95cf1420858f0a5a2b7522fb985125545e4730734ebb3a2ffb1b8edcad2c61",
+        "tools/v2/balance_gpu.py": "1d8bdee8c790cde02377fb23ca91b38b471462423dc749711d949bed073304b0",
+        "configs/v2/balance-models.json": "028a4790420fbf56bfa9c335baebca049fe84f6bbe9ec75435cd810547f2cc13",
+        "evidence/v2/first-round/traces.zip": "44e7b5ccb8d6c25473c87c50532bf492045bf0c27c3cb3f245abca7634566425"
+      }
+    }
+  ]
+}

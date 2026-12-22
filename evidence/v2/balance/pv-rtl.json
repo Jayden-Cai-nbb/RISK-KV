@@ -1,0 +1,471 @@
+{
+  "git_commit": "d076e9464e50a3b1e870cb163a0d5597f18ba297",
+  "command": [
+    "python3",
+    "tools/v2/balance_rtl.py",
+    "--capture",
+    "build/balance/capture1",
+    "--output",
+    "build/balance/pv6",
+    "--workers",
+    "2",
+    "--jobs",
+    "3"
+  ],
+  "python": "3.14.4",
+  "platform": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "sources": {
+    "rtl/v2/rkv_pv_stream.sv": "ca5fadf08e1bdc7f163fa46f0fa7ffed31f367cfd4d974f4db488b22345db87e",
+    "tb/v2/pv_stream.cpp": "939efd6b8a02a7dad0c1aeebea0e3e8c89f32991fad8833df8d287183370a5dc",
+    "tb/v2/pv_cases.hpp": "fa62e062cabb23b80a1d1d6a74e45e4f44cc92d99f4fa5907685ada18bef8274",
+    "tools/v2/balance_rtl.py": "d7ae016cb2ff89a2b3e4eeeb0b2507da77ad69859344764892c2d5d8f40dced3",
+    "tools/v2/common.py": "a1f416ec9546153aac17063f2afdfd41cd9ad29088d302b1ec6d77ad81767a54",
+    "tools/v2/balance_vectors.py": "a548962945cd8fda39d480998b48cefad533c90eeb20f6922ffc605aaca8cb3e"
+  },
+  "input": "02b01dba7ddcab74a75f3304ba488bcc992c9995edeaf5d5250fcde9cf5a4027",
+  "arms": {
+    "native_serial": {
+      "commands": [
+        [
+          "verilator",
+          "--cc",
+          "--exe",
+          "--build",
+          "-j",
+          "3",
+          "--Mdir",
+          "<tmp>",
+          "--top-module",
+          "rkv_pv_stream",
+          "-GW=1",
+          "-GLOOKAHEAD=1'b0",
+          "-GFORWARD=1'b0",
+          "-GZERO_SKIP=1'b0",
+          "-GSHARED=1'b0",
+          "./rtl/v2/rkv_pv_stream.sv",
+          "./tb/v2/pv_stream.cpp"
+        ],
+        [
+          "./build/balance/pv6/native_serial/obj/Vrkv_pv_stream",
+          "./build/balance/pv6/pv.bin",
+          "1",
+          "0",
+          "./build/balance/pv6/native_serial/cases.csv",
+          "0"
+        ],
+        [
+          "yosys",
+          "-s",
+          "./build/balance/pv6/native_serial/map.ys"
+        ]
+      ],
+      "cells": {
+        "CARRY4": 1304,
+        "DSP48E2": 128,
+        "FDRE": 8111,
+        "INV": 36,
+        "LUT1": 38,
+        "LUT2": 4284,
+        "LUT3": 4246,
+        "LUT4": 435,
+        "LUT5": 2990,
+        "LUT6": 1439,
+        "MUXF7": 384,
+        "MUXF8": 138,
+        "MUXF9": 49,
+        "RAM32M16": 74
+      },
+      "lut": 13432,
+      "ff": 8111,
+      "exe_sha256": "332aec31da41fb49b4f526a3542584b462f719a80127759eb06d47b922d06955"
+    },
+    "native": {
+      "commands": [
+        [
+          "verilator",
+          "--cc",
+          "--exe",
+          "--build",
+          "-j",
+          "3",
+          "--Mdir",
+          "<tmp>",
+          "--top-module",
+          "rkv_pv_stream",
+          "-GW=1",
+          "-GLOOKAHEAD=1'b1",
+          "-GFORWARD=1'b0",
+          "-GZERO_SKIP=1'b0",
+          "-GSHARED=1'b0",
+          "./rtl/v2/rkv_pv_stream.sv",
+          "./tb/v2/pv_stream.cpp"
+        ],
+        [
+          "./build/balance/pv6/native/obj/Vrkv_pv_stream",
+          "./build/balance/pv6/pv.bin",
+          "1",
+          "0",
+          "./build/balance/pv6/native/cases.csv",
+          "0"
+        ],
+        [
+          "yosys",
+          "-s",
+          "./build/balance/pv6/native/map.ys"
+        ]
+      ],
+      "cells": {
+        "CARRY4": 1304,
+        "DSP48E2": 128,
+        "FDRE": 8111,
+        "INV": 35,
+        "LUT1": 373,
+        "LUT2": 4227,
+        "LUT3": 3270,
+        "LUT4": 564,
+        "LUT5": 3299,
+        "LUT6": 3419,
+        "MUXF7": 2128,
+        "MUXF8": 877,
+        "MUXF9": 386,
+        "RAM32M16": 74
+      },
+      "lut": 15152,
+      "ff": 8111,
+      "exe_sha256": "3c0e00441655db28181a236ac30a8ca7e1775fbdd11396e2adda6d6c15828a31"
+    },
+    "stripe8": {
+      "commands": [
+        [
+          "verilator",
+          "--cc",
+          "--exe",
+          "--build",
+          "-j",
+          "3",
+          "--Mdir",
+          "<tmp>",
+          "--top-module",
+          "rkv_pv_stream",
+          "-GW=8",
+          "-GLOOKAHEAD=1'b1",
+          "-GFORWARD=1'b0",
+          "-GZERO_SKIP=1'b0",
+          "-GSHARED=1'b0",
+          "./rtl/v2/rkv_pv_stream.sv",
+          "./tb/v2/pv_stream.cpp"
+        ],
+        [
+          "./build/balance/pv6/stripe8/obj/Vrkv_pv_stream",
+          "./build/balance/pv6/pv.bin",
+          "8",
+          "0",
+          "./build/balance/pv6/stripe8/cases.csv",
+          "0"
+        ],
+        [
+          "yosys",
+          "-s",
+          "./build/balance/pv6/stripe8/map.ys"
+        ]
+      ],
+      "cells": {
+        "CARRY4": 1344,
+        "DSP48E2": 128,
+        "FDRE": 8110,
+        "INV": 34,
+        "LUT1": 328,
+        "LUT2": 4487,
+        "LUT3": 3235,
+        "LUT4": 572,
+        "LUT5": 3059,
+        "LUT6": 1284,
+        "MUXF7": 874,
+        "MUXF8": 314,
+        "MUXF9": 108,
+        "RAM32M16": 74
+      },
+      "lut": 12965,
+      "ff": 8110,
+      "exe_sha256": "d44af8910ed1f6da161023d86d793858abc06917d36bee84089ed512f888a7f0"
+    },
+    "row_serial": {
+      "commands": [
+        [
+          "verilator",
+          "--cc",
+          "--exe",
+          "--build",
+          "-j",
+          "3",
+          "--Mdir",
+          "<tmp>",
+          "--top-module",
+          "rkv_pv_stream",
+          "-GW=64",
+          "-GLOOKAHEAD=1'b0",
+          "-GFORWARD=1'b0",
+          "-GZERO_SKIP=1'b0",
+          "-GSHARED=1'b0",
+          "./rtl/v2/rkv_pv_stream.sv",
+          "./tb/v2/pv_stream.cpp"
+        ],
+        [
+          "./build/balance/pv6/row_serial/obj/Vrkv_pv_stream",
+          "./build/balance/pv6/pv.bin",
+          "64",
+          "0",
+          "./build/balance/pv6/row_serial/cases.csv",
+          "0"
+        ],
+        [
+          "yosys",
+          "-s",
+          "./build/balance/pv6/row_serial/map.ys"
+        ]
+      ],
+      "cells": {
+        "CARRY4": 917,
+        "DSP48E2": 128,
+        "FDRE": 8107,
+        "INV": 34,
+        "LUT1": 44,
+        "LUT2": 3102,
+        "LUT3": 3378,
+        "LUT4": 290,
+        "LUT5": 2986,
+        "LUT6": 739,
+        "MUXF7": 335,
+        "MUXF8": 112,
+        "MUXF9": 39,
+        "RAM32M16": 74
+      },
+      "lut": 10539,
+      "ff": 8107,
+      "exe_sha256": "1e655507ba5fa79a593a3f2f2b959e45b4ba39f96c5a7e32df29c667b7814d2e"
+    },
+    "row": {
+      "commands": [
+        [
+          "verilator",
+          "--cc",
+          "--exe",
+          "--build",
+          "-j",
+          "3",
+          "--Mdir",
+          "<tmp>",
+          "--top-module",
+          "rkv_pv_stream",
+          "-GW=64",
+          "-GLOOKAHEAD=1'b1",
+          "-GFORWARD=1'b0",
+          "-GZERO_SKIP=1'b0",
+          "-GSHARED=1'b0",
+          "./rtl/v2/rkv_pv_stream.sv",
+          "./tb/v2/pv_stream.cpp"
+        ],
+        [
+          "./build/balance/pv6/row/obj/Vrkv_pv_stream",
+          "./build/balance/pv6/pv.bin",
+          "64",
+          "0",
+          "./build/balance/pv6/row/cases.csv",
+          "0"
+        ],
+        [
+          "yosys",
+          "-s",
+          "./build/balance/pv6/row/map.ys"
+        ]
+      ],
+      "cells": {
+        "CARRY4": 917,
+        "DSP48E2": 128,
+        "FDRE": 8107,
+        "INV": 34,
+        "LUT1": 44,
+        "LUT2": 3059,
+        "LUT3": 3402,
+        "LUT4": 317,
+        "LUT5": 2996,
+        "LUT6": 705,
+        "MUXF7": 401,
+        "MUXF8": 128,
+        "MUXF9": 38,
+        "RAM32M16": 74
+      },
+      "lut": 10523,
+      "ff": 8107,
+      "exe_sha256": "d278f003d984c860df8f1e1babadad247ae9a78f39b045a408fd638266973919"
+    },
+    "row_forward": {
+      "commands": [
+        [
+          "verilator",
+          "--cc",
+          "--exe",
+          "--build",
+          "-j",
+          "3",
+          "--Mdir",
+          "<tmp>",
+          "--top-module",
+          "rkv_pv_stream",
+          "-GW=64",
+          "-GLOOKAHEAD=1'b1",
+          "-GFORWARD=1'b1",
+          "-GZERO_SKIP=1'b0",
+          "-GSHARED=1'b0",
+          "./rtl/v2/rkv_pv_stream.sv",
+          "./tb/v2/pv_stream.cpp"
+        ],
+        [
+          "./build/balance/pv6/row_forward/obj/Vrkv_pv_stream",
+          "./build/balance/pv6/pv.bin",
+          "64",
+          "1",
+          "./build/balance/pv6/row_forward/cases.csv",
+          "0"
+        ],
+        [
+          "yosys",
+          "-s",
+          "./build/balance/pv6/row_forward/map.ys"
+        ]
+      ],
+      "cells": {
+        "CARRY4": 920,
+        "DSP48E2": 128,
+        "FDRE": 8107,
+        "INV": 39,
+        "LUT1": 49,
+        "LUT2": 3079,
+        "LUT3": 3377,
+        "LUT4": 297,
+        "LUT5": 3523,
+        "LUT6": 739,
+        "MUXF7": 391,
+        "MUXF8": 130,
+        "MUXF9": 41,
+        "RAM32M16": 74
+      },
+      "lut": 11064,
+      "ff": 8107,
+      "exe_sha256": "3450c1b45589a0044778b38c4865c27a3007966c063b1735d9feeffaa064c93c"
+    },
+    "row_skip": {
+      "commands": [
+        [
+          "verilator",
+          "--cc",
+          "--exe",
+          "--build",
+          "-j",
+          "3",
+          "--Mdir",
+          "<tmp>",
+          "--top-module",
+          "rkv_pv_stream",
+          "-GW=64",
+          "-GLOOKAHEAD=1'b1",
+          "-GFORWARD=1'b1",
+          "-GZERO_SKIP=1'b1",
+          "-GSHARED=1'b0",
+          "./rtl/v2/rkv_pv_stream.sv",
+          "./tb/v2/pv_stream.cpp"
+        ],
+        [
+          "./build/balance/pv6/row_skip/obj/Vrkv_pv_stream",
+          "./build/balance/pv6/pv.bin",
+          "64",
+          "1",
+          "./build/balance/pv6/row_skip/cases.csv",
+          "1"
+        ],
+        [
+          "yosys",
+          "-s",
+          "./build/balance/pv6/row_skip/map.ys"
+        ]
+      ],
+      "cells": {
+        "CARRY4": 950,
+        "DSP48E2": 128,
+        "FDRE": 8229,
+        "INV": 94,
+        "LUT1": 12,
+        "LUT2": 3165,
+        "LUT3": 4209,
+        "LUT4": 368,
+        "LUT5": 3033,
+        "LUT6": 761,
+        "MUXF7": 225,
+        "MUXF8": 30,
+        "MUXF9": 6,
+        "RAM32M16": 74
+      },
+      "lut": 11548,
+      "ff": 8229,
+      "exe_sha256": "a6312fed901e952220fddda84dc3f278b8d9b1f83d1c6acc63aa8e7bc0f51dc9"
+    },
+    "shared": {
+      "commands": [
+        [
+          "verilator",
+          "--cc",
+          "--exe",
+          "--build",
+          "-j",
+          "3",
+          "--Mdir",
+          "<tmp>",
+          "--top-module",
+          "rkv_pv_stream",
+          "-GW=64",
+          "-GLOOKAHEAD=1'b1",
+          "-GFORWARD=1'b1",
+          "-GZERO_SKIP=1'b1",
+          "-GSHARED=1'b1",
+          "./rtl/v2/rkv_pv_stream.sv",
+          "./tb/v2/pv_stream.cpp"
+        ],
+        [
+          "./build/balance/pv6/shared/obj/Vrkv_pv_stream",
+          "./build/balance/pv6/pv.bin",
+          "64",
+          "1",
+          "./build/balance/pv6/shared/cases.csv",
+          "1"
+        ],
+        [
+          "yosys",
+          "-s",
+          "./build/balance/pv6/shared/map.ys"
+        ]
+      ],
+      "cells": {
+        "CARRY4": 991,
+        "DSP48E2": 128,
+        "FDRE": 8571,
+        "INV": 130,
+        "LUT1": 24,
+        "LUT2": 3250,
+        "LUT3": 3616,
+        "LUT4": 901,
+        "LUT5": 3132,
+        "LUT6": 1084,
+        "MUXF7": 225,
+        "MUXF8": 47,
+        "MUXF9": 18,
+        "RAM32M16": 97
+      },
+      "lut": 12007,
+      "ff": 8571,
+      "exe_sha256": "51192e7137604db0bcf8bdccd41bdad94f0c1e063effe02d445197f30e114ea1"
+    }
+  },
+  "verilator": "Verilator 5.032 2025-01-01 rev (Debian 5.032-1)",
+  "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)",
+  "archive_sha256": "bc9f3a12821ee7dc2da71a6c68b805b557b09fbb11de9e77896921732543d3d5"
+}
