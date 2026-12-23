@@ -1,8 +1,10 @@
-# RISK-Agent 2.0
+# RISK-Agent · V3 软硬件协同研究
 
-**[接手开发从这里开始](docs/v2/research-handoff.md)** · [下一阶段实验与验收](docs/v2/next-experiments.md) · [当前研发状态](docs/status.md)
+**[V3 新会话入口](docs/v3/start.md)** · [实验计划与验收](docs/v2/next-experiments.md) · [研发状态](docs/status.md) · [V2 研究交接](docs/v2/research-handoff.md)
 
-V2 研发使用 `codex/v2-agent` 分支，`main` 保留 M1。首次接手可在无 GPU 环境核对两轮实验，下一项任务是验证 V 读掩码在四行原生 NPU 上的实际收益。
+当前研发分支为 `codex/v3-codesign`。`codex/v2-agent` 保留可复核的研究基线，`main` 保留 M1。第一项任务是在四行原生 NPU 上测量 KV 读优化实际减少的存储等待。先从仓库根目录运行 `python -B -X utf8 tools/v3/workspace.py` 检查本机缓存，无需 GPU 或下载。
+
+## 已完成的 V2 研究
 
 **[最新研究 · 权重与 KV 的瓶颈迁移](docs/experiments/2026-12-13-balance.md)** · [实验手册](docs/v2/balance.md) · [共享乘加通路](rtl/v2/rkv_pv_stream.sv) · [完整证据](evidence/v2/balance/summary.json)
 

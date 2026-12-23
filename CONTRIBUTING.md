@@ -1,5 +1,7 @@
 # 协作开发
 
+V3 在 `codex/v3-codesign` 上推进。先看[工作区说明](docs/v3/start.md)，按改动范围运行 `python -B -X utf8 -m unittest discover -s tb/v3 -v` 或相关 V2 测试。保留冻结输入，实验使用独立输出目录。
+
 V2 新成员先按[开发交接](docs/v2/research-handoff.md)复核固定快照，再从[下一阶段实验计划](docs/v2/next-experiments.md)领取任务。
 
 V2 从 `make v2-check` 开始，按[首轮实验](docs/experiments/2026-11-28.md)选择数值、RTL 或工作流回归。实验写入新的输出目录，核对源文件、模型、输入、工具版本和数值结果后，再将小型原件和摘要纳入 `evidence/v2/`。下面保留 M1 的协作约定。

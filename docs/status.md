@@ -1,6 +1,12 @@
 # 当前状态与继续位置
 
-**[开发交接与固定版本](v2/research-handoff.md)** · [原生四行集成计划、对照组和退出条件](v2/next-experiments.md)
+**[V3 工作区与新会话](v3/start.md)** · [V2 固定版本](v2/research-handoff.md) · [原生四行集成计划、对照组和退出条件](v2/next-experiments.md)
+
+## 2026-12-23 · V3 研究起点
+
+`codex/v3-codesign` 从 V2 交接提交 `1c695f9` 分出。连续四行构建遗漏了测试台层次化探针依赖的两个分页模块，Verilator 5.032 无法解析。已在 [8c6108f](https://github.com/Jayden-Cai-nbb/RISK-KV/commit/8c6108fdee2426e656d78c2c96c984f687aecfed) 统一源文件清单，保留 `WITH_PAGER` 的通路选择。连续配置重新编译通过，连续和分页配置均通过展开检查。W1/W2 与 GSM8K 两个镜像只做装载和复位验证，未发出模型命令。
+
+下一步先给原生端口增加只读计数，再对同一构建开关观测，比较数值、请求与周期。独立共享单元和原生四行是两层验证。原生整机的完整计时、真实突发与板级结果仍是待办。新运行放在 `build/v3/runs/`，先用[本机检查](../tools/v3/workspace.py)确认输入和构建身份。
 
 ## 2026-12-13 共享乘加与多模型验证
 
