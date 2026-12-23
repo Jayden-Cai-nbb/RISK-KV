@@ -15,9 +15,11 @@ from native_sw_mask import files as mask_files,source_hashes
 TOP="tb_agent_batch"
 
 
-def sources(pager=False):
+def sources():
     files=[p for p in rtl_sources() if p.name!="tb_n0_rtl.sv"]
-    if pager:files.extend(ROOT/"rtl/v2"/n for n in ("rkv_paged_reader.sv","rkv_native_kv_pager.sv"))
+    # Verilator resolves the bench's hierarchical probes even in the disabled
+    # generate arm. WITH_PAGER still selects the actual memory path.
+    files.extend(ROOT/"rtl/v2"/n for n in ("rkv_paged_reader.sv","rkv_native_kv_pager.sv"))
     return files+[ROOT/f"tb/v2/{TOP}.sv"]
 
 
@@ -63,7 +65,7 @@ def run(a,out,rep):
     built=read(build/"summary.json");prepared=read(bundle/"summary.json");exe=build/"obj"/("V"+TOP)
     use_pager=built.get("kv_pager",False)
     check(built["status"]==prepared["status"]=="passed" and sha(exe)==built["executable_sha256"] and
-          bool(a.map_input)==use_pager and built["rtl_sources"]==source_hashes(mask_files(sources(use_pager),build,built.get("masked_sw",False)),build),"Stale batch build or map selection")
+          bool(a.map_input)==use_pager and built["rtl_sources"]==source_hashes(mask_files(sources(),build,built.get("masked_sw",False)),build),"Stale batch build or map selection")
     for name,h in prepared["inputs"].items():check(sha(bundle/name)==h,"Changed batch input "+name)
     try:os.link(bundle/"dram_0.bin",out/"dram_0.bin")
     except OSError:shutil.copyfile(bundle/"dram_0.bin",out/"dram_0.bin")
@@ -159,7 +161,7 @@ def main():
     try:
         if a.action=="build":
             rep.update(kv_pager=a.kv_pager,page_tokens=a.page_tokens,register_map=a.register_map,fast_reads=a.fast_reads,masked_sw=a.masked_sw,lease_check=a.lease_check)
-            compile_sim(a,out,rep,TOP,mask_files(sources(a.kv_pager),out,a.masked_sw,create=True),["-CFLAGS","-O3 -march=native","-GWITH_PAGER="+str(int(a.kv_pager)),
+            compile_sim(a,out,rep,TOP,mask_files(sources(),out,a.masked_sw,create=True),["-CFLAGS","-O3 -march=native","-GWITH_PAGER="+str(int(a.kv_pager)),
                 "-GPAGE_TOKENS="+str(a.page_tokens),"-GREGISTER_MAP="+str(int(a.register_map)),"-GFAST_READS="+str(int(a.fast_reads)),
                 "-GLEASE_CHECK="+str(int(a.lease_check))])
         else:{"pack":pack,"run":run}[a.action](a,out,rep)
